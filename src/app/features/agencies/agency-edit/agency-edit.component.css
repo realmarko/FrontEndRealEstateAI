@@ -65,13 +65,17 @@ textarea {
 
 button[type='submit'] {
   align-self: flex-start;
-  background: #000000;
-  color: #fff;
+  background: var(--gold);
+  color: var(--on-gold);
   border: none;
   border-radius: 6px;
   padding: 0.65rem 1.5rem;
   font-size: 0.95rem;
   cursor: pointer;
+}
+
+button[type='submit']:hover:not(:disabled) {
+  background: var(--gold-hover);
 }
 
 button[type='submit']:disabled {

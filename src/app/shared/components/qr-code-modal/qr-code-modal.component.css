@@ -76,9 +76,13 @@
 }
 
 .modal .primary {
-  background: #000000;
-  color: #fff;
+  background: var(--gold);
+  color: var(--on-gold);
   border: none;
+}
+
+.modal .primary:hover:not(:disabled) {
+  background: var(--gold-hover);
 }
 
 .modal .primary:disabled {

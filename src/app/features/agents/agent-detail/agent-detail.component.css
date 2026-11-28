@@ -322,12 +322,16 @@ a.contact-line:hover {
 }
 
 .review-form .primary {
-  background: #000000;
-  color: #fff;
+  background: var(--gold);
+  color: var(--on-gold);
   border: none;
   border-radius: 4px;
   padding: 0.5rem 1rem;
   cursor: pointer;
+}
+
+.review-form .primary:hover:not(:disabled) {
+  background: var(--gold-hover);
 }
 
 .review-form .primary:disabled {

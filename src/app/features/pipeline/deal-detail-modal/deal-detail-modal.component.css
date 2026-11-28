@@ -305,13 +305,17 @@
 }
 
 .stage-move-controls .primary {
-  background: var(--navy);
-  color: #fff;
+  background: var(--gold);
+  color: var(--on-gold);
   border: none;
   border-radius: 6px;
   padding: 0.45rem 0.9rem;
   font-size: 0.8rem;
   cursor: pointer;
+}
+
+.stage-move-controls .primary:hover:not(:disabled) {
+  background: var(--gold-hover);
 }
 
 .modal-foot {

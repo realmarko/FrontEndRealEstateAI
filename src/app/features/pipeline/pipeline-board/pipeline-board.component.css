@@ -28,8 +28,8 @@
 }
 
 .page-head .primary {
-  background: var(--navy);
-  color: #fff;
+  background: var(--gold);
+  color: var(--on-gold);
   border: none;
   border-radius: 6px;
   padding: 0.6rem 1.1rem;
@@ -37,6 +37,10 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.page-head .primary:hover:not(:disabled) {
+  background: var(--gold-hover);
 }
 
 .metrics {

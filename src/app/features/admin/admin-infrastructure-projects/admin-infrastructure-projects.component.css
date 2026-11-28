@@ -115,10 +115,10 @@
 
 .add-toggle-btn {
   padding: 0.5rem 1rem;
-  border: 1px solid var(--navy);
+  border: none;
   border-radius: 6px;
-  background: #fff;
-  color: var(--navy);
+  background: var(--gold);
+  color: var(--on-gold);
   font-weight: 600;
   font-size: 0.88rem;
   cursor: pointer;
@@ -126,8 +126,7 @@
 }
 
 .add-toggle-btn:hover {
-  background: var(--navy);
-  color: #fff;
+  background: var(--gold-hover);
 }
 
 .add-form {

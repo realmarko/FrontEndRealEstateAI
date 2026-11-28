@@ -64,13 +64,17 @@
 }
 
 .modal .primary {
-  background: var(--navy);
-  color: #fff;
+  background: var(--gold);
+  color: var(--on-gold);
   border: none;
   border-radius: 4px;
   padding: var(--space-2) var(--space-4);
   cursor: pointer;
   font-size: 0.95rem;
+}
+
+.modal .primary:hover:not(:disabled) {
+  background: var(--gold-hover);
 }
 
 .modal .secondary {

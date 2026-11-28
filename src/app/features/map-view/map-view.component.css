@@ -904,7 +904,9 @@
 .map-sheet-close:active,
 .map-sheet-clear:active,
 .map-sheet-minimize:active {
-  transform: scale(0.9);
+  /* Same 0.97 press scale as the global button:active rule (styles.css) — was 0.9 here, a
+     visibly stronger "squish" than every other button on the site for no reason. */
+  transform: scale(0.97);
 }
 
 .map-sheet-clear svg,
