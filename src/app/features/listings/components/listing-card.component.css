@@ -8,6 +8,7 @@
 }
 
 .card {
+  position: relative;
   background: #fff;
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -23,8 +24,12 @@
   transform: translateY(-2px);
 }
 
+/* z-index above .view-cta's stretched ::after (the card's one link) so the photo area stays its
+   own hit target — swipe/tap here changes the photo instead of navigating, same as before this
+   became a single-link card. */
 .card-media {
   position: relative;
+  z-index: 2;
   height: 200px;
   overflow: hidden;
 }
@@ -259,15 +264,6 @@
   font-weight: 600;
 }
 
-.body h3 a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.body h3 a:hover {
-  text-decoration: underline;
-}
-
 .address {
   margin: 0;
   color: #6b7280;
@@ -292,6 +288,17 @@
   font-weight: 600;
   text-align: center;
   text-decoration: none;
+}
+
+/* Stretches this one link over the whole .card (its nearest positioned ancestor) so clicking the
+   price, title or address navigates too — the "one clickable card" link, not another card-wide
+   anchor layered on top of it. Sits below .card-media/.fav-overlay/.compare-overlay (z-index 2+
+   above) so those keep their own click/tap target. */
+.view-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
 
 .view-cta:hover {

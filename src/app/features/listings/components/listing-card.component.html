@@ -6,20 +6,18 @@
     (touchend)="onGalleryTouchEnd($event)"
     (touchcancel)="onGalleryTouchCancel()"
   >
-    <a [routerLink]="translation.path('listings', listing.id)">
-      <div class="photo-stack">
-        <img class="photo" [src]="listing.imageUrls[activeImageIndex()] ?? defaultImage" [alt]="listing.title" />
-        @if (fadeFromIndex(); as fromIndex) {
-          <img
-            class="photo photo-fade-out"
-            [class.fading]="fadeOutActive()"
-            [style.transition-duration.ms]="FADE_DURATION_MS"
-            [src]="listing.imageUrls[fromIndex] ?? defaultImage"
-            [alt]="listing.title"
-          />
-        }
-      </div>
-    </a>
+    <div class="photo-stack">
+      <img class="photo" [src]="listing.imageUrls[activeImageIndex()] ?? defaultImage" [alt]="listing.title" />
+      @if (fadeFromIndex(); as fromIndex) {
+        <img
+          class="photo photo-fade-out"
+          [class.fading]="fadeOutActive()"
+          [style.transition-duration.ms]="FADE_DURATION_MS"
+          [src]="listing.imageUrls[fromIndex] ?? defaultImage"
+          [alt]="listing.title"
+        />
+      }
+    </div>
 
     @if (listing.imageUrls.length > 1) {
       <div class="photo-dots">
@@ -119,12 +117,21 @@
       </span>
     </p>
 
-    <h3><a [routerLink]="translation.path('listings', listing.id)">{{ listing.title }}</a></h3>
+    <h3>{{ listing.title }}</h3>
     <p class="address">{{ listing.address }}</p>
     @if (landUseCategoryName; as categoryName) {
       <p class="land-use">{{ 'listingDetail.landUseAbbr' | translate:{ category: categoryName } }}</p>
     }
 
-    <a class="view-cta" [routerLink]="translation.path('listings', listing.id)">{{ 'listing.viewProperty' | translate }}</a>
+    <!-- The only link in the whole card (espacial-design-rules #24: one clickable card, not
+         several overlapping link targets) — its ::after is stretched over the full card via CSS,
+         so clicking the price, title or address navigates too. aria-label is the listing's own
+         title, not the repeated "Ver propiedad" text, so a screen reader's link list reads each
+         card's destination instead of an identical label N times over. -->
+    <a
+      class="view-cta"
+      [routerLink]="translation.path('listings', listing.id)"
+      [attr.aria-label]="listing.title"
+    >{{ 'listing.viewProperty' | translate }}</a>
   </div>
 </article>
