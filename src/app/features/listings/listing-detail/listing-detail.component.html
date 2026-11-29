@@ -746,15 +746,9 @@
                 {{ listing.ownerEmail }}
               </p>
 
-              @if (auth.isAuthenticated()) {
-                <button type="button" class="primary-link" (click)="openContactModal()">
-                  {{ 'listingDetail.contactAgent' | translate }}
-                </button>
-              } @else {
-                <p class="agent-login-prompt">
-                  <a [routerLink]="translation.path('login')">{{ 'nav.logIn' | translate }}</a> {{ 'listingDetail.loginToContact' | translate }}
-                </p>
-              }
+              <button type="button" class="primary-link" (click)="openContactModal()">
+                {{ 'listingDetail.contactAgent' | translate }}
+              </button>
             </div>
           } @else {
             <!-- Admin-set replacement (ListingsController.UpdateOwnerContact) for when the
@@ -785,15 +779,9 @@
               }
 
               @if (listing.ownerContactEmail) {
-                @if (auth.isAuthenticated()) {
-                  <button type="button" class="primary-link" (click)="openContactModal(true)">
-                    {{ 'listingDetail.contactOwner' | translate }}
-                  </button>
-                } @else {
-                  <p class="agent-login-prompt">
-                    <a [routerLink]="translation.path('login')">{{ 'nav.logIn' | translate }}</a> {{ 'listingDetail.loginToContact' | translate }}
-                  </p>
-                }
+                <button type="button" class="primary-link" (click)="openContactModal(true)">
+                  {{ 'listingDetail.contactOwner' | translate }}
+                </button>
               }
 
               @if (listing.ownerContactPhone && auth.isAuthenticated()) {

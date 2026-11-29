@@ -828,17 +828,6 @@
   color: var(--gold-hover);
 }
 
-.agent-login-prompt {
-  margin: var(--space-1) 0 0;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-}
-
-.agent-login-prompt a {
-  color: var(--navy);
-  font-weight: 600;
-}
-
 .viability-section {
   display: flex;
   flex-direction: column;

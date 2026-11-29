@@ -417,7 +417,6 @@ export const es: Record<string, string> = {
   'qrCodeModal.copyError': 'No se pudo copiar el enlace.',
   'qrCodeModal.linkCopied': 'Enlace copiado.',
   'qrCodeModal.close': 'Cerrar',
-  'listingDetail.loginToContact': 'para contactar al propietario.',
   'listingDetail.notFound': 'Propiedad no encontrada.',
   'listingDetail.deleteSuccess': 'Propiedad eliminada.',
   'listingDetail.deleteError': 'No se pudo eliminar la propiedad. Intenta de nuevo.',
