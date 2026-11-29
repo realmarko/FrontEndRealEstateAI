@@ -58,62 +58,14 @@
         </div>
       </div>
 
-      <div class="hero-art" aria-hidden="true">
-        <svg viewBox="0 0 480 440" xmlns="http://www.w3.org/2000/svg">
-          <rect x="0.5" y="0.5" width="479" height="439" fill="var(--charcoal)" stroke="var(--gold)" stroke-width="1" />
-
-          <!-- Street grid, Puebla's centro histórico is famously laid out on one -->
-          <g stroke="var(--silver)" stroke-width="1" opacity="0.22">
-            <line x1="0" y1="90" x2="480" y2="90" />
-            <line x1="0" y1="170" x2="480" y2="170" />
-            <line x1="0" y1="250" x2="480" y2="250" />
-            <line x1="0" y1="330" x2="480" y2="330" />
-            <line x1="90" y1="0" x2="90" y2="440" />
-            <line x1="180" y1="0" x2="180" y2="440" />
-            <line x1="280" y1="0" x2="280" y2="440" />
-            <line x1="380" y1="0" x2="380" y2="440" />
-          </g>
-
-          <!-- Property pins. Position/scale live on this outer <g>'s SVG "transform" attribute;
-               the CSS drop-in animation applies its own "transform" to the inner .pin group
-               instead of this one — a CSS transform on an element completely replaces an
-               existing transform ATTRIBUTE on that same element rather than composing with it,
-               which was silently teleporting every pin to the canvas origin once the animation
-               finished. -->
-          <g transform="translate(150,150)">
-            <g class="pin">
-              <path d="M0,16 C-15,-4 -13,-25 0,-25 C13,-25 15,-4 0,16 Z" fill="none" stroke="var(--silver)" stroke-width="1.5" />
-              <circle cy="-13" r="4" fill="var(--silver)" />
-            </g>
-          </g>
-          <g transform="translate(300,120) scale(0.75)">
-            <g class="pin pin-2">
-              <path d="M0,16 C-15,-4 -13,-25 0,-25 C13,-25 15,-4 0,16 Z" fill="none" stroke="var(--silver)" stroke-width="1.5" />
-              <circle cy="-13" r="4" fill="var(--silver)" />
-            </g>
-          </g>
-          <g transform="translate(340,260) scale(0.85)">
-            <g class="pin pin-3">
-              <path d="M0,16 C-15,-4 -13,-25 0,-25 C13,-25 15,-4 0,16 Z" fill="none" stroke="var(--silver)" stroke-width="1.5" />
-              <circle cy="-13" r="4" fill="var(--silver)" />
-            </g>
-          </g>
-          <g transform="translate(220,300) scale(1.2)">
-            <g class="pin pin-featured">
-              <path d="M0,16 C-15,-4 -13,-25 0,-25 C13,-25 15,-4 0,16 Z" fill="var(--gold)" />
-              <circle cy="-13" r="4.5" fill="var(--charcoal)" />
-            </g>
-          </g>
-
-          <!-- Map caption — a label for the illustration, not a control, so it's deliberately NOT
-               styled like .hero-ctas' real buttons (no border/fill box, no bold weight): a plain
-               dot + text reads as a caption, where the earlier bordered-pill version was visually
-               identical to a real button and got mistaken for one. -->
-          <g transform="translate(150,372)">
-            <circle cx="7" cy="16.5" r="3.5" fill="var(--gold)" />
-            <text x="18" y="20.5" text-anchor="start" fill="var(--silver)" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-weight="500" font-size="12" letter-spacing="0.02em">{{ 'landing.heroMapCaption' | translate }}</text>
-          </g>
-        </svg>
+      <div class="hero-art">
+        <div
+          #heroMap
+          class="hero-map"
+          [class.hero-map-fallback]="mapPreviewFailed()"
+          role="img"
+          [attr.aria-label]="'landing.featuredMapAriaLabel' | translate"
+        ></div>
       </div>
     </div>
   </section>
@@ -136,12 +88,6 @@
       </app-state-panel>
     } @else {
       <app-listing-grid [listings]="featuredListings()" />
-
-      @if (!mapPreviewFailed()) {
-        <div class="featured-map-wrap">
-          <div #previewMap class="featured-map" role="img" [attr.aria-label]="'landing.featuredMapAriaLabel' | translate"></div>
-        </div>
-      }
     }
   </section>
 

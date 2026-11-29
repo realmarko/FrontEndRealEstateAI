@@ -176,32 +176,23 @@
   animation: rise 0.6s 0.1s var(--ease-out) both;
 }
 
-.hero-art svg {
+/* Real listing pins on a real map, replacing the old illustrated SVG — same 480:440 aspect so
+   the hero's layout doesn't shift once this swaps in. */
+.hero-map {
   width: 100%;
-  height: auto;
-  display: block;
+  aspect-ratio: 480 / 440;
+  border-radius: 4px;
+  border: 1px solid var(--gold);
+  background: var(--charcoal);
 }
 
-/* A pin settling into place reads as "a listing landing on the map" — the one piece of motion
-   here that's about what the product does, not just decoration. Eased to a plain deceleration
-   (no spring overshoot) so it reads as precise placement, not a bounce. */
-.pin {
-  animation: settle 0.45s var(--ease-out) both;
-  animation-delay: 0.2s;
-}
-
-/* Staggered by map position, not randomly — pins settle in the order a glance crosses the
-   canvas, so it reads as listings being discovered rather than everything landing at once. */
-.pin-2 {
-  animation-delay: 0.28s;
-}
-
-.pin-3 {
-  animation-delay: 0.36s;
-}
-
-.pin-featured {
-  animation-delay: 0.46s;
+.hero-map-fallback {
+  /* A faint grid on the same dark panel reads as "a map, just not loaded" rather than a broken
+     empty box — close in spirit to the old illustration's own street-grid lines. */
+  background-image:
+    linear-gradient(var(--silver-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--silver-line) 1px, transparent 1px);
+  background-size: 25% 25%;
 }
 
 @keyframes rise {
@@ -224,18 +215,7 @@
   }
 }
 
-@keyframes settle {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ---------- Featured listings + map preview ---------- */
+/* ---------- Featured listings ---------- */
 .featured {
   max-width: 1100px;
   margin: 0 auto;
@@ -265,19 +245,6 @@
 
 .featured-see-all:hover {
   text-decoration: underline;
-}
-
-.featured-map-wrap {
-  margin-top: var(--space-8);
-}
-
-.featured-map {
-  width: 100%;
-  height: 320px;
-  border-radius: 10px;
-  border: 1px solid var(--hairline);
-  /* Visible immediately on a slow/failed Maps script load, instead of a blank white box. */
-  background: #eef0f2;
 }
 
 /* ---------- Differentiators ---------- */
@@ -553,8 +520,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-copy,
   .hero-art,
-  .hero-rule,
-  .pin {
+  .hero-rule {
     animation: none;
   }
 

@@ -31,7 +31,7 @@ import { loadGoogleMaps } from '../../core/utils/load-google-maps';
 export class LandingComponent {
   @ViewChild('corridor') private readonly corridorRef?: ElementRef<HTMLElement>;
   @ViewChild('how') private readonly howRef?: ElementRef<HTMLElement>;
-  @ViewChild('previewMap') private readonly previewMapRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('heroMap') private readonly heroMapRef?: ElementRef<HTMLDivElement>;
 
   private readonly zone = inject(NgZone);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -45,8 +45,9 @@ export class LandingComponent {
   readonly featuredLoading = signal(true);
   readonly featuredError = signal(false);
 
-  // The embedded map preview degrades to "just don't show the map" on failure (see buildPreviewMap
-  // below) rather than an alarming error panel — the featured grid above it is already the "list"
+  // The hero's real map preview (replacing the old decorative SVG illustration) degrades to a
+  // plain filled box on failure (see buildPreviewMap below, and .hero-map-fallback in the CSS)
+  // rather than an alarming error panel — the featured grid further down is already the "list"
   // fallback a real visitor needs; this widget is a teaser, not the site's actual map tool.
   readonly mapPreviewFailed = signal(false);
 
@@ -91,16 +92,18 @@ export class LandingComponent {
     });
   }
 
-  // Google Maps needs the container to already be in the DOM, which only happens once the
-  // @if in the template switches from the loading/error branch to the success branch showing
-  // the grid (and this map block alongside it) — so this runs after that signal flip, on the
-  // next frame rather than synchronously inside the subscribe above.
+  // The hero's map container is static markup (always in the DOM, unlike the old approach where
+  // it only appeared once the featured section's own @if flipped to its success branch), but
+  // this still waits a frame before touching it: this component's own hero can still get
+  // destroyed and rebuilt ~25-60ms after first paint (see the hydration-mismatch comment on
+  // afterNextRender above) because the hero also reads auth.isAuthenticated(). Building the map
+  // into a container that then gets thrown away would silently orphan it.
   private initPreviewMapOnceReady(): void {
     requestAnimationFrame(() => this.buildPreviewMap());
   }
 
   private buildPreviewMap(): void {
-    const container = this.previewMapRef?.nativeElement;
+    const container = this.heroMapRef?.nativeElement;
     const listingsWithCoords = this.featuredListings().filter((l) => l.lat != null && l.lng != null);
     if (!container || listingsWithCoords.length === 0) {
       this.mapPreviewFailed.set(true);
