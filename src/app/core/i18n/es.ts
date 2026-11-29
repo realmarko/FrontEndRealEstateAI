@@ -1142,11 +1142,26 @@ export const es: Record<string, string> = {
 
   'forAgents.agencyEyebrow': '¿Tienes un equipo?',
   'forAgents.agencyHeadline': 'Gestiona tu inmobiliaria, no solo tu cartera.',
-  'forAgents.agencyBody': 'Crea el perfil de tu inmobiliaria, suma a tus agentes y centraliza las propiedades de todo tu equipo en un mismo panel.',
-  'forAgents.agencyCta': 'Registrar mi inmobiliaria',
+  'forAgents.agencyBody': 'Crea tu cuenta de agente y, desde tu panel, da de alta el perfil de tu inmobiliaria para sumar a tu equipo y centralizar sus propiedades.',
+  'forAgents.agencyCta': 'Crear cuenta y agregar mi equipo',
+
+  'forAgents.nicheEyebrow': 'Tu diferencial',
+  'forAgents.nicheHeadline': 'Cierra terrenos comerciales con datos, no corazonadas',
+  'forAgents.nicheBody': 'Cada terreno comercial en la plataforma trae un reporte de viabilidad para giros como Oxxo, farmacias y gasolineras — población, competencia y vialidad de la zona, listo para mostrarle a tu cliente.',
+  'forAgents.nicheCta': 'Ver un reporte de viabilidad',
+
+  'forAgents.faqHeadline': 'Preguntas frecuentes',
+  'forAgents.faqQ1': '¿Cuánto va a costar después del lanzamiento?',
+  'forAgents.faqA1': 'Hoy es gratis, sin tarjeta. Todavía no hemos definido los planes de pago — cuando lo hagamos, avisaremos con anticipación a quienes ya estén registrados.',
+  'forAgents.faqQ2': '¿Quién ve mi teléfono y correo?',
+  'forAgents.faqA2': 'Se muestran en la ficha de tu propiedad a compradores con cuenta en la plataforma — no se publican de forma anónima ni se comparten con terceros.',
+  'forAgents.faqQ3': '¿Cómo verifican a los agentes?',
+  'forAgents.faqA3': 'Confirmamos el correo de cada cuenta antes de permitir publicar. Por ahora no pedimos documentos adicionales.',
+  'forAgents.faqQ4': '¿Qué pasa si vendo fuera de la plataforma?',
+  'forAgents.faqA4': 'Nada — no cobramos comisión ni hay contrato de exclusividad. Marca la propiedad como vendida cuando quieras.',
 
   'forAgents.finalHeadline': '¿Listo para publicar tu primera propiedad?',
-  'forAgents.finalBody': 'Únete mientras construimos la red de agentes e inmobiliarias en Latinoamérica.',
+  'forAgents.finalBody': 'Únete mientras construimos la red de agentes e inmobiliarias en Puebla, Tlaxcala y Querétaro.',
   'forAgents.finalCta': 'Crear cuenta gratis',
 
   'forAgents.footerNote': 'Espacial.com.mx — para agentes e inmobiliarias',

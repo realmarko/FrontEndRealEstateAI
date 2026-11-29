@@ -18,7 +18,20 @@ export class ForAgentsLandingComponent {
       description:
         'Publica tu cartera con datos reales de mercado (INEGI/DENUE) sobre el mapa, gestiona tu inmobiliaria y recibe contactos directos de compradores.',
       path: translation.path('forAgents'),
-      hreflang: translation.hreflangPaths('forAgents')
+      hreflang: translation.hreflangPaths('forAgents'),
+      structuredData: {
+        '@type': 'FAQPage',
+        mainEntity: [
+          ['forAgents.faqQ1', 'forAgents.faqA1'],
+          ['forAgents.faqQ2', 'forAgents.faqA2'],
+          ['forAgents.faqQ3', 'forAgents.faqA3'],
+          ['forAgents.faqQ4', 'forAgents.faqA4']
+        ].map(([q, a]) => ({
+          '@type': 'Question',
+          name: translation.t(q),
+          acceptedAnswer: { '@type': 'Answer', text: translation.t(a) }
+        }))
+      }
     });
   }
 

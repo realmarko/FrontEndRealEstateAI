@@ -132,6 +132,15 @@
     </div>
   </section>
 
+  <section class="fa-niche">
+    <div class="fa-niche-inner">
+      <p class="fa-kicker">{{ 'forAgents.nicheEyebrow' | translate }}</p>
+      <h2>{{ 'forAgents.nicheHeadline' | translate }}</h2>
+      <p>{{ 'forAgents.nicheBody' | translate }}</p>
+      <a class="fa-btn fa-btn-ghost" [routerLink]="translation.path('investLand')">{{ 'forAgents.nicheCta' | translate }}</a>
+    </div>
+  </section>
+
   <section class="fa-how" id="como-funciona">
     <h2>{{ 'forAgents.howHeadline' | translate }}</h2>
     <ol class="fa-steps">
@@ -198,6 +207,28 @@
         </svg>
       </div>
     </div>
+  </section>
+
+  <section class="fa-faq">
+    <h2>{{ 'forAgents.faqHeadline' | translate }}</h2>
+    <dl class="fa-faq-list">
+      <div class="fa-faq-item">
+        <dt>{{ 'forAgents.faqQ1' | translate }}</dt>
+        <dd>{{ 'forAgents.faqA1' | translate }}</dd>
+      </div>
+      <div class="fa-faq-item">
+        <dt>{{ 'forAgents.faqQ2' | translate }}</dt>
+        <dd>{{ 'forAgents.faqA2' | translate }}</dd>
+      </div>
+      <div class="fa-faq-item">
+        <dt>{{ 'forAgents.faqQ3' | translate }}</dt>
+        <dd>{{ 'forAgents.faqA3' | translate }}</dd>
+      </div>
+      <div class="fa-faq-item">
+        <dt>{{ 'forAgents.faqQ4' | translate }}</dt>
+        <dd>{{ 'forAgents.faqA4' | translate }}</dd>
+      </div>
+    </dl>
   </section>
 
   <section class="fa-final">
