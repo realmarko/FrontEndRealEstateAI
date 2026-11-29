@@ -29,6 +29,10 @@ export const routes: Routes = [
         (m) => m.InvestLandLandingComponent
       )
   }),
+  ...pairRoutes('contact', '', {
+    loadComponent: () =>
+      import('./features/landing/contact/contact-landing.component').then((m) => m.ContactLandingComponent)
+  }),
   ...pairRoutes('login', '', {
     loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent)
   }),

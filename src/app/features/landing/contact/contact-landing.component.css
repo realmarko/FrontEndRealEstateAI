@@ -1,0 +1,87 @@
+.ct-hero {
+  background: var(--navy);
+  color: #fff;
+  padding: var(--space-16) var(--space-6);
+  text-align: center;
+}
+
+.ct-hero-inner {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.ct-kicker {
+  color: var(--gold);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 var(--space-3);
+}
+
+.ct-hero h1 {
+  font-size: 2.1rem;
+  line-height: 1.15;
+  margin: 0 0 var(--space-4);
+}
+
+.ct-hero-body {
+  color: #d1d5db;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.ct-cards {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-14) var(--space-6);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-8);
+}
+
+.ct-card {
+  background: #fff;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: var(--space-8);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ct-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--gold);
+}
+
+.ct-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.ct-card p {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.ct-email-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@media (max-width: 680px) {
+  .ct-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .ct-hero h1 {
+    font-size: 1.6rem;
+  }
+}

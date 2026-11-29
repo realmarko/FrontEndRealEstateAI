@@ -1,0 +1,56 @@
+/* Brand green, not a site token — same reasoning as whatsapp-button.component.css: this needs to
+   read as "the WhatsApp button" on sight, everywhere. z-index sits above ordinary page content
+   (navbar tops out at 30) but below the compare-bar/modal tier (900+), since a full-screen modal
+   should still cover it. */
+.whatsapp-fab {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  animation: whatsapp-fab-in 0.2s ease-out;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.whatsapp-fab:hover {
+  background: #20bd5a;
+}
+
+.whatsapp-fab:active {
+  transform: scale(0.94);
+}
+
+.whatsapp-fab svg {
+  width: 25px;
+  height: 25px;
+}
+
+@keyframes whatsapp-fab-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-fab {
+    animation: none;
+    transition: background-color 0.15s ease;
+  }
+
+  .whatsapp-fab:active {
+    transform: none;
+  }
+}

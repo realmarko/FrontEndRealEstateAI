@@ -1057,7 +1057,7 @@ export const es: Record<string, string> = {
   'ownerSignup.success': '¡Perfil de propietario creado!',
 
   'landing.heroMapCaption': 'Mapa en vivo',
-  'landing.heroHeadline': 'El mapa inteligente para encontrar casa e invertir en Puebla, Tlaxcala y Querétaro.',
+  'landing.heroHeadline': 'El mapa inteligente para invertir en Puebla, Tlaxcala y Querétaro.',
   'landing.heroBody': 'Explora propiedades reales sobre el mapa, guarda tu búsqueda y habla directo con el dueño o agente — sin intermediarios que no conoces.',
   'landing.heroSearchCta': 'Buscar propiedades',
   'landing.heroListCta': 'Publicar mi propiedad',
@@ -1529,6 +1529,8 @@ export const es: Record<string, string> = {
   'landing.footerZoneAnalysis': 'Análisis por zona',
   'landing.footerInvestLand': 'Terrenos comerciales',
   'landing.footerSellLand': 'Vende tu terreno',
+  'landing.footerContact': 'Contacto',
+  'landing.footerContactPage': 'Escríbenos',
 
   'investLand.heroKicker': 'Para inversionistas y cadenas comerciales',
   'investLand.heroHeadline': 'Encuentra terrenos con viabilidad comercial en Puebla, Tlaxcala y Querétaro',
@@ -1571,6 +1573,18 @@ export const es: Record<string, string> = {
   'sellLand.submitError': 'No se pudo enviar tu información. Intenta de nuevo.',
   'sellLand.successTitle': '¡Listo!',
   'sellLand.successBody': 'Recibimos tu información. Nos pondremos en contacto contigo pronto.',
+
+  'whatsappFab.ariaLabel': 'Escríbenos por WhatsApp',
+  'whatsappFab.message': 'Hola, tengo una pregunta sobre Espacial.com.mx',
+
+  'contact.kicker': 'Contacto',
+  'contact.headline': 'Estamos para ayudarte',
+  'contact.body': '¿Dudas sobre una propiedad, tu cuenta o cualquier otro tema? Escríbenos por el canal que prefieras.',
+  'contact.whatsappTitle': 'WhatsApp',
+  'contact.whatsappBody': 'La forma más rápida de contactarnos.',
+  'contact.whatsappMessage': 'Hola, tengo una pregunta sobre Espacial.com.mx',
+  'contact.emailTitle': 'Correo',
+  'contact.emailBody': 'Para dudas más detalladas o seguimiento por escrito.',
 
   'zoneAnalysisHub.seoTitle': 'Análisis de zonas en Puebla, Tlaxcala y Querétaro con datos INEGI',
   'zoneAnalysisHub.seoDescription': 'Población, densidad y oportunidad de negocio por municipio en Puebla, Tlaxcala y Querétaro, con datos oficiales de INEGI y DENUE.',

@@ -27,7 +27,8 @@ export const PUBLIC_SLUGS = {
   compare: { en: 'compare', es: 'comparar' },
   zoneAnalysis: { en: 'zone-analysis', es: 'analisis-de-zonas' },
   sellLand: { en: 'sell-your-land', es: 'vende-tu-terreno' },
-  investLand: { en: 'commercial-land', es: 'terrenos-con-viabilidad-comercial' }
+  investLand: { en: 'commercial-land', es: 'terrenos-con-viabilidad-comercial' },
+  contact: { en: 'contact', es: 'contacto' }
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type LogicalKey = keyof typeof PUBLIC_SLUGS;
