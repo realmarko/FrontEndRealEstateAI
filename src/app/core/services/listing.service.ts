@@ -88,6 +88,15 @@ export class ListingService {
       .pipe(map((res) => (res.items.length > 0 ? fromDto(res.items[0]) : null)));
   }
 
+  // The landing page's "terrenos destacados" — no real "featured" flag exists on Listing, so this
+  // is just the N most recent active listings (same default CreatedAt-descending ordering
+  // fetchLatest above already relies on for N=1).
+  fetchFeatured(count: number): Observable<Listing[]> {
+    return this.http
+      .get<PagedResult<ListingDto>>(this.apiUrl, { params: { pageSize: count } })
+      .pipe(map((res) => res.items.map(fromDto)));
+  }
+
   fetchById(id: string): Observable<Listing> {
     return this.http.get<ListingDto>(`${this.apiUrl}/${id}`).pipe(map(fromDto));
   }

@@ -118,6 +118,33 @@
     </div>
   </section>
 
+  <section class="featured" aria-label="Terrenos destacados">
+    <div class="featured-head">
+      <h2>{{ 'landing.featuredHeadline' | translate }}</h2>
+      <a class="featured-see-all" [routerLink]="translation.path('map')">{{ 'landing.featuredSeeAll' | translate }}</a>
+    </div>
+
+    @if (featuredLoading()) {
+      <app-skeleton-loader variant="grid" [count]="6" />
+    } @else if (featuredError()) {
+      <app-state-panel kind="error" [retryLabel]="'landing.featuredRetry' | translate" (retry)="loadFeatured()">
+        {{ 'landing.featuredErrorBody' | translate }}
+      </app-state-panel>
+    } @else if (featuredListings().length === 0) {
+      <app-state-panel kind="empty">
+        {{ 'landing.featuredEmptyBody' | translate }}
+      </app-state-panel>
+    } @else {
+      <app-listing-grid [listings]="featuredListings()" />
+
+      @if (!mapPreviewFailed()) {
+        <div class="featured-map-wrap">
+          <div #previewMap class="featured-map" role="img" [attr.aria-label]="'landing.featuredMapAriaLabel' | translate"></div>
+        </div>
+      }
+    }
+  </section>
+
   <section class="corridor" aria-label="Diferenciadores" #corridor>
     <div class="corridor-track">
       <article class="panel">

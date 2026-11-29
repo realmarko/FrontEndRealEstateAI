@@ -1057,6 +1057,13 @@ export const es: Record<string, string> = {
   'ownerSignup.success': '¡Perfil de propietario creado!',
 
   'landing.heroMapCaption': 'Mapa en vivo',
+
+  'landing.featuredHeadline': 'Propiedades recién publicadas',
+  'landing.featuredSeeAll': 'Ver todas en el mapa',
+  'landing.featuredRetry': 'Reintentar',
+  'landing.featuredErrorBody': 'No pudimos cargar las propiedades destacadas.',
+  'landing.featuredEmptyBody': 'Todavía no hay propiedades publicadas. Sé el primero en publicar la tuya.',
+  'landing.featuredMapAriaLabel': 'Mapa con la ubicación de las propiedades destacadas',
   'landing.heroHeadline': 'El mapa inteligente para invertir en Puebla, Tlaxcala y Querétaro.',
   'landing.heroBody': 'Explora propiedades reales sobre el mapa, guarda tu búsqueda y habla directo con el dueño o agente — sin intermediarios que no conoces.',
   'landing.heroSearchCta': 'Buscar propiedades',

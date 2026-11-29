@@ -1,22 +1,54 @@
-import { afterNextRender, Component, ElementRef, NgZone, ViewChild, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  NgZone,
+  PLATFORM_ID,
+  ViewChild,
+  inject,
+  signal
+} from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
+import { ListingGridComponent } from '../../shared/components/listing-grid/listing-grid.component';
+import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { AuthService } from '../../core/services/auth.service';
 import { SeoService } from '../../core/services/seo.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ListingService } from '../../core/services/listing.service';
+import { Listing } from '../../core/models/listing.model';
+import { loadGoogleMaps } from '../../core/utils/load-google-maps';
 
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, ListingGridComponent, StatePanelComponent, SkeletonLoaderComponent],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.css'
 })
 export class LandingComponent {
   @ViewChild('corridor') private readonly corridorRef?: ElementRef<HTMLElement>;
   @ViewChild('how') private readonly howRef?: ElementRef<HTMLElement>;
+  @ViewChild('previewMap') private readonly previewMapRef?: ElementRef<HTMLDivElement>;
 
   private readonly zone = inject(NgZone);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly listingService = inject(ListingService);
+  private readonly router = inject(Router);
+
+  // "Terrenos destacados" — no real "featured" flag exists on Listing (see ListingService.
+  // fetchFeatured's own doc comment), so this is just the latest active listings: real data,
+  // never placeholders/counts/prices made up for the home page.
+  readonly featuredListings = signal<Listing[]>([]);
+  readonly featuredLoading = signal(true);
+  readonly featuredError = signal(false);
+
+  // The embedded map preview degrades to "just don't show the map" on failure (see buildPreviewMap
+  // below) rather than an alarming error panel — the featured grid above it is already the "list"
+  // fallback a real visitor needs; this widget is a teaser, not the site's actual map tool.
+  readonly mapPreviewFailed = signal(false);
 
   constructor(protected readonly auth: AuthService, protected readonly translation: TranslationService, seo: SeoService) {
     seo.set({
@@ -24,6 +56,8 @@ export class LandingComponent {
       description: 'Encuentra tu próxima propiedad en México: casas, departamentos y terrenos en venta y renta, con agentes e inmobiliarias verificadas.',
       path: '/'
     });
+
+    this.loadFeatured();
 
     // afterNextRender (not AfterViewInit) because this view is server-rendered: AfterViewInit
     // can fire before hydration finishes repairing the DOM. A @ViewChild captured at that
@@ -38,6 +72,69 @@ export class LandingComponent {
         this.revealOnScroll(this.howRef?.nativeElement);
       }, 150);
     });
+  }
+
+  loadFeatured(): void {
+    this.featuredLoading.set(true);
+    this.featuredError.set(false);
+    this.mapPreviewFailed.set(false);
+    this.listingService.fetchFeatured(6).subscribe({
+      next: (listings) => {
+        this.featuredLoading.set(false);
+        this.featuredListings.set(listings);
+        if (this.isBrowser) this.initPreviewMapOnceReady();
+      },
+      error: () => {
+        this.featuredLoading.set(false);
+        this.featuredError.set(true);
+      }
+    });
+  }
+
+  // Google Maps needs the container to already be in the DOM, which only happens once the
+  // @if in the template switches from the loading/error branch to the success branch showing
+  // the grid (and this map block alongside it) — so this runs after that signal flip, on the
+  // next frame rather than synchronously inside the subscribe above.
+  private initPreviewMapOnceReady(): void {
+    requestAnimationFrame(() => this.buildPreviewMap());
+  }
+
+  private buildPreviewMap(): void {
+    const container = this.previewMapRef?.nativeElement;
+    const listingsWithCoords = this.featuredListings().filter((l) => l.lat != null && l.lng != null);
+    if (!container || listingsWithCoords.length === 0) {
+      this.mapPreviewFailed.set(true);
+      return;
+    }
+
+    loadGoogleMaps()
+      .then(() => {
+        const center = { lat: listingsWithCoords[0].lat!, lng: listingsWithCoords[0].lng! };
+        const map = new google.maps.Map(container, {
+          center,
+          zoom: 12,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+          zoomControl: false,
+          // A teaser, not a working tool — gestureHandling 'none' keeps a visitor's page-scroll
+          // from accidentally getting captured by the embedded map underneath their cursor.
+          gestureHandling: 'none',
+          disableDoubleClickZoom: true
+        });
+
+        for (const listing of listingsWithCoords) {
+          const marker = new google.maps.Marker({
+            position: { lat: listing.lat!, lng: listing.lng! },
+            map,
+            title: listing.title
+          });
+          marker.addListener('click', () => {
+            this.zone.run(() => this.router.navigateByUrl(this.translation.path('listings', listing.id)));
+          });
+        }
+      })
+      .catch(() => this.mapPreviewFailed.set(true));
   }
 
   /**

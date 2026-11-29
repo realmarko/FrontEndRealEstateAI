@@ -1,7 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DEFAULT_LISTING_IMAGE, Listing } from '../../../core/models/listing.model';
+import { DEFAULT_LISTING_IMAGE, Listing, isLandOrCommercialPropertyType } from '../../../core/models/listing.model';
 import { LandUseCategoryService } from '../../../core/services/land-use-category.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -44,6 +44,12 @@ export class ListingCardComponent {
     const id = this.listing.landUseCategoryId;
     if (id == null) return null;
     return this.landUseCategoryService.categories().find((c) => c.id === id)?.name ?? null;
+  }
+
+  // Bedrooms/bathrooms never apply to land/commercial listings (espacial-design-rules #2) — same
+  // check listing-detail.component.ts already gates its own fact-grid bedrooms/bathrooms with.
+  get isLandOrCommercial(): boolean {
+    return isLandOrCommercialPropertyType(this.listing.propertyType);
   }
 
   // Jumps straight to a photo (dot click) or eases into it (swipe) — both go through the same
