@@ -1,6 +1,7 @@
 <div class="app-shell">
+  <a class="skip-link" href="#main-content">{{ 'a11y.skipToContent' | translate }}</a>
   <app-navbar />
-  <div class="app-content route-fade" [class.fading]="routeFading()">
+  <div id="main-content" tabindex="-1" class="app-content route-fade" [class.fading]="routeFading()">
     <router-outlet />
   </div>
   <app-compare-bar />

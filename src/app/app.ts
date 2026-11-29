@@ -5,11 +5,12 @@ import { CompareBarComponent } from './shared/components/compare-bar/compare-bar
 import { WhatsAppFabComponent } from './shared/components/whatsapp-fab/whatsapp-fab.component';
 import { PageViewService } from './core/services/page-view.service';
 import { isBrowser } from './core/utils/platform';
+import { TranslatePipe } from './shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent, CompareBarComponent, WhatsAppFabComponent],
+  imports: [RouterOutlet, NavbarComponent, CompareBarComponent, WhatsAppFabComponent, TranslatePipe],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })

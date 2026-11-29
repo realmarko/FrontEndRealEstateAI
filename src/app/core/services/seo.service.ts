@@ -12,9 +12,10 @@ export interface PageSeo {
   // agnostic (dev/dev-deploy/prod-deploy all resolve to a different real domain).
   path: string;
   image?: string;
-  // 'website' for list/static pages, 'article' for a single entity's own detail page — the two
-  // values Open Graph itself defines as meaningful for this kind of site.
-  type?: 'website' | 'article';
+  // 'website' for list/static pages, 'article' for a single entity's own profile/bio-style detail
+  // page (agent, agency), 'product' for a single for-sale/for-rent item (a listing) — the Open
+  // Graph types that actually describe what each of this site's page shapes is.
+  type?: 'website' | 'article' | 'product';
   // The SAME logical page's path in each language — present only for pages built from
   // core/routing/route-slugs.ts's PUBLIC_SLUGS (see TranslationService.path()). Emits
   // <link rel="alternate" hreflang="..."> pairs so search engines treat /listings and /propiedades
@@ -43,6 +44,18 @@ const DEFAULT_IMAGE = '/og-image.png';
 // caller can pass a raw free-text field (a listing/agent/agency's own description or bio)
 // straight through instead of each remembering to slice it themselves.
 const MAX_DESCRIPTION_LENGTH = 160;
+
+// A plain .slice(0, N) on a long free-text field (a listing's own description, an agent's bio)
+// cuts mid-word with no indication anything was cut — confirmed in the wild as a meta description
+// ending mid-phrase ("...a 5 min de"), which reads as broken rather than merely short. Backs up to
+// the last whole word under the budget instead, reserving 1 character for the "…" that signals
+// the cut was intentional.
+function truncateAtWordBoundary(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut) + '…';
+}
 
 // Centralizes every page's <title>/meta tag management (Angular's own Title/Meta services, a
 // manual <link rel="canonical">, and Open Graph/Twitter Card tags) so each route component
@@ -78,7 +91,7 @@ export class SeoService {
     // Collapse whitespace before truncating, not after — a free-text field's \r\n/leading
     // whitespace would otherwise eat into the length budget with junk instead of real content.
     const normalized = (page.description || DEFAULT_DESCRIPTION).replace(/\s+/g, ' ').trim();
-    const description = normalized.slice(0, MAX_DESCRIPTION_LENGTH);
+    const description = truncateAtWordBoundary(normalized, MAX_DESCRIPTION_LENGTH);
     const url = `${this.origin}${page.path}`;
     const image = page.image ? this.absoluteUrl(page.image) : `${this.origin}${DEFAULT_IMAGE}`;
     const type = page.type ?? 'website';

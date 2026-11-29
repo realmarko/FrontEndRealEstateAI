@@ -1,4 +1,5 @@
 export const es: Record<string, string> = {
+  'a11y.skipToContent': 'Saltar al contenido principal',
   'nav.listings': 'Propiedades',
   'nav.addListing': 'Agregar propiedad',
   'nav.map': 'Mapa',

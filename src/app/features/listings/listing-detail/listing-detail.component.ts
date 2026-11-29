@@ -432,14 +432,18 @@ export class ListingDetailComponent {
         this.listing.set(listing);
 
         this.seo.set({
-          title: `${listing.title} - ${listing.address}`,
+          // listing.title already follows "tipo + dato clave + zona" (e.g. "Terreno de 63 m² en
+          // La Vista Norte, San Pablo Xochimehuacán, Puebla") — appending the full address on top
+          // used to push the <title> tag past 120 characters for no real benefit.
+          title: listing.title,
           description: listing.description
             ? listing.description
             : `${listing.title} en ${listing.type === 'rent' ? 'renta' : 'venta'} en ${listing.address}.`,
           path: this.translation.path('listings', listing.id),
           hreflang: this.translation.hreflangPaths('listings', listing.id),
           image: listing.imageUrls[0],
-          type: 'article',
+          // A single for-sale/for-rent item, not an editorial article.
+          type: 'product',
           structuredData: this.buildStructuredData(listing)
         });
 
