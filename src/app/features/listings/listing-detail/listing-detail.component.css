@@ -600,10 +600,6 @@
    was byte-for-byte the source those were promoted from, so it's removed rather than kept as a
    second definition of the same rule. */
 
-.btn-secondary:hover {
-  background: #f9fafb;
-}
-
 .actions-menu {
   position: relative;
 }
