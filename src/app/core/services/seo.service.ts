@@ -92,8 +92,12 @@ export class SeoService {
     // whitespace would otherwise eat into the length budget with junk instead of real content.
     const normalized = (page.description || DEFAULT_DESCRIPTION).replace(/\s+/g, ' ').trim();
     const description = truncateAtWordBoundary(normalized, MAX_DESCRIPTION_LENGTH);
-    const url = `${this.origin}${page.path}`;
-    const image = page.image ? this.absoluteUrl(page.image) : `${this.origin}${DEFAULT_IMAGE}`;
+    // canonicalOrigin, not this.origin — on dev-deploy these are shared/indexed externally, so
+    // they must point at the real production domain just like setCanonical/setHreflang below do;
+    // this.origin stays reserved for same-session things like a QR code, where showing the
+    // visitor's actual current page (dev or prod) is the correct behavior instead.
+    const url = `${this.canonicalOrigin}${page.path}`;
+    const image = page.image ? this.absoluteUrl(page.image) : `${this.canonicalOrigin}${DEFAULT_IMAGE}`;
     const type = page.type ?? 'website';
 
     this.title.setTitle(fullTitle);
