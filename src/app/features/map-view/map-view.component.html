@@ -558,7 +558,7 @@
         </svg>
       </button>
       <div #mapContainer class="map-container"></div>
-      <div class="map-loading" *ngIf="!mapReady">
+      <div class="map-loading" *ngIf="!mapReady && !hasError">
         <span class="map-loading-spinner" aria-hidden="true"></span>
         {{ 'map.loadingMap' | translate }}
       </div>
