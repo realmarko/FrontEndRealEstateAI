@@ -1,0 +1,60 @@
+<main class="il">
+  <section class="il-hero">
+    <div class="il-hero-inner">
+      <p class="il-kicker">{{ 'investLand.heroKicker' | translate }}</p>
+      <h1>{{ 'investLand.heroHeadline' | translate }}</h1>
+      <p class="il-hero-body">{{ 'investLand.heroBody' | translate }}</p>
+      <div class="il-hero-ctas">
+        <a class="btn-primary" [routerLink]="translation.path('map')">{{ 'investLand.heroCtaMap' | translate }}</a>
+        <a class="btn-secondary" [routerLink]="translation.path('zoneAnalysis')">{{ 'investLand.heroCtaZones' | translate }}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="il-why">
+    <h2>{{ 'investLand.whyHeadline' | translate }}</h2>
+    <div class="il-why-grid">
+      <article class="il-why-card">
+        <svg class="il-why-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="20" cy="20" r="3" fill="currentColor" />
+          <circle cx="20" cy="20" r="9" stroke="currentColor" stroke-width="2" />
+          <circle cx="20" cy="20" r="15" stroke="currentColor" stroke-width="2" opacity="0.5" />
+        </svg>
+        <h3>{{ 'investLand.why1Title' | translate }}</h3>
+        <p>{{ 'investLand.why1Body' | translate }}</p>
+      </article>
+      <article class="il-why-card">
+        <svg class="il-why-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="6" y="10" width="28" height="20" rx="2" stroke="currentColor" stroke-width="2" />
+          <path d="M6 12l14 10 14-10" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        </svg>
+        <h3>{{ 'investLand.why2Title' | translate }}</h3>
+        <p>{{ 'investLand.why2Body' | translate }}</p>
+      </article>
+      <article class="il-why-card">
+        <svg class="il-why-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M14 14c0-4.4 3.6-8 8-8s8 3.6 8 8c0 6-8 15-8 15s-8-9-8-15Z" stroke="currentColor" stroke-width="2" />
+          <circle cx="22" cy="14" r="3" stroke="currentColor" stroke-width="2" />
+        </svg>
+        <h3>{{ 'investLand.why3Title' | translate }}</h3>
+        <p>{{ 'investLand.why3Body' | translate }}</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="il-stats">
+    <div class="il-stat">
+      <span class="il-stat-value">{{ 'investLand.stat1Value' | translate }}</span>
+      <span class="il-stat-label">{{ 'investLand.stat1Label' | translate }}</span>
+    </div>
+    <div class="il-stat">
+      <span class="il-stat-value">{{ 'investLand.stat2Value' | translate }}</span>
+      <span class="il-stat-label">{{ 'investLand.stat2Label' | translate }}</span>
+    </div>
+  </section>
+
+  <section class="il-final-cta">
+    <h2>{{ 'investLand.finalHeadline' | translate }}</h2>
+    <a class="btn-primary" [routerLink]="translation.path('map')">{{ 'investLand.finalCta' | translate }}</a>
+  </section>
+</main>

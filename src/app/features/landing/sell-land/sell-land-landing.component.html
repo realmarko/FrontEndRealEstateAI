@@ -1,0 +1,80 @@
+<main class="sl">
+  <section class="sl-hero">
+    <div class="sl-hero-inner">
+      <p class="sl-kicker">{{ 'sellLand.heroKicker' | translate }}</p>
+      <h1>{{ 'sellLand.heroHeadline' | translate }}</h1>
+      <p class="sl-hero-body">{{ 'sellLand.heroBody' | translate }}</p>
+    </div>
+  </section>
+
+  <section class="sl-content">
+    <div class="sl-why">
+      <h2>{{ 'sellLand.whyHeadline' | translate }}</h2>
+      <ul class="sl-why-list">
+        <li>{{ 'sellLand.why1' | translate }}</li>
+        <li>{{ 'sellLand.why2' | translate }}</li>
+        <li>{{ 'sellLand.why3' | translate }}</li>
+      </ul>
+    </div>
+
+    <div class="sl-form-card">
+      @if (submitted()) {
+        <div class="sl-success" role="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+          <h2>{{ 'sellLand.successTitle' | translate }}</h2>
+          <p>{{ 'sellLand.successBody' | translate }}</p>
+        </div>
+      } @else {
+        <h2>{{ 'sellLand.formTitle' | translate }}</h2>
+
+        @if (submitError()) {
+          <p class="sl-error" role="alert">{{ 'sellLand.submitError' | translate }}</p>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <label>
+            {{ 'sellLand.name' | translate }}
+            <input type="text" formControlName="name" maxlength="200" />
+            <app-form-error [control]="form.controls.name" />
+          </label>
+          <label>
+            {{ 'sellLand.phone' | translate }}
+            <input type="tel" inputmode="numeric" formControlName="phone" appPhoneInput maxlength="12" />
+            <app-form-error [control]="form.controls.phone" />
+          </label>
+          <label>
+            {{ 'sellLand.email' | translate }}
+            <input type="email" formControlName="email" maxlength="320" />
+            <app-form-error [control]="form.controls.email" />
+          </label>
+          <label>
+            {{ 'sellLand.location' | translate }}
+            <input type="text" formControlName="location" [placeholder]="'sellLand.locationPlaceholder' | translate" maxlength="300" />
+            <app-form-error [control]="form.controls.location" />
+          </label>
+          <div class="sl-form-row">
+            <label>
+              {{ 'sellLand.lotSizeSqm' | translate }}
+              <input type="text" inputmode="numeric" formControlName="lotSizeSqm" [placeholder]="'sellLand.dontKnow' | translate" />
+              <app-form-error [control]="form.controls.lotSizeSqm" />
+            </label>
+            <label>
+              {{ 'sellLand.askingPrice' | translate }}
+              <input type="text" inputmode="numeric" formControlName="askingPrice" [placeholder]="'sellLand.dontKnow' | translate" />
+              <app-form-error [control]="form.controls.askingPrice" />
+            </label>
+          </div>
+          <label>
+            {{ 'sellLand.notes' | translate }}
+            <textarea rows="3" formControlName="notes" maxlength="2000"></textarea>
+            <app-form-error [control]="form.controls.notes" />
+          </label>
+
+          <button type="submit" class="btn-primary" [disabled]="sending()">
+            {{ (sending() ? 'sellLand.submitting' : 'sellLand.submit') | translate }}
+          </button>
+        </form>
+      }
+    </div>
+  </section>
+</main>

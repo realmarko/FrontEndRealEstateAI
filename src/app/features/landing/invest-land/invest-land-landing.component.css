@@ -1,0 +1,148 @@
+.il {
+  display: block;
+}
+
+.il-hero {
+  background: var(--navy);
+  color: #fff;
+  padding: var(--space-18) var(--space-6);
+  text-align: center;
+}
+
+.il-hero-inner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.il-kicker {
+  color: var(--gold);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 var(--space-3);
+}
+
+.il-hero h1 {
+  font-size: 2.2rem;
+  line-height: 1.15;
+  margin: 0 0 var(--space-4);
+}
+
+.il-hero-body {
+  color: #d1d5db;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0 0 var(--space-8);
+}
+
+.il-hero-ctas {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* .btn-secondary (styles.css) assumes a light background by default — this hero is dark, so the
+   outline needs to read against navy instead of disappearing into it. */
+.il-hero .btn-secondary {
+  background: transparent;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.il-hero .btn-secondary:hover {
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.il-why {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: var(--space-18) var(--space-6);
+  text-align: center;
+}
+
+.il-why h2 {
+  margin: 0 0 var(--space-10);
+  font-size: 1.6rem;
+}
+
+.il-why-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-8);
+  text-align: left;
+}
+
+.il-why-card h3 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 1.05rem;
+}
+
+.il-why-card p {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  font-size: 0.92rem;
+}
+
+.il-why-icon {
+  width: 36px;
+  height: 36px;
+  color: var(--gold);
+}
+
+.il-stats {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-14);
+  flex-wrap: wrap;
+  padding: var(--space-12) var(--space-6);
+  background: #f9fafb;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.il-stat {
+  text-align: center;
+}
+
+.il-stat-value {
+  display: block;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.il-stat-label {
+  display: block;
+  max-width: 220px;
+  margin: var(--space-1) auto 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.il-final-cta {
+  text-align: center;
+  padding: var(--space-18) var(--space-6);
+}
+
+.il-final-cta h2 {
+  margin: 0 0 var(--space-6);
+  font-size: 1.5rem;
+}
+
+@media (max-width: 720px) {
+  .il-hero h1 {
+    font-size: 1.7rem;
+  }
+
+  .il-why-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .il-stats {
+    gap: var(--space-8);
+  }
+}

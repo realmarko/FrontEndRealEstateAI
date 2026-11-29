@@ -222,12 +222,14 @@
           <a [routerLink]="translation.path('map')">{{ 'landing.footerMap' | translate }}</a>
           <a [routerLink]="translation.path('agents')">{{ 'landing.footerAgents' | translate }}</a>
           <a [routerLink]="translation.path('zoneAnalysis')">{{ 'landing.footerZoneAnalysis' | translate }}</a>
+          <a [routerLink]="translation.path('investLand')">{{ 'landing.footerInvestLand' | translate }}</a>
         </div>
         <div class="footer-col">
           <h4>{{ 'landing.footerAccount' | translate }}</h4>
           <a [routerLink]="auth.isAuthenticated() ? translation.path('map') : translation.path('login')">{{ 'landing.footerList' | translate }}</a>
           <a [routerLink]="translation.path('login')">{{ 'landing.footerLogin' | translate }}</a>
           <a [routerLink]="translation.path('forAgents')">{{ 'landing.footerForAgents' | translate }}</a>
+          <a [routerLink]="translation.path('sellLand')">{{ 'landing.footerSellLand' | translate }}</a>
         </div>
         <div class="footer-col">
           <h4>{{ 'landing.footerLegal' | translate }}</h4>

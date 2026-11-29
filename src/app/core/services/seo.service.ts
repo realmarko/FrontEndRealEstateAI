@@ -28,6 +28,11 @@ export interface PageSeo {
   structuredData?: Record<string, unknown>;
 }
 
+// The one production origin — canonical/hreflang must always point here, even when this exact
+// code is serving dev.espacial.com.mx, so a QA deploy never competes with prod for the same
+// content in search results. (environment.siteUrl differs per deploy target on purpose for
+// everything else — QR codes, absolute image URLs — this is the one deliberate exception.)
+const PRODUCTION_ORIGIN = 'https://espacial.com.mx';
 const SITE_NAME = 'Espacial.com.mx';
 const DEFAULT_DESCRIPTION =
   'Encuentra casas, departamentos y terrenos en venta y renta en México. Propiedades verificadas, agentes e inmobiliarias.';
@@ -63,6 +68,11 @@ export class SeoService {
   // one definition instead of re-deriving it.
   readonly origin: string = this.isBrowser ? this.document.location.origin : environment.siteUrl;
 
+  // Dev-deploy only (never true for environment.ts/prod-deploy) — see setRobots below and the
+  // PRODUCTION_ORIGIN comment above for the two halves of "don't let Google index the QA site".
+  private readonly isDevEnvironment = environment.isDevEnvironment;
+  private readonly canonicalOrigin = this.isDevEnvironment ? PRODUCTION_ORIGIN : this.origin;
+
   set(page: Partial<PageSeo> & Pick<PageSeo, 'title' | 'description' | 'path'>): void {
     const fullTitle = `${page.title} | ${SITE_NAME}`;
     // Collapse whitespace before truncating, not after — a free-text field's \r\n/leading
@@ -88,9 +98,21 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:description', content: description });
     this.meta.updateTag({ name: 'twitter:image', content: image });
 
-    this.setCanonical(url);
+    this.setRobots();
+    this.setCanonical(`${this.canonicalOrigin}${page.path}`);
     this.setHreflang(page.hreflang);
     this.setStructuredData(page.structuredData ?? null);
+  }
+
+  // robots.txt is identical on every deploy target (it ships as a static public/ asset, not
+  // environment-specific), so it can't tell dev.espacial.com.mx apart from prod — this meta tag
+  // is the only thing that actually can, since it reads environment.isDevEnvironment at runtime.
+  private setRobots(): void {
+    if (this.isDevEnvironment) {
+      this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    } else {
+      this.meta.removeTag('name="robots"');
+    }
   }
 
   private absoluteUrl(src: string): string {
@@ -126,7 +148,7 @@ export class SeoService {
       const link = this.document.createElement('link');
       link.setAttribute('rel', 'alternate');
       link.setAttribute('hreflang', hreflang);
-      link.setAttribute('href', `${this.origin}${path}`);
+      link.setAttribute('href', `${this.canonicalOrigin}${path}`);
       this.document.head.appendChild(link);
     }
   }

@@ -17,6 +17,18 @@ export const routes: Routes = [
         (m) => m.ForAgentsLandingComponent
       )
   }),
+  ...pairRoutes('sellLand', '', {
+    loadComponent: () =>
+      import('./features/landing/sell-land/sell-land-landing.component').then(
+        (m) => m.SellLandLandingComponent
+      )
+  }),
+  ...pairRoutes('investLand', '', {
+    loadComponent: () =>
+      import('./features/landing/invest-land/invest-land-landing.component').then(
+        (m) => m.InvestLandLandingComponent
+      )
+  }),
   ...pairRoutes('login', '', {
     loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent)
   }),

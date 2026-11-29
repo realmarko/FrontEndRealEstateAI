@@ -1,0 +1,161 @@
+.sl-hero {
+  background: var(--navy);
+  color: #fff;
+  padding: var(--space-16) var(--space-6);
+  text-align: center;
+}
+
+.sl-hero-inner {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.sl-kicker {
+  color: var(--gold);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 var(--space-3);
+}
+
+.sl-hero h1 {
+  font-size: 2.1rem;
+  line-height: 1.15;
+  margin: 0 0 var(--space-4);
+}
+
+.sl-hero-body {
+  color: #d1d5db;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.sl-content {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: var(--space-14) var(--space-6);
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: var(--space-14);
+  align-items: start;
+}
+
+.sl-why h2 {
+  margin: 0 0 var(--space-5);
+  font-size: 1.3rem;
+}
+
+.sl-why-list {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.sl-form-card {
+  background: #fff;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: var(--space-8);
+  box-shadow: var(--shadow-sm);
+}
+
+.sl-form-card h2 {
+  margin: 0 0 var(--space-5);
+  font-size: 1.25rem;
+}
+
+.sl-form-card form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sl-form-card label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sl-form-card input,
+.sl-form-card textarea {
+  font-family: inherit;
+  font-weight: 400;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.sl-form-card input:focus,
+.sl-form-card textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.2);
+}
+
+.sl-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.sl-form-card button[type='submit'] {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
+.sl-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 6px;
+  padding: var(--space-3);
+  font-size: 0.88rem;
+  margin: 0 0 var(--space-4);
+}
+
+.sl-success {
+  text-align: center;
+  padding: var(--space-6) 0;
+}
+
+.sl-success svg {
+  width: 48px;
+  height: 48px;
+  color: #15803d;
+  margin-bottom: var(--space-3);
+}
+
+.sl-success h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.3rem;
+}
+
+.sl-success p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 760px) {
+  .sl-content {
+    grid-template-columns: 1fr;
+  }
+
+  .sl-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .sl-hero h1 {
+    font-size: 1.6rem;
+  }
+}
