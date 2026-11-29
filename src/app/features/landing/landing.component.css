@@ -42,10 +42,17 @@
 }
 
 /* ---------- Buttons ---------- */
+/* This page's own bolder marketing-page button language (sharp 2px corners, hover-lift +
+   glow, dark hero background) is intentionally distinct from the app's utilitarian
+   .btn-primary/.btn-secondary (styles.css) — not a duplicate to consolidate. .btn-primary
+   happens to share that name with the global one, though, so min-height is reclaimed here
+   explicitly (this page never wanted the global's 44px floor) rather than left to whichever
+   same-specificity rule the build happens to emit last. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: auto;
   padding: var(--space-3) var(--space-6);
   border-radius: 2px;
   font-size: 0.95rem;
