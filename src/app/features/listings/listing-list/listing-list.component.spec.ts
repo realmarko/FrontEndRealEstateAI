@@ -8,6 +8,7 @@ import { SavedSearchService } from '../../../core/services/saved-search.service'
 import { SavedSearchDto } from '../../../core/services/saved-search-api.adapter';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { BusinessTypeCriteriaService } from '../../../core/services/business-type-criteria.service';
 import { Listing } from '../../../core/models/listing.model';
 
 describe('ListingListComponent', () => {
@@ -63,7 +64,8 @@ describe('ListingListComponent', () => {
         { provide: BrokerageService, useValue: brokerageServiceSpy },
         { provide: SavedSearchService, useValue: savedSearchServiceSpy },
         { provide: NotificationService, useValue: notificationSpy },
-        { provide: AuthService, useValue: jasmine.createSpyObj('AuthService', [], { isAuthenticated: () => false }) }
+        { provide: AuthService, useValue: jasmine.createSpyObj('AuthService', [], { isAuthenticated: () => false }) },
+        { provide: BusinessTypeCriteriaService, useValue: jasmine.createSpyObj('BusinessTypeCriteriaService', [], { options: () => [] }) }
       ]
     });
 
