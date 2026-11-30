@@ -15,6 +15,7 @@ import {
   AgebBoundary,
   AgebCompetitorDensity,
   AppreciationPotential,
+  AreaDemographics,
   GeoJsonGeometry,
   GeomarketingService,
   MunicipalityListItem,
@@ -617,6 +618,12 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // whenever the results panel isn't open.
   readonly loadingCma = signal(false);
   readonly cmaResult = signal<CmaResult | null>(null);
+
+  // Population/business-count estimate over the same freehand shape — see openAreaDemographics
+  // below. Independent from the CMA state above: either panel can be open without the other, and
+  // opening one doesn't close the other.
+  readonly loadingAreaDemographics = signal(false);
+  readonly areaDemographicsResult = signal<AreaDemographics | null>(null);
 
   // Shared by the toolbar's own ng-container/*ngIf chain (around the POI/opportunity toggle
   // buttons) AND each picker panel's own @if (the panels are now siblings of the toolbar inside
@@ -2527,9 +2534,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   clearFreehandShape(): void {
     this.freehandShape()?.setMap(null);
     this.freehandShape.set(null);
-    // A CMA panel open against a shape that's being discarded would otherwise be left pointing
-    // at an area that's no longer drawn on the map.
+    // A CMA/demographics panel open against a shape that's being discarded would otherwise be
+    // left pointing at an area that's no longer drawn on the map.
     this.cmaResult.set(null);
+    this.areaDemographicsResult.set(null);
   }
 
   // Backs the freehand result badge's "Market analysis" button — reuses the same drawn shape
@@ -2561,6 +2569,34 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
   closeCma(): void {
     this.cmaResult.set(null);
+  }
+
+  // Backs the freehand result badge's "Datos demográficos" button — same drawn shape as openCma
+  // above, sent to the area-demographics endpoint instead of cma.
+  openAreaDemographics(): void {
+    const shape = this.freehandShape();
+    if (!shape) return;
+
+    const points = shape
+      .getPath()
+      .getArray()
+      .map((latLng) => ({ lat: latLng.lat(), lng: latLng.lng() }));
+
+    this.loadingAreaDemographics.set(true);
+    this.geomarketingService.areaDemographics(points).subscribe({
+      next: (result) => {
+        this.loadingAreaDemographics.set(false);
+        this.areaDemographicsResult.set(result);
+      },
+      error: () => {
+        this.loadingAreaDemographics.set(false);
+        this.notification.error('map.areaDemographicsError');
+      }
+    });
+  }
+
+  closeAreaDemographics(): void {
+    this.areaDemographicsResult.set(null);
   }
 
   // Backs the floating confirmation card's "Cancelar" button — same cleanup as toggling

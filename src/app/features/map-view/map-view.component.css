@@ -671,6 +671,13 @@
   gap: 0.9rem;
 }
 
+/* The area-demographics panel's "estimate, not an exact count" caveats under each stat grid. */
+.source-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
 /* Same icon-button shape as .poi-toggle-btn, kept in its own rule (rather than merged via a
    shared selector) since its active-state color is purple — the opportunity tool's established
    accent — instead of navy. */

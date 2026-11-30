@@ -86,6 +86,26 @@ export interface AppreciationPotentialAtPoint {
   explanations: string[];
 }
 
+export interface LatLngPoint {
+  lat: number;
+  lng: number;
+}
+
+// Result for a freehand-drawn area's population/business-count estimate — see
+// GeomarketingController.AreaDemographics. Both counts are null when their own data source has
+// nothing for this area (no imported AGEB, or the DENUE lookup itself failed), shown distinct
+// from a genuine 0.
+export interface AreaDemographics {
+  estimatedPopulation: number | null;
+  agebCount: number;
+  censusYear: number | null;
+  // Only within businessRadiusMeters of the drawn shape's centroid, NOT the whole drawn shape —
+  // see GeomarketingController.AreaDemographicsBusinessRadiusMeters's own comment for why.
+  businessCount: number | null;
+  businessRadiusMeters: number;
+  areaSqKm: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class GeomarketingService {
   private readonly http = inject(HttpClient);
@@ -185,5 +205,13 @@ export class GeomarketingService {
     return this.http.get<AppreciationPotentialAtPoint>(`${this.apiUrl}/appreciation-potential-at-point`, {
       params: { lat: String(lat), lng: String(lng) }
     });
+  }
+
+  // Population + DENUE business-count estimate for a freehand-drawn shape — see
+  // GeomarketingController.AreaDemographics. Same drawn-points payload shape as
+  // ListingService.getCma, sent as a POST (not a query string) for the same reason: up to 500
+  // points would be an unwieldy URL.
+  areaDemographics(points: LatLngPoint[]): Observable<AreaDemographics> {
+    return this.http.post<AreaDemographics>(`${this.apiUrl}/area-demographics`, { points });
   }
 }

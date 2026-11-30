@@ -214,6 +214,9 @@
           <button id="map-cma-open-btn" type="button" [disabled]="loadingCma()" (click)="openCma()">
             {{ (loadingCma() ? 'map.cmaLoading' : 'map.cmaButton') | translate }}
           </button>
+          <button id="map-area-demographics-open-btn" type="button" [disabled]="loadingAreaDemographics()" (click)="openAreaDemographics()">
+            {{ (loadingAreaDemographics() ? 'map.areaDemographicsLoading' : 'map.areaDemographicsButton') | translate }}
+          </button>
           <button id="map-freehand-clear-btn" type="button" (click)="clearFreehandShape()">{{ 'map.freehandClear' | translate }}</button>
         </div>
       }
@@ -566,6 +569,37 @@
                     <app-listing-card [listing]="comp" />
                   }
                 </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+      @if (areaDemographicsResult(); as demographics) {
+        <div class="cma-backdrop" (click)="closeAreaDemographics()">
+          <div class="cma-panel" (click)="$event.stopPropagation()">
+            <div class="cma-header">
+              <h2>{{ 'map.areaDemographicsTitle' | translate }}</h2>
+              <button id="map-area-demographics-close-btn" type="button" class="cma-close" appTooltip="map.close" (click)="closeAreaDemographics()" [attr.aria-label]="'map.close' | translate">
+                <svg class="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+              </button>
+            </div>
+            <div class="cma-body">
+              @if (demographics.estimatedPopulation == null && demographics.businessCount == null) {
+                <p class="cma-empty">{{ 'map.areaDemographicsNoData' | translate }}</p>
+              }
+              <div class="cma-stats-grid">
+                @if (demographics.estimatedPopulation != null) {
+                  <div class="cma-stat"><span class="cma-stat-value">{{ demographics.estimatedPopulation | number }}</span><span class="cma-stat-label">{{ 'map.areaDemographicsPopulation' | translate }}</span></div>
+                }
+                @if (demographics.businessCount != null) {
+                  <div class="cma-stat"><span class="cma-stat-value">{{ demographics.businessCount | number }}</span><span class="cma-stat-label">{{ 'map.areaDemographicsBusinesses' | translate }}</span></div>
+                }
+              </div>
+              @if (demographics.estimatedPopulation != null) {
+                <p class="source-note">{{ 'map.areaDemographicsPopulationNote' | translate:{ agebCount: demographics.agebCount, year: demographics.censusYear ?? 0 } }}</p>
+              }
+              @if (demographics.businessCount != null) {
+                <p class="source-note">{{ 'map.areaDemographicsBusinessesNote' | translate:{ radius: demographics.businessRadiusMeters } }}</p>
               }
             </div>
           </div>
