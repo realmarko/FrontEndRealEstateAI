@@ -225,4 +225,11 @@ export class ListingCardComponent {
       DEFAULT_TERM_YEARS
     );
   }
+
+  // Exposed for the tooltip's own text (listing.mortgageTooltip) — the design-doc review flagged
+  // this estimate as unexplained ("no se explica la base"): the tooltip used to say only
+  // "Hipoteca", with the actual 20%/10.5%/30yr assumptions nowhere a visitor could see them.
+  protected readonly DOWN_PAYMENT_PERCENT = DEFAULT_DOWN_PAYMENT_PERCENT;
+  protected readonly INTEREST_RATE_PERCENT = DEFAULT_INTEREST_RATE_PERCENT;
+  protected readonly TERM_YEARS = DEFAULT_TERM_YEARS;
 }

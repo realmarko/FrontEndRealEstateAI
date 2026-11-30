@@ -118,7 +118,7 @@ export const es: Record<string, string> = {
   'listing.perMonthSuffix': ' / mes',
   'listing.priceOnRequest': 'Precio a consultar',
   'listing.estMonthlyPayment': 'Aprox.',
-  'listing.mortgageTooltip': 'Hipoteca',
+  'listing.mortgageTooltip': 'Estimado con {{downPayment}}% de enganche, {{rate}}% de tasa anual a {{years}} años. Solo es una referencia; el pago real depende de tu banco y tu perfil crediticio.',
   'listing.bedroomsAbbr': 'hab',
   'listing.bathroomsAbbr': 'baños',
   'listing.photoNumber': 'Foto {{number}}',

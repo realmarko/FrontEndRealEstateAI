@@ -108,7 +108,7 @@
       <p class="mortgage-estimate">
         {{ 'listing.estMonthlyPayment' | translate }}
         {{ estimatedMonthlyPayment | currency:listing.currency:'symbol':'1.0-0' }}{{ 'listing.perMonthSuffix' | translate }}
-        <span class="mortgage-tooltip" [attr.title]="'listing.mortgageTooltip' | translate">
+        <span class="mortgage-tooltip" [attr.title]="'listing.mortgageTooltip' | translate:{ downPayment: DOWN_PAYMENT_PERCENT, rate: INTEREST_RATE_PERCENT, years: TERM_YEARS }">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="16" x2="12" y2="12" />
