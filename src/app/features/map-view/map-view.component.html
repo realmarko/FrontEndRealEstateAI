@@ -71,8 +71,12 @@
       <option value="4">{{ 'map.beds4' | translate }}</option>
     </select>
 
+    <!-- "Tipo de propiedad" as the unselected option's own text (not the generic "Todos" every
+         other select here uses) — this control is otherwise easy to miss entirely: reported
+         directly by the user as "no veo cómo filtrar solo terrenos o solo casas" even though it
+         already existed, because it read identically to every other "Todos" select at a glance. -->
     <select id="map-filter-property-type" class="filter-select" [value]="propertyTypeFilter()" (change)="setPropertyTypeFilter($any($event.target).value)">
-      <option value="all">{{ 'listings.filterAll' | translate }}</option>
+      <option value="all">{{ 'listingForm.propertyType' | translate }}</option>
       @for (type of propertyTypeOptions; track type) {
         <option [value]="type">{{ ('listingForm.' + type) | translate }}</option>
       }

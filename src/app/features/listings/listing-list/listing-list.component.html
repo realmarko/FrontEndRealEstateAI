@@ -44,6 +44,19 @@
           {{ 'listings.filterSale' | translate }}
         </button>
       </div>
+
+      <!-- "Tipo de propiedad" as the unselected option's own text, not a generic "Todos" — same
+           fix as /mapa's own property-type select, reported by the user as hard to find there. -->
+      <select
+        class="property-type-field"
+        [value]="propertyTypeFilter()"
+        (change)="setPropertyTypeFilter($any($event.target).value)"
+      >
+        <option value="all">{{ 'listingForm.propertyType' | translate }}</option>
+        @for (type of propertyTypeOptions; track type) {
+          <option [value]="type">{{ ('listingForm.' + type) | translate }}</option>
+        }
+      </select>
     </div>
 
     <div class="filter-row">
