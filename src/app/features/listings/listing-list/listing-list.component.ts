@@ -7,7 +7,7 @@ import { BrokerageService } from '../../../core/services/brokerage.service';
 import { SavedSearchService } from '../../../core/services/saved-search.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType } from '../../../core/models/listing.model';
+import { ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../../core/models/listing.model';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { SeoService } from '../../../core/services/seo.service';
 import { TranslationService } from '../../../core/services/translation.service';
@@ -26,6 +26,21 @@ export class ListingListComponent {
   // 'all' = no viability filter; otherwise a BusinessTypeCriteria.Key (see
   // businessTypeCriteriaService.options for the dropdown's own list of valid keys).
   readonly viabilityFilter = signal<string>('all');
+  // Both fields already existed on Listing (fed into the viability engine's own checks) but had
+  // no filter UI anywhere — the cheapest item on the competitor/feature review's own list, since
+  // no new data or backend work was needed, just exposing what's already captured.
+  readonly cornerLotFilter = signal<'all' | 'corner' | 'notCorner'>('all');
+  readonly vialidadFilter = signal<VialidadType | 'all'>('all');
+  protected readonly vialidadOptions: VialidadType[] = ['avenidaPrincipal', 'calleSecundaria', 'privada'];
+  private static readonly VIALIDAD_LABEL_KEYS: Record<VialidadType, string> = {
+    avenidaPrincipal: 'listingForm.vialidadAvenidaPrincipal',
+    calleSecundaria: 'listingForm.vialidadCalleSecundaria',
+    privada: 'listingForm.vialidadPrivada'
+  };
+
+  protected vialidadLabelKey(type: VialidadType): string {
+    return ListingListComponent.VIALIDAD_LABEL_KEYS[type];
+  }
   readonly search = signal('');
   readonly companyFilter = signal('');
   readonly brokerages = signal<string[]>([]);
@@ -36,6 +51,8 @@ export class ListingListComponent {
     const type = this.typeFilter();
     const propertyType = this.propertyTypeFilter();
     const viability = this.viabilityFilter();
+    const cornerLot = this.cornerLotFilter();
+    const vialidad = this.vialidadFilter();
     const term = this.search().trim().toLowerCase();
     const company = this.companyFilter().trim().toLowerCase();
 
@@ -43,12 +60,23 @@ export class ListingListComponent {
       const matchesType = type === 'all' || listing.type === type;
       const matchesPropertyType = propertyType === 'all' || listing.propertyType === propertyType;
       const matchesViability = viability === 'all' || listing.viableForBusinessTypes.includes(viability);
+      const matchesCornerLot =
+        cornerLot === 'all' || (cornerLot === 'corner' ? listing.isCornerLot === true : listing.isCornerLot === false);
+      const matchesVialidad = vialidad === 'all' || listing.primaryVialidadType === vialidad;
       const matchesTerm =
         !term ||
         listing.title.toLowerCase().includes(term) ||
         listing.address.toLowerCase().includes(term);
       const matchesCompany = !company || (listing.ownerCompany?.toLowerCase().includes(company) ?? false);
-      return matchesType && matchesPropertyType && matchesViability && matchesTerm && matchesCompany;
+      return (
+        matchesType &&
+        matchesPropertyType &&
+        matchesViability &&
+        matchesCornerLot &&
+        matchesVialidad &&
+        matchesTerm &&
+        matchesCompany
+      );
     });
   });
 
@@ -84,6 +112,14 @@ export class ListingListComponent {
 
   setViabilityFilter(key: string): void {
     this.viabilityFilter.set(key);
+  }
+
+  setCornerLotFilter(value: 'all' | 'corner' | 'notCorner'): void {
+    this.cornerLotFilter.set(value);
+  }
+
+  setVialidadFilter(value: VialidadType | 'all'): void {
+    this.vialidadFilter.set(value);
   }
 
   onSearchChange(term: string): void {

@@ -174,6 +174,29 @@
           }
         </select>
       }
+
+      <select
+        id="map-filter-corner-lot"
+        class="filter-select"
+        [value]="cornerLotFilter()"
+        (change)="setCornerLotFilter($any($event.target).value)"
+      >
+        <option value="all">{{ 'listings.cornerLotFilter' | translate }}</option>
+        <option value="corner">{{ 'listings.cornerLotOnly' | translate }}</option>
+        <option value="notCorner">{{ 'listings.cornerLotExclude' | translate }}</option>
+      </select>
+
+      <select
+        id="map-filter-vialidad"
+        class="filter-select"
+        [value]="vialidadFilter()"
+        (change)="setVialidadFilter($any($event.target).value)"
+      >
+        <option value="all">{{ 'listingForm.primaryVialidadType' | translate }}</option>
+        @for (type of vialidadOptions; track type) {
+          <option [value]="type">{{ vialidadLabelKey(type) | translate }}</option>
+        }
+      </select>
     </div>
   </div>
 
@@ -727,6 +750,25 @@
           </div>
         </section>
       }
+
+      <section class="filter-section">
+        <h3>{{ 'listings.cornerLotFilter' | translate }}</h3>
+        <div class="pill-row">
+          <button id="map-mobile-pill-corner-all" type="button" class="pill" [class.active]="cornerLotFilter() === 'all'" (click)="setCornerLotFilter('all')">{{ 'listings.filterAll' | translate }}</button>
+          <button id="map-mobile-pill-corner-only" type="button" class="pill" [class.active]="cornerLotFilter() === 'corner'" (click)="setCornerLotFilter('corner')">{{ 'listings.cornerLotOnly' | translate }}</button>
+          <button id="map-mobile-pill-corner-exclude" type="button" class="pill" [class.active]="cornerLotFilter() === 'notCorner'" (click)="setCornerLotFilter('notCorner')">{{ 'listings.cornerLotExclude' | translate }}</button>
+        </div>
+      </section>
+
+      <section class="filter-section">
+        <h3>{{ 'listingForm.primaryVialidadType' | translate }}</h3>
+        <div class="pill-row wrap">
+          <button id="map-mobile-pill-vialidad-all" type="button" class="pill" [class.active]="vialidadFilter() === 'all'" (click)="setVialidadFilter('all')">{{ 'listings.filterAll' | translate }}</button>
+          @for (type of vialidadOptions; track type) {
+            <button [attr.id]="'map-mobile-pill-vialidad-' + type" type="button" class="pill" [class.active]="vialidadFilter() === type" (click)="setVialidadFilter(type)">{{ vialidadLabelKey(type) | translate }}</button>
+          }
+        </div>
+      </section>
 
       <section class="filter-section">
         <h3>{{ 'listings.companyPlaceholder' | translate }}</h3>

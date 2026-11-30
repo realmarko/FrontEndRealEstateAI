@@ -70,6 +70,27 @@
           }
         </select>
       }
+
+      <select
+        class="property-type-field"
+        [value]="cornerLotFilter()"
+        (change)="setCornerLotFilter($any($event.target).value)"
+      >
+        <option value="all">{{ 'listings.cornerLotFilter' | translate }}</option>
+        <option value="corner">{{ 'listings.cornerLotOnly' | translate }}</option>
+        <option value="notCorner">{{ 'listings.cornerLotExclude' | translate }}</option>
+      </select>
+
+      <select
+        class="property-type-field"
+        [value]="vialidadFilter()"
+        (change)="setVialidadFilter($any($event.target).value)"
+      >
+        <option value="all">{{ 'listingForm.primaryVialidadType' | translate }}</option>
+        @for (type of vialidadOptions; track type) {
+          <option [value]="type">{{ vialidadLabelKey(type) | translate }}</option>
+        }
+      </select>
     </div>
 
     <div class="filter-row">
