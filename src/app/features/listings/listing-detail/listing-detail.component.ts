@@ -1,4 +1,5 @@
 import { Component, DestroyRef, ElementRef, HostListener, Injector, NgZone, ViewChild, afterNextRender, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-browser';
 import { isBrowser } from '../../../core/utils/platform';
@@ -143,11 +144,15 @@ export class ListingDetailComponent {
   private readonly landUseCategoryService = inject(LandUseCategoryService);
   protected readonly pipeline = inject(PipelineService);
 
-  private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
+  // A signal (not a plain field read once from route.snapshot) because this component instance
+  // is reused by Angular's default route-reuse strategy when navigating between two listings on
+  // the same route (e.g. clicking a "similar listings" card) — only the :id param changes, so
+  // every piece of state keyed on it must be able to react to that, not just read it once.
+  private readonly id = signal(this.route.snapshot.paramMap.get('id') ?? '');
 
   readonly listing = signal<Listing | undefined>(undefined);
   readonly loading = signal(true);
-  readonly isFavorite = computed(() => this.favorites.isFavorite(this.id));
+  readonly isFavorite = computed(() => this.favorites.isFavorite(this.id()));
   readonly isOwner = computed(() => this.auth.isOwnerOf(this.listing()?.ownerId));
   readonly isAdmin = this.auth.isAdmin;
   // "Enviar a producción" only makes sense on the dev deployment (sending TO prod) — see
@@ -160,7 +165,7 @@ export class ListingDetailComponent {
   // Only meaningful once pipeline.refresh() has populated processes() — triggered below, in the
   // listing-load success handler, but only for an owner who's also an Agent (the only case the
   // "Add to pipeline" button in the template is shown for).
-  readonly inPipeline = computed(() => this.pipeline.processes().some((p) => p.listingId === this.id));
+  readonly inPipeline = computed(() => this.pipeline.processes().some((p) => p.listingId === this.id()));
   readonly showPipelineModal = signal(false);
   readonly savingPipelineDeal = signal(false);
 
@@ -282,7 +287,7 @@ export class ListingDetailComponent {
   // through the site. Absolute by construction: environment.apiUrl is always a full origin
   // in every deployed environment (only the local default is relative, and this QR is never
   // printed from there).
-  readonly qrCodeUrl = computed(() => `${environment.apiUrl}/listings/${this.id}/fact-sheet.pdf`);
+  readonly qrCodeUrl = computed(() => `${environment.apiUrl}/listings/${this.id()}/fact-sheet.pdf`);
 
   // Root-scoped LandUseCategoryService fetches this once for the whole app — read its cached
   // signal directly instead of firing a second, redundant request here.
@@ -427,8 +432,45 @@ export class ListingDetailComponent {
       this.dismissResidentialAnalysisLoadingToast();
     });
 
-    this.listingService.fetchById(this.id).subscribe({
+    // paramMap (not route.snapshot) so clicking a "similar listings" card — same route, new :id,
+    // same reused component instance — reloads this page instead of leaving the old listing up.
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.id.set(params.get('id') ?? '');
+      this.loadListing();
+    });
+  }
+
+  private loadListing(): void {
+    const id = this.id();
+
+    // Clear out the previous listing's state so none of it flashes while the new one loads.
+    this.loading.set(true);
+    this.listing.set(undefined);
+    this.activePhotoIndex.set(0);
+    this.priceHistory.set([]);
+    this.similarListings.set([]);
+    this.nearbySchools.set([]);
+    this.schoolsLoaded.set(false);
+    this.streetViewAvailable.set(false);
+    this.streetViewChecked.set(false);
+    this.viabilityAnalysis.set(null);
+    this.loadingViability.set(false);
+    this.viabilityError.set(false);
+    this.dismissViabilityLoadingToast();
+    this.residentialAnalysis.set(null);
+    this.loadingResidentialAnalysis.set(false);
+    this.residentialAnalysisError.set(false);
+    this.dismissResidentialAnalysisLoadingToast();
+    this.priceComparison.set(null);
+    this.loadingPriceComparison.set(false);
+    this.priceComparisonError.set(false);
+
+    this.listingService.fetchById(id).subscribe({
       next: (listing) => {
+        // The id may have moved on again (another similar-listing click) before this resolved —
+        // drop a now-stale response instead of overwriting the listing the user is now viewing.
+        if (this.id() !== id) return;
+
         this.listing.set(listing);
 
         this.seo.set({
@@ -447,10 +489,6 @@ export class ListingDetailComponent {
           structuredData: this.buildStructuredData(listing)
         });
 
-        // Reset in case this component instance is ever reused for a different listing
-        // (e.g. a future "similar listings" link) — a stale index into a shorter photo
-        // array would otherwise read past the end and break the image.
-        this.activePhotoIndex.set(0);
         this.loading.set(false);
 
         // Populates pipeline.processes() so inPipeline() above can tell whether this listing
@@ -460,8 +498,8 @@ export class ListingDetailComponent {
           this.pipeline.refresh();
         }
 
-        if (shouldRecordView(`listing_${this.id}`)) {
-          this.listingService.recordView(this.id).subscribe({ error: () => {} });
+        if (shouldRecordView(`listing_${id}`)) {
+          this.listingService.recordView(id).subscribe({ error: () => {} });
         }
 
         if (listing.lat != null && listing.lng != null) {
@@ -478,25 +516,30 @@ export class ListingDetailComponent {
         // doing that during SSR would burn real DENUE quota (and the "viability" rate limit) on
         // every deploy, for a number the visitor never even sees until the page is interactive.
         if (isLandOrCommercialPropertyType(listing.propertyType) && this.isBrowser) {
-          this.loadViabilityPreview();
+          this.loadViabilityPreview(id);
         }
 
         if (isHouseOrApartmentPropertyType(listing.propertyType) && this.isBrowser) {
-          this.loadResidentialAnalysisPreview();
+          this.loadResidentialAnalysisPreview(id);
         }
 
         if (this.isAdmin()) {
-          this.loadPriceComparison();
+          this.loadPriceComparison(id);
         }
       },
       error: () => {
+        if (this.id() !== id) return;
         this.listing.set(undefined);
         this.loading.set(false);
       }
     });
 
-    this.listingService.getPriceHistory(this.id).subscribe((history) => this.priceHistory.set(history));
-    this.listingService.getSimilar(this.id).subscribe((listings) => this.similarListings.set(listings));
+    this.listingService.getPriceHistory(id).subscribe((history) => {
+      if (this.id() === id) this.priceHistory.set(history);
+    });
+    this.listingService.getSimilar(id).subscribe((listings) => {
+      if (this.id() === id) this.similarListings.set(listings);
+    });
   }
 
   private async initLocationMap(lat: number, lng: number): Promise<void> {
@@ -586,7 +629,7 @@ export class ListingDetailComponent {
   }
 
   toggleFavorite(): void {
-    this.favorites.toggle(this.id);
+    this.favorites.toggle(this.id());
   }
 
   viewOnMap(): void {
@@ -822,7 +865,7 @@ export class ListingDetailComponent {
 
   transferListing(agent: Agent): void {
     this.transferring.set(true);
-    this.listingService.transfer(this.id, agent.id).subscribe({
+    this.listingService.transfer(this.id(), agent.id).subscribe({
       next: (listing) => {
         this.transferring.set(false);
         this.showTransferModal.set(false);
@@ -838,7 +881,7 @@ export class ListingDetailComponent {
 
   deleteListing(): void {
     if (!confirm(this.translation.t('listingDetail.deleteConfirm'))) return;
-    this.listingService.delete(this.id).subscribe({
+    this.listingService.delete(this.id()).subscribe({
       next: () => {
         this.notification.success('listingDetail.deleteSuccess');
         this.router.navigateByUrl(this.translation.path('listings'));
@@ -854,7 +897,7 @@ export class ListingDetailComponent {
     if (!confirm(this.translation.t(sold ? 'listingDetail.markAsSoldConfirm' : 'listingDetail.reactivateConfirm'))) return;
 
     this.updatingSoldStatus.set(true);
-    this.listingService.updateStatus(this.id, sold).subscribe({
+    this.listingService.updateStatus(this.id(), sold).subscribe({
       next: (listing) => {
         this.updatingSoldStatus.set(false);
         this.listing.set(listing);
@@ -909,7 +952,7 @@ export class ListingDetailComponent {
     });
   }
 
-  private loadViabilityPreview(): void {
+  private loadViabilityPreview(id: string): void {
     this.loadingViability.set(true);
     this.viabilityError.set(false);
 
@@ -922,51 +965,57 @@ export class ListingDetailComponent {
     // from the constructor, so it can't call inject(DestroyRef) itself.
     this.viabilityLoadingToast = this.notification.loading('listingDetail.viabilityLoading');
 
-    this.listingService.getViabilityPreview(this.id).subscribe({
+    this.listingService.getViabilityPreview(id).subscribe({
       next: (analysis) => {
+        this.dismissViabilityLoadingToast();
+        if (this.id() !== id) return;
         this.loadingViability.set(false);
         this.viabilityAnalysis.set(analysis);
-        this.dismissViabilityLoadingToast();
       },
       error: () => {
+        this.dismissViabilityLoadingToast();
+        if (this.id() !== id) return;
         this.loadingViability.set(false);
         this.viabilityError.set(true);
-        this.dismissViabilityLoadingToast();
         this.notification.error('listingDetail.viabilityError');
       }
     });
   }
 
-  private loadResidentialAnalysisPreview(): void {
+  private loadResidentialAnalysisPreview(id: string): void {
     this.loadingResidentialAnalysis.set(true);
     this.residentialAnalysisError.set(false);
     this.residentialAnalysisLoadingToast = this.notification.loading('listingDetail.residentialAnalysisLoading');
 
-    this.listingService.getResidentialAnalysisPreview(this.id).subscribe({
+    this.listingService.getResidentialAnalysisPreview(id).subscribe({
       next: (analysis) => {
+        this.dismissResidentialAnalysisLoadingToast();
+        if (this.id() !== id) return;
         this.loadingResidentialAnalysis.set(false);
         this.residentialAnalysis.set(analysis);
-        this.dismissResidentialAnalysisLoadingToast();
       },
       error: () => {
+        this.dismissResidentialAnalysisLoadingToast();
+        if (this.id() !== id) return;
         this.loadingResidentialAnalysis.set(false);
         this.residentialAnalysisError.set(true);
-        this.dismissResidentialAnalysisLoadingToast();
         this.notification.error('listingDetail.residentialAnalysisError');
       }
     });
   }
 
-  private loadPriceComparison(): void {
+  private loadPriceComparison(id: string): void {
     this.loadingPriceComparison.set(true);
     this.priceComparisonError.set(false);
 
-    this.listingService.getPricePerSqmComparison(this.id).subscribe({
+    this.listingService.getPricePerSqmComparison(id).subscribe({
       next: (comparison) => {
+        if (this.id() !== id) return;
         this.loadingPriceComparison.set(false);
         this.priceComparison.set(comparison);
       },
       error: () => {
+        if (this.id() !== id) return;
         this.loadingPriceComparison.set(false);
         this.priceComparisonError.set(true);
       }
