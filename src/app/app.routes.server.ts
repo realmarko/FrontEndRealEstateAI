@@ -63,6 +63,7 @@ const clientOnlyPaths = [
   'saved-searches',
   'pipeline',
   'admin/errors',
+  'admin/captacion-terrenos',
   'admin/estadisticas',
   'admin/precio-m2',
   'admin/fraccionamientos',

@@ -264,6 +264,14 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/captacion-terrenos',
+    canActivate: [authGuard, roleGuard('Admin')],
+    loadComponent: () =>
+      import('./features/admin/admin-leads/admin-leads.component').then(
+        (m) => m.AdminLeadsComponent
+      )
+  },
+  {
     path: 'admin/fraccionamientos',
     canActivate: [authGuard, roleGuard('Admin')],
     loadComponent: () =>

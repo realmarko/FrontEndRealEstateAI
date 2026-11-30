@@ -46,6 +46,7 @@ const PAGE_LABELS: Record<string, string> = {
   'fraccionamientos/:id': 'adminStats.pageFraccionamientoDetail',
   pipeline: 'adminStats.pagePipeline',
   'admin/errors': 'adminStats.pageAdminErrors',
+  'admin/captacion-terrenos': 'adminStats.pageAdminLeads',
   'admin/fraccionamientos': 'adminStats.pageAdminFraccionamientos',
   'admin/inmobiliarias': 'adminStats.pageAdminAgencies',
   'admin/estadisticas': 'adminStats.pageAdminStats',

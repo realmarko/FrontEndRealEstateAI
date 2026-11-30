@@ -1,0 +1,112 @@
+<div class="page">
+  <h1>{{ 'adminLeads.title' | translate }}</h1>
+
+  <div class="filters">
+    <button type="button" [class.active]="statusFilter() === 'all'" (click)="setFilter('all')">
+      {{ 'adminLeads.filterAll' | translate }}
+    </button>
+    @for (status of statuses; track status) {
+      <button type="button" [class.active]="statusFilter() === status" (click)="setFilter(status)">
+        {{ statusLabelKey(status) | translate }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="loading">{{ 'adminLeads.loading' | translate }}</p>
+  } @else if (leads().length) {
+    <div class="lead-list">
+      @for (lead of leads(); track lead.id) {
+        <div class="lead-card" [class.discarded]="lead.status === 'Descartado'" [class.closed]="lead.status === 'Cerrado'">
+          <div class="lead-summary" (click)="toggleExpanded(lead)">
+            <span class="badge" [class]="'status-' + lead.status">{{ statusLabelKey(lead.status) | translate }}</span>
+            <span class="name">{{ lead.name }}</span>
+            <span class="location">{{ lead.location }}</span>
+            <span class="date">{{ lead.createdAt | date: 'short' }}</span>
+          </div>
+
+          <div class="meta">
+            <span>{{ lead.phone }}</span>
+            @if (lead.email) {
+              <span>{{ lead.email }}</span>
+            }
+            @if (lead.lotSizeSqm != null) {
+              <span>{{ 'adminLeads.lotSize' | translate: { size: lead.lotSizeSqm } }}</span>
+            } @else {
+              <span>{{ 'adminLeads.lotSizeUnknown' | translate }}</span>
+            }
+            @if (lead.askingPrice != null) {
+              <span>{{ lead.askingPrice | currency: 'MXN' : 'symbol' : '1.0-0' }}</span>
+            } @else {
+              <span>{{ 'adminLeads.askingPriceUnknown' | translate }}</span>
+            }
+          </div>
+
+          @if (lead.notes) {
+            <p class="owner-notes"><strong>{{ 'adminLeads.ownerNotes' | translate }}:</strong> {{ lead.notes }}</p>
+          }
+
+          @if (expandedId() === lead.id) {
+            <div class="edit-panel">
+              <label class="field">
+                <span>{{ 'adminLeads.statusLabel' | translate }}</span>
+                <select [(ngModel)]="draftStatus" name="status">
+                  @for (status of statuses; track status) {
+                    <option [value]="status">{{ statusLabelKey(status) | translate }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="field">
+                <span>{{ 'adminLeads.internalNotesLabel' | translate }}</span>
+                <textarea
+                  [(ngModel)]="draftInternalNotes"
+                  name="internalNotes"
+                  rows="3"
+                  [attr.placeholder]="'adminLeads.internalNotesPlaceholder' | translate"
+                ></textarea>
+              </label>
+
+              @if (draftStatus === 'Descartado') {
+                <label class="field">
+                  <span>{{ 'adminLeads.discardReasonLabel' | translate }}</span>
+                  <input
+                    type="text"
+                    [(ngModel)]="draftDiscardReason"
+                    name="discardReason"
+                    [attr.placeholder]="'adminLeads.discardReasonPlaceholder' | translate"
+                  />
+                </label>
+              }
+
+              <button type="button" class="save-btn" [disabled]="saving()" (click)="save(lead)">
+                {{ (saving() ? 'adminLeads.saving' : 'adminLeads.save') | translate }}
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="list-footer">
+      <label class="page-size">
+        {{ 'adminLeads.pageSize' | translate }}
+        <select [value]="pageSize()" (change)="setPageSize(+$any($event.target).value)">
+          @for (size of pageSizeOptions; track size) {
+            <option [value]="size">{{ size }}</option>
+          }
+        </select>
+      </label>
+
+      @if (totalPages() > 1) {
+        <div class="pagination">
+          <button type="button" [disabled]="page() === 1" (click)="goToPage(page() - 1)">{{ 'adminLeads.prevPage' | translate }}</button>
+          <span>{{ 'adminLeads.pageOf' | translate: { page: page(), total: totalPages() } }}</span>
+          <button type="button" [disabled]="page() === totalPages()" (click)="goToPage(page() + 1)">{{ 'adminLeads.nextPage' | translate }}</button>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="empty">{{ 'adminLeads.empty' | translate }}</p>
+  }
+</div>
