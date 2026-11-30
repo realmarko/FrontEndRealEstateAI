@@ -2,6 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DEFAULT_LISTING_IMAGE, Listing, isLandOrCommercialPropertyType } from '../../../core/models/listing.model';
+import { BusinessTypeCriteriaService } from '../../../core/services/business-type-criteria.service';
 import { LandUseCategoryService } from '../../../core/services/land-use-category.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -31,6 +32,7 @@ export class ListingCardComponent {
   @Output() toggleCompare = new EventEmitter<string>();
 
   private readonly landUseCategoryService = inject(LandUseCategoryService);
+  private readonly businessTypeCriteriaService = inject(BusinessTypeCriteriaService);
   private readonly router = inject(Router);
   protected readonly translation = inject(TranslationService);
 
@@ -47,10 +49,38 @@ export class ListingCardComponent {
     return this.landUseCategoryService.categories().find((c) => c.id === id)?.name ?? null;
   }
 
+  // listing.viableForBusinessTypes only ever carries BusinessTypeCriteria.Key values (e.g.
+  // "pharmacy", "tiendas_3b") — never shown to a visitor directly (see ListingViabilityMatch's
+  // own comment on why), so each one is resolved to its current DisplayName here. Hidden (not
+  // showing the raw keys) until businessTypeCriteriaService's own fetch resolves; once it has,
+  // falls back to the raw key only if a listing somehow references one the catalog no longer has
+  // (never expected in practice).
+  get viableBusinessLabels(): string[] {
+    const keys = this.listing.viableForBusinessTypes;
+    const options = this.businessTypeCriteriaService.options();
+    if (keys.length === 0 || options.length === 0) return [];
+    const byKey = new Map(options.map((o) => [o.key, o.displayName]));
+    return keys.map((key) => byKey.get(key) ?? key);
+  }
+
   // Bedrooms/bathrooms never apply to land/commercial listings (espacial-design-rules #2) — same
   // check listing-detail.component.ts already gates its own fact-grid bedrooms/bathrooms with.
   get isLandOrCommercial(): boolean {
     return isLandOrCommercialPropertyType(this.listing.propertyType);
+  }
+
+  // listing.areaSqm is built-construction area (Math.round(areaSqFt * SQM_PER_SQFT) — see
+  // listing-api.adapter.ts); raw land never has one (the publish form doesn't ask), so the card
+  // showed a literal "0 m²" (espacial-design-rules #1 forbids this) right under a title that
+  // already states the real size. Prefers lotSizeSqm for a land/commercial listing, but still
+  // falls back to areaSqm when that's the only one actually populated — confirmed in prod: a
+  // "Local comercial" (RetailSpace, also land-or-commercial) reports real square footage via
+  // areaSqm with no lotSizeSqm at all, so gating on isLandOrCommercial alone would have hidden a
+  // perfectly good value instead of just fixing land's "0 m²". Null only when truly neither is
+  // known — hides the stat rather than show another filler "0 m²".
+  get displayAreaSqm(): number | null {
+    if (this.isLandOrCommercial && this.listing.lotSizeSqm && this.listing.lotSizeSqm > 0) return this.listing.lotSizeSqm;
+    return this.listing.areaSqm > 0 ? this.listing.areaSqm : null;
   }
 
   // Jumps straight to a photo (dot click) or eases into it (swipe) — both go through the same

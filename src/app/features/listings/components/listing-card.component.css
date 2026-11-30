@@ -326,6 +326,31 @@
   font-size: 0.78rem;
 }
 
+/* Only the giros a listing actually cleared 80% viability for (ListingViabilityMatch) — never
+   invented copy, same as every other data-driven field on this card. */
+.viability-badges {
+  margin: 0.4rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.viability-label {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.viability-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--navy-deep, #1a1a1a);
+  background: rgba(198, 161, 91, 0.16);
+  border: 1px solid var(--gold, #c6a15b);
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+}
+
 .view-cta {
   display: block;
   margin-top: auto;

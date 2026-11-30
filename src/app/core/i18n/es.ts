@@ -125,6 +125,7 @@ export const es: Record<string, string> = {
   'listing.previousPhoto': 'Foto anterior',
   'listing.nextPhoto': 'Siguiente foto',
   'listing.viewProperty': 'Ver propiedad',
+  'listing.viableForLabel': 'Apto para:',
   'listing.compare': 'Comparar',
 
   'compareBar.count': '{{count}} propiedades para comparar',
@@ -160,7 +161,6 @@ export const es: Record<string, string> = {
   'listingDetail.parkingAbbr': 'estacionamiento',
   'listingDetail.floorsCount': '{{count}} pisos',
   'listingDetail.builtAreaAbbr': 'construida',
-  'listingDetail.totalAreaAbbr': 'total',
   'listingDetail.lotAreaAbbr': 'terreno',
   'listingDetail.landUseAbbr': 'Uso de suelo: {{category}}',
   'listingDetail.gardenAreaAbbr': 'jardín',
@@ -196,6 +196,7 @@ export const es: Record<string, string> = {
   'listingDetail.listedToday': 'Publicado hoy',
   'listingDetail.daysOnMarket': '{{count}} días en el mercado',
   'listingDetail.viewsCount': '{{count}} vistas',
+  'listingDetail.viewCountSingular': '{{count}} vista',
   'listingDetail.mortgageTitle': 'Calculadora de hipoteca',
   'listingDetail.roiTitle': 'Calculadora de retorno de inversión',
   'listingDetail.priceHistoryTitle': 'Historial de precio',

@@ -129,16 +129,27 @@
           <strong>{{ listing.bathrooms }}</strong> {{ 'listing.bathroomsAbbr' | translate }}
         </span>
       }
-      <span class="stat">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z" /><path d="M14 14h7v7h-7z" /><path d="M10 6h4" /><path d="M6 10v4" /></svg>
-        <strong>{{ listing.areaSqm }}</strong> m²
-      </span>
+      @if (displayAreaSqm != null) {
+        <span class="stat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z" /><path d="M14 14h7v7h-7z" /><path d="M10 6h4" /><path d="M6 10v4" /></svg>
+          <strong>{{ displayAreaSqm }}</strong> m²
+        </span>
+      }
     </p>
 
     <h3>{{ listing.title }}</h3>
     <p class="address">{{ listing.address }}</p>
     @if (landUseCategoryName; as categoryName) {
       <p class="land-use">{{ 'listingDetail.landUseAbbr' | translate:{ category: categoryName } }}</p>
+    }
+
+    @if (viableBusinessLabels.length) {
+      <p class="viability-badges">
+        <span class="viability-label">{{ 'listing.viableForLabel' | translate }}</span>
+        @for (label of viableBusinessLabels; track label) {
+          <span class="viability-badge">{{ label }}</span>
+        }
+      </p>
     }
 
     <!-- The only link in the whole card (espacial-design-rules #24: one clickable card, not
