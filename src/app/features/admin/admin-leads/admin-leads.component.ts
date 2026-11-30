@@ -1,11 +1,13 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 import { Lead, LEAD_STATUSES, LeadService, LeadStatus } from '../../../core/services/lead.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { SeoService } from '../../../core/services/seo.service';
+import { FormErrorComponent } from '../../../shared/components/form-error/form-error.component';
+import { PhoneInputDirective } from '../../../shared/directives/phone-input.directive';
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 
@@ -27,7 +29,7 @@ const STATUS_LABEL_KEYS: Record<LeadStatus, string> = {
 @Component({
   selector: 'app-admin-leads',
   standalone: true,
-  imports: [DatePipe, CurrencyPipe, FormsModule, TranslatePipe],
+  imports: [DatePipe, CurrencyPipe, FormsModule, ReactiveFormsModule, TranslatePipe, FormErrorComponent, PhoneInputDirective],
   templateUrl: './admin-leads.component.html',
   styleUrl: './admin-leads.component.css'
 })
@@ -51,6 +53,22 @@ export class AdminLeadsComponent implements OnInit {
 
   readonly statuses = LEAD_STATUSES;
   readonly statusLabelKey = (status: LeadStatus) => STATUS_LABEL_KEYS[status];
+
+  // The "Nuevo lead" form — for a terreno the operator got by phone/WhatsApp/in person, entered
+  // directly instead of going through the public /vende-tu-terreno form. Same fields/validation
+  // as SellLandLandingComponent's own form, since it posts to the same shape (SellerLeadInput).
+  readonly showCreateForm = signal(false);
+  readonly creating = signal(false);
+  private readonly fb = inject(FormBuilder);
+  readonly createForm = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(200)]],
+    phone: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(10)]],
+    email: ['', [Validators.email, Validators.maxLength(320)]],
+    location: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(300)]],
+    lotSizeSqm: ['', [Validators.pattern(/^[\d,\s]*$/)]],
+    askingPrice: ['', [Validators.pattern(/^[\d,\s]*$/)]],
+    notes: ['', [Validators.maxLength(2000)]]
+  });
 
   private loadSequence = 0;
 
@@ -119,6 +137,58 @@ export class AdminLeadsComponent implements OnInit {
           this.expandedId.set(null);
         },
         error: () => this.notification.error('adminLeads.saveError')
+      });
+  }
+
+  toggleCreateForm(): void {
+    this.showCreateForm.update((v) => !v);
+    if (!this.showCreateForm()) this.createForm.reset();
+  }
+
+  createLead(): void {
+    if (this.creating()) return;
+    if (this.createForm.invalid) {
+      this.createForm.markAllAsTouched();
+      return;
+    }
+
+    const { name, phone, email, location, lotSizeSqm, askingPrice, notes } = this.createForm.getRawValue();
+    // Strips the thousands-separator commas/spaces the pattern validator above accepts, same as
+    // SellLandLandingComponent.submit — Number("800,000") is NaN, Number("800000") isn't.
+    const parseAmount = (raw: string): number | undefined => {
+      const digits = raw.replace(/[,\s]/g, '');
+      return digits ? Number(digits) : undefined;
+    };
+
+    this.creating.set(true);
+    this.leadService
+      .create({
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim() || undefined,
+        location: location.trim(),
+        lotSizeSqm: parseAmount(lotSizeSqm),
+        askingPrice: parseAmount(askingPrice),
+        notes: notes.trim() || undefined
+      })
+      .pipe(finalize(() => this.creating.set(false)))
+      .subscribe({
+        next: (created) => {
+          // Prepended, not reloaded from the server — this list is sorted newest-first, so the
+          // lead just created belongs at the very top of page 1 under the current filter. Off of
+          // page 1, prepending it here would wrongly mix it into whatever page is showing instead
+          // of the page-1 slot it actually occupies, so this only touches the visible list when
+          // page 1 is what's showing; totalCount still grows either way so the page count stays
+          // correct if the admin pages back to 1.
+          if (this.page() === 1 && (this.statusFilter() === 'all' || this.statusFilter() === 'Nuevo')) {
+            this.leads.update((list) => [created, ...list].slice(0, this.pageSize()));
+          }
+          this.totalCount.update((count) => count + 1);
+          this.notification.success('adminLeads.created');
+          this.createForm.reset();
+          this.showCreateForm.set(false);
+        },
+        error: () => this.notification.error('adminLeads.createError')
       });
   }
 

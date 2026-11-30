@@ -1,6 +1,56 @@
 <div class="page">
   <h1>{{ 'adminLeads.title' | translate }}</h1>
 
+  <button type="button" class="new-lead-btn" (click)="toggleCreateForm()">
+    {{ (showCreateForm() ? 'adminLeads.cancelNew' : 'adminLeads.newLead') | translate }}
+  </button>
+
+  @if (showCreateForm()) {
+    <form class="create-form" [formGroup]="createForm" (ngSubmit)="createLead()">
+      <label>
+        {{ 'adminLeads.name' | translate }}
+        <input type="text" formControlName="name" maxlength="200" />
+        <app-form-error [control]="createForm.controls.name" />
+      </label>
+      <label>
+        {{ 'adminLeads.phone' | translate }}
+        <input type="tel" inputmode="numeric" formControlName="phone" appPhoneInput maxlength="12" />
+        <app-form-error [control]="createForm.controls.phone" />
+      </label>
+      <label>
+        {{ 'adminLeads.email' | translate }}
+        <input type="email" formControlName="email" maxlength="320" />
+        <app-form-error [control]="createForm.controls.email" />
+      </label>
+      <label>
+        {{ 'adminLeads.location' | translate }}
+        <input type="text" formControlName="location" maxlength="300" />
+        <app-form-error [control]="createForm.controls.location" />
+      </label>
+      <div class="create-form-row">
+        <label>
+          {{ 'adminLeads.lotSize' | translate }}
+          <input type="text" inputmode="numeric" formControlName="lotSizeSqm" [placeholder]="'adminLeads.dontKnow' | translate" />
+          <app-form-error [control]="createForm.controls.lotSizeSqm" />
+        </label>
+        <label>
+          {{ 'adminLeads.askingPrice' | translate }}
+          <input type="text" inputmode="numeric" formControlName="askingPrice" [placeholder]="'adminLeads.dontKnow' | translate" />
+          <app-form-error [control]="createForm.controls.askingPrice" />
+        </label>
+      </div>
+      <label>
+        {{ 'adminLeads.ownerNotes' | translate }}
+        <textarea rows="2" formControlName="notes" maxlength="2000"></textarea>
+        <app-form-error [control]="createForm.controls.notes" />
+      </label>
+
+      <button type="submit" class="save-btn" [disabled]="creating()">
+        {{ (creating() ? 'adminLeads.creating' : 'adminLeads.createSubmit') | translate }}
+      </button>
+    </form>
+  }
+
   <div class="filters">
     <button type="button" [class.active]="statusFilter() === 'all'" (click)="setFilter('all')">
       {{ 'adminLeads.filterAll' | translate }}

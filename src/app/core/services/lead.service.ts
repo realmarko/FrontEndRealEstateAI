@@ -75,6 +75,12 @@ export class LeadService {
     return this.http.post<void>(`${this.apiUrl}/sellers`, input);
   }
 
+  // POST /api/leads (Admin) — a terreno the operator got by phone, WhatsApp or in person,
+  // entered straight into the CRM instead of going through the public /vende-tu-terreno form.
+  create(input: SellerLeadInput): Observable<Lead> {
+    return this.http.post<Lead>(this.apiUrl, input);
+  }
+
   // GET /api/leads (Admin) — the CRM list behind /admin/captacion-terrenos.
   list(options: { status?: LeadStatus; page?: number; pageSize?: number } = {}): Observable<PagedLeads> {
     let params = new HttpParams();
