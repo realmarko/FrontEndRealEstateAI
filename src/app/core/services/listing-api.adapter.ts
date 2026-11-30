@@ -237,6 +237,7 @@ export interface ListingDto {
   createdAt: string;
   imageUrls: string[];
   viewCount: number;
+  viableForBusinessTypes: string[];
 }
 
 export interface ListingPriceHistoryDto {
@@ -840,7 +841,8 @@ export function fromDto(dto: ListingDto): Listing {
     createdAt: dto.createdAt,
     lat: hasLocation ? dto.latitude : undefined,
     lng: hasLocation ? dto.longitude : undefined,
-    viewCount: dto.viewCount
+    viewCount: dto.viewCount,
+    viableForBusinessTypes: dto.viableForBusinessTypes
   };
 }
 

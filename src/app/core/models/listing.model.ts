@@ -234,6 +234,10 @@ export interface Listing {
   lat?: number;
   lng?: number;
   viewCount: number;
+  // BusinessTypeCriteria.Key values this listing cleared 80% viability for — see
+  // ListingDto.ViableForBusinessTypes on the backend. Empty for most listings (anything that
+  // isn't Land/Commercial, or that hasn't cleared 80% for any giro).
+  viableForBusinessTypes: string[];
   // Admin-only override (ListingsController.UpdateOwnerContact) — when true, listing-detail shows
   // ownerContact*'s free-text info instead of the agent card built from ownerName/ownerEmail
   // above. Edited through its own endpoint, not the regular create/update form (see ListingInput's
@@ -261,6 +265,7 @@ export type ListingInput = Omit<
   | 'imageUrls'
   | 'address'
   | 'viewCount'
+  | 'viableForBusinessTypes'
   | 'hideAgentContact'
   | 'ownerContactName'
   | 'ownerContactPhone'

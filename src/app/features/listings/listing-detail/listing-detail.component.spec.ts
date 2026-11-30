@@ -75,6 +75,7 @@ describe('ListingDetailComponent', () => {
     ownerEmail: 'owner@example.com',
     createdAt: new Date().toISOString(),
     viewCount: 0,
+    viableForBusinessTypes: [],
     ...overrides
   });
 

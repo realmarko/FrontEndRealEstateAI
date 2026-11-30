@@ -108,6 +108,7 @@ export const es: Record<string, string> = {
   'listings.addListing': '+ Agregar propiedad',
   'listings.searchPlaceholder': 'Buscar por título o dirección',
   'listings.filterAll': 'Todos',
+  'listings.viableForFilter': 'Viable para…',
   'listings.filterRent': 'En renta',
   'listings.filterSale': 'En venta',
   'listings.companyPlaceholder': 'Inmobiliaria',

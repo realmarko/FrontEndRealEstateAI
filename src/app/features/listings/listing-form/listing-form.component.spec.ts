@@ -90,6 +90,7 @@ describe('ListingFormComponent', () => {
     lat: 19.05,
     lng: -98.2,
     viewCount: 0,
+    viableForBusinessTypes: [],
     ...overrides
   });
 

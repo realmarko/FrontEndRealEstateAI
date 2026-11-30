@@ -1,7 +1,8 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, Signal, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ListingGridComponent } from '../../../shared/components/listing-grid/listing-grid.component';
 import { ListingService } from '../../../core/services/listing.service';
+import { BusinessTypeCriteriaOption, BusinessTypeCriteriaService } from '../../../core/services/business-type-criteria.service';
 import { BrokerageService } from '../../../core/services/brokerage.service';
 import { SavedSearchService } from '../../../core/services/saved-search.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -22,6 +23,9 @@ export class ListingListComponent {
   readonly typeFilter = signal<ListingType | 'all'>('all');
   readonly propertyTypeFilter = signal<PropertyType | 'all'>('all');
   protected readonly propertyTypeOptions = PROPERTY_TYPE_FILTER_OPTIONS;
+  // 'all' = no viability filter; otherwise a BusinessTypeCriteria.Key (see
+  // businessTypeCriteriaService.options for the dropdown's own list of valid keys).
+  readonly viabilityFilter = signal<string>('all');
   readonly search = signal('');
   readonly companyFilter = signal('');
   readonly brokerages = signal<string[]>([]);
@@ -31,20 +35,24 @@ export class ListingListComponent {
   readonly listings = computed(() => {
     const type = this.typeFilter();
     const propertyType = this.propertyTypeFilter();
+    const viability = this.viabilityFilter();
     const term = this.search().trim().toLowerCase();
     const company = this.companyFilter().trim().toLowerCase();
 
     return this.listingService.listings().filter((listing) => {
       const matchesType = type === 'all' || listing.type === type;
       const matchesPropertyType = propertyType === 'all' || listing.propertyType === propertyType;
+      const matchesViability = viability === 'all' || listing.viableForBusinessTypes.includes(viability);
       const matchesTerm =
         !term ||
         listing.title.toLowerCase().includes(term) ||
         listing.address.toLowerCase().includes(term);
       const matchesCompany = !company || (listing.ownerCompany?.toLowerCase().includes(company) ?? false);
-      return matchesType && matchesPropertyType && matchesTerm && matchesCompany;
+      return matchesType && matchesPropertyType && matchesViability && matchesTerm && matchesCompany;
     });
   });
+
+  protected readonly businessTypeOptions: Signal<BusinessTypeCriteriaOption[]>;
 
   constructor(
     private readonly listingService: ListingService,
@@ -53,8 +61,10 @@ export class ListingListComponent {
     private readonly notification: NotificationService,
     protected readonly auth: AuthService,
     protected readonly translation: TranslationService,
+    businessTypeCriteriaService: BusinessTypeCriteriaService,
     seo: SeoService
   ) {
+    this.businessTypeOptions = businessTypeCriteriaService.options;
     this.brokerageService.search().subscribe((names) => this.brokerages.set(names));
     seo.set({
       title: 'Propiedades en venta y renta',
@@ -70,6 +80,10 @@ export class ListingListComponent {
 
   setPropertyTypeFilter(propertyType: PropertyType | 'all'): void {
     this.propertyTypeFilter.set(propertyType);
+  }
+
+  setViabilityFilter(key: string): void {
+    this.viabilityFilter.set(key);
   }
 
   onSearchChange(term: string): void {

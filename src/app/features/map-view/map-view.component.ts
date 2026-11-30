@@ -29,6 +29,7 @@ import { ComparisonService } from '../../core/services/comparison.service';
 import { SeoService } from '../../core/services/seo.service';
 import { ListingCardComponent } from '../listings/components/listing-card.component';
 import { CmaResult, DEFAULT_LISTING_IMAGE, Listing, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType } from '../../core/models/listing.model';
+import { BusinessTypeCriteriaOption, BusinessTypeCriteriaService } from '../../core/services/business-type-criteria.service';
 import { FraccionamientoService } from '../../core/services/fraccionamiento.service';
 import { InfrastructureProjectService } from '../../core/services/infrastructure-project.service';
 import { InfrastructureProjectPublic, InfrastructureProjectStatus, InfrastructureProjectType } from '../../core/models/infrastructure-project.model';
@@ -653,6 +654,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   readonly minBaths = signal<number | 'any'>('any');
   readonly showMoreFilters = signal(false);
   readonly propertyTypeOptions = PROPERTY_TYPE_FILTER_OPTIONS;
+  // 'all' = no viability filter; otherwise a BusinessTypeCriteria.Key (see businessTypeOptions).
+  readonly viabilityFilter = signal<string>('all');
+  readonly businessTypeOptions: Signal<BusinessTypeCriteriaOption[]>;
   readonly companyFilter = signal('');
   readonly brokerages = signal<string[]>([]);
   // Root-scoped GeomarketingService fetches this once for the whole app — assigned in the
@@ -732,6 +736,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     let count = 0;
     if (this.typeFilter() !== 'all') count++;
     if (this.propertyTypeFilter() !== 'all') count++;
+    if (this.viabilityFilter() !== 'all') count++;
     if (this.minPrice() !== null) count++;
     if (this.maxPrice() !== null) count++;
     if (this.minBeds() !== 'any') count++;
@@ -761,6 +766,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   readonly filteredListings = computed(() => {
     const type = this.typeFilter();
     const propertyType = this.propertyTypeFilter();
+    const viability = this.viabilityFilter();
     const minP = this.minPrice();
     const maxP = this.maxPrice();
     const minBd = this.minBeds();
@@ -771,6 +777,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     return this.effectiveListings().filter((listing) => {
       const matchesType = type === 'all' || listing.type === type;
       const matchesPropertyType = propertyType === 'all' || listing.propertyType === propertyType;
+      const matchesViability = viability === 'all' || listing.viableForBusinessTypes.includes(viability);
       const matchesMinPrice = minP === null || listing.price >= minP;
       const matchesMaxPrice = maxP === null || listing.price <= maxP;
       const matchesBeds = minBd === 'any' || listing.bedrooms >= minBd;
@@ -784,6 +791,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       return (
         matchesType &&
         matchesPropertyType &&
+        matchesViability &&
         matchesMinPrice &&
         matchesMaxPrice &&
         matchesBeds &&
@@ -929,8 +937,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     private readonly geomarketingService: GeomarketingService,
     private readonly fraccionamientoService: FraccionamientoService,
     private readonly infrastructureProjectService: InfrastructureProjectService,
+    businessTypeCriteriaService: BusinessTypeCriteriaService,
     seo: SeoService
   ) {
+    this.businessTypeOptions = businessTypeCriteriaService.options;
     seo.set({
       title: 'Mapa de propiedades',
       description: 'Explora propiedades en venta y renta en un mapa interactivo, filtra por zona, precio y tipo.',
@@ -2737,6 +2747,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.propertyTypeFilter.set(propertyType);
   }
 
+  setViabilityFilter(key: string): void {
+    this.viabilityFilter.set(key);
+  }
+
   setMinPrice(target: HTMLInputElement): void {
     const digits = applyCurrencyMask(target);
     this.minPrice.set(digits === '' ? null : Number(digits));
@@ -3287,6 +3301,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   resetFilters(): void {
     this.typeFilter.set('all');
     this.propertyTypeFilter.set('all');
+    this.viabilityFilter.set('all');
     this.minPrice.set(null);
     this.maxPrice.set(null);
     this.minBeds.set('any');

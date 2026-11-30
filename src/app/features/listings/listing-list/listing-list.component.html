@@ -57,6 +57,19 @@
           <option [value]="type">{{ ('listingForm.' + type) | translate }}</option>
         }
       </select>
+
+      @if (businessTypeOptions().length) {
+        <select
+          class="property-type-field"
+          [value]="viabilityFilter()"
+          (change)="setViabilityFilter($any($event.target).value)"
+        >
+          <option value="all">{{ 'listings.viableForFilter' | translate }}</option>
+          @for (option of businessTypeOptions(); track option.key) {
+            <option [value]="option.key">{{ option.displayName }}</option>
+          }
+        </select>
+      }
     </div>
 
     <div class="filter-row">

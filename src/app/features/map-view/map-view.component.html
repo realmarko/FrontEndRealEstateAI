@@ -160,6 +160,20 @@
           <option [value]="municipality.cvegeo">{{ municipality.name }}</option>
         }
       </select>
+
+      @if (businessTypeOptions().length) {
+        <select
+          id="map-filter-viability"
+          class="filter-select"
+          [value]="viabilityFilter()"
+          (change)="setViabilityFilter($any($event.target).value)"
+        >
+          <option value="all">{{ 'listings.viableForFilter' | translate }}</option>
+          @for (option of businessTypeOptions(); track option.key) {
+            <option [value]="option.key">{{ option.displayName }}</option>
+          }
+        </select>
+      }
     </div>
   </div>
 
@@ -701,6 +715,18 @@
           }
         </div>
       </section>
+
+      @if (businessTypeOptions().length) {
+        <section class="filter-section">
+          <h3>{{ 'listings.viableForFilter' | translate }}</h3>
+          <div class="pill-row wrap">
+            <button id="map-mobile-pill-viability-all" type="button" class="pill" [class.active]="viabilityFilter() === 'all'" (click)="setViabilityFilter('all')">{{ 'listings.filterAll' | translate }}</button>
+            @for (option of businessTypeOptions(); track option.key) {
+              <button [attr.id]="'map-mobile-pill-viability-' + option.key" type="button" class="pill" [class.active]="viabilityFilter() === option.key" (click)="setViabilityFilter(option.key)">{{ option.displayName }}</button>
+            }
+          </div>
+        </section>
+      }
 
       <section class="filter-section">
         <h3>{{ 'listings.companyPlaceholder' | translate }}</h3>
