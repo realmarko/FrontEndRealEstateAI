@@ -12,7 +12,7 @@ import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { TranslationService } from '../../../core/services/translation.service';
 import { BusinessViability, Listing, NearbyRoad, ViabilityAnalysis, ViabilityCheck, isLandOrCommercialPropertyType, matchingBusinessTypeKey } from '../../../core/models/listing.model';
 import { loadGoogleMaps } from '../../../core/utils/load-google-maps';
-import { BUS_GLYPH, GAS_STATION_GLYPH, HOSPITAL_GLYPH, MALL_GLYPH, SCHOOL_GLYPH, createPoiIcon } from '../../../core/utils/map-icons';
+import { BUS_GLYPH, GAS_STATION_GLYPH, HOSPITAL_GLYPH, MALL_GLYPH, SCHOOL_GLYPH, SHOPPING_CART_GLYPH, TEMPLE_GLYPH, createPoiIcon } from '../../../core/utils/map-icons';
 import { ScoreDonutComponent } from '../../../shared/components/score-donut/score-donut.component';
 
 // The full "Reporte de Viabilidad Comercial" — every business type, every check, not just the
@@ -50,7 +50,9 @@ export class ViabilityReportPageComponent {
     Hospital: createPoiIcon('#b91c1c', HOSPITAL_GLYPH),
     'Parada de autobús': createPoiIcon('#2563eb', BUS_GLYPH),
     'Central de autobuses': createPoiIcon('#2563eb', BUS_GLYPH),
-    Gasolinera: createPoiIcon('#ca8a04', GAS_STATION_GLYPH)
+    Gasolinera: createPoiIcon('#ca8a04', GAS_STATION_GLYPH),
+    Templo: createPoiIcon('#6d28d9', TEMPLE_GLYPH),
+    'Comercio de barrio': createPoiIcon('#be185d', SHOPPING_CART_GLYPH)
   };
 
   // Autopistas get a bolder, more saturated dashed line than other road classes — the user asked
@@ -73,7 +75,9 @@ export class ViabilityReportPageComponent {
     { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Centro comercial'].url, labelKey: 'viabilityPage.legendMall' },
     { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Hospital'].url, labelKey: 'viabilityPage.legendHospital' },
     { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Parada de autobús'].url, labelKey: 'viabilityPage.legendTransit' },
-    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Gasolinera'].url, labelKey: 'viabilityPage.legendGasStation' }
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Gasolinera'].url, labelKey: 'viabilityPage.legendGasStation' },
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Templo'].url, labelKey: 'viabilityPage.legendTemple' },
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Comercio de barrio'].url, labelKey: 'viabilityPage.legendNeighborhoodCommerce' }
   ];
   protected readonly roadLegend = [
     { color: ViabilityReportPageComponent.ROAD_LINE_STYLES['Autopista'].color, labelKey: 'viabilityPage.legendHighway' },

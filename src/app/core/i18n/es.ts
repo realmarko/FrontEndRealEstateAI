@@ -291,6 +291,8 @@ export const es: Record<string, string> = {
   'viabilityPage.legendHospital': 'Hospital',
   'viabilityPage.legendTransit': 'Transporte público',
   'viabilityPage.legendGasStation': 'Gasolinera',
+  'viabilityPage.legendTemple': 'Templo',
+  'viabilityPage.legendNeighborhoodCommerce': 'Comercio de barrio (mercado, panadería, etc.)',
   'viabilityPage.legendHighway': 'Autopista',
   'viabilityPage.legendExpressway': 'Vía rápida',
   'viabilityPage.legendPrimaryAvenue': 'Avenida principal',

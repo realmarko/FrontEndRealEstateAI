@@ -148,3 +148,9 @@ export const FACTORY_GLYPH =
 export const FLAG_GLYPH =
   '<line x1="12" y1="8" x2="12" y2="26" stroke="#fff" stroke-width="2"/>' +
   '<path d="M12,9 L24,12.5 L12,16 Z" fill="#fff"/>';
+
+// A plain cross — reads as "church/temple" generically (any denomination) rather than depicting
+// one specific building style. Used by the viability report's "Templo" traffic-generator category.
+export const TEMPLE_GLYPH =
+  '<rect x="15" y="8" width="4" height="18" fill="#fff"/>' +
+  '<rect x="9" y="14" width="16" height="4" fill="#fff"/>';
