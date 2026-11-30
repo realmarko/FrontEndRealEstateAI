@@ -1082,13 +1082,21 @@
   color: var(--ink);
 }
 
-.price-comparison-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
+/* The table's 4 columns (zone name + state, count, avg $/m², comparison badge) don't fit a phone
+   width without shrinking text past readability — scroll the table itself instead of letting it
+   push the whole page wider (the bug reported on /propiedades/{id} on mobile). */
+.price-comparison-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  overflow: hidden;
+}
+
+.price-comparison-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  background: #fff;
 }
 
 .price-comparison-table th,
