@@ -1,6 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DEFAULT_LISTING_IMAGE, Listing, isLandOrCommercialPropertyType } from '../../../core/models/listing.model';
 import { LandUseCategoryService } from '../../../core/services/land-use-category.service';
 import { TranslationService } from '../../../core/services/translation.service';
@@ -31,6 +31,7 @@ export class ListingCardComponent {
   @Output() toggleCompare = new EventEmitter<string>();
 
   private readonly landUseCategoryService = inject(LandUseCategoryService);
+  private readonly router = inject(Router);
   protected readonly translation = inject(TranslationService);
 
   protected readonly defaultImage = DEFAULT_LISTING_IMAGE;
@@ -56,6 +57,30 @@ export class ListingCardComponent {
   // crossfade so the motion language stays consistent regardless of how the user picked it.
   showImage(index: number): void {
     this.crossfadeTo(index);
+  }
+
+  // Prev/next arrows, shown alongside the dots once there's more than one photo — both wrap
+  // around (last -> first, first -> last) same as a typical carousel.
+  showPreviousPhoto(): void {
+    const count = this.listing.imageUrls.length;
+    this.crossfadeTo((this.activeImageIndex() - 1 + count) % count);
+  }
+
+  showNextPhoto(): void {
+    const count = this.listing.imageUrls.length;
+    this.crossfadeTo((this.activeImageIndex() + 1) % count);
+  }
+
+  // Tapping the photo (not an arrow/dot/favorite/compare button — those stopPropagation their own
+  // clicks) navigates to the listing, same destination as the card's one real link (.view-cta)
+  // below. Not a second <a> — a plain click handler on a non-interactive div — specifically so a
+  // screen reader/keyboard user still sees exactly one link for this card (espacial-design-rules
+  // #24), while a mouse/touch user can still tap the photo itself, which is what most visitors
+  // try first. Never double-fires alongside a real swipe: onGalleryTouchMove already
+  // preventDefault()s a horizontal drag, which per spec suppresses the synthetic click a touch
+  // sequence would otherwise dispatch afterward.
+  goToListing(): void {
+    this.router.navigate([this.translation.path('listings', this.listing.id)]);
   }
 
   // Minimum horizontal travel (px) before a touch is treated as a swipe rather than a tap.

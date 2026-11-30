@@ -25,13 +25,14 @@
 }
 
 /* z-index above .view-cta's stretched ::after (the card's one link) so the photo area stays its
-   own hit target — swipe/tap here changes the photo instead of navigating, same as before this
-   became a single-link card. */
+   own hit target for swipe/tap — tapping it calls goToListing() itself (same destination as the
+   stretched link), rather than the stretched link intercepting the touch/click first. */
 .card-media {
   position: relative;
   z-index: 2;
   height: 200px;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .photo-stack {
@@ -112,6 +113,55 @@
   border-bottom: 2px solid var(--gold);
   pointer-events: none;
   white-space: nowrap;
+}
+
+/* Hidden until the card is hovered/focused (desktop) so they don't visually compete with the
+   photo on every card at once; always shown on touch devices (no hover state to reveal them),
+   via the (any-hover: none) fallback below. */
+.photo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(17, 24, 39, 0.55);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.photo-nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+.photo-nav:hover {
+  background: rgba(17, 24, 39, 0.8);
+}
+
+.photo-nav.prev {
+  left: 0.5rem;
+}
+
+.photo-nav.next {
+  right: 0.5rem;
+}
+
+.card:hover .photo-nav,
+.card:focus-within .photo-nav {
+  opacity: 1;
+}
+
+@media (any-hover: none) {
+  .photo-nav {
+    opacity: 1;
+  }
 }
 
 .photo-dots {

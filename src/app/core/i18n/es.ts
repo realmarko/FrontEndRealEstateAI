@@ -121,6 +121,8 @@ export const es: Record<string, string> = {
   'listing.bedroomsAbbr': 'hab',
   'listing.bathroomsAbbr': 'baños',
   'listing.photoNumber': 'Foto {{number}}',
+  'listing.previousPhoto': 'Foto anterior',
+  'listing.nextPhoto': 'Siguiente foto',
   'listing.viewProperty': 'Ver propiedad',
   'listing.compare': 'Comparar',
 
