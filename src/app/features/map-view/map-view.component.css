@@ -1182,8 +1182,24 @@
   gap: 0.9rem;
 }
 
+/* display: flex so its one child (app-listing-card) actually fills the height the grid above
+   stretches THIS wrapper to — without it, a row's taller card (more viability badges, a longer
+   land-use line, etc.) stretched the wrapper but left the shorter sibling's own .card short
+   inside it, with an empty gap below instead of matching height. Same mechanism
+   listing-card.component.css's own :host already relies on for /propiedades's grid, which has no
+   such wrapper in between — see its own comment. */
 .listing-card-wrap {
+  display: flex;
   transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+/* flex: 1 so the card also keeps filling the row's full WIDTH (the wrap's main axis) — cross-
+   axis stretch above is automatic/default, but a flex item's main-axis size defaults to its own
+   content, not "fill the only slot available," so width would otherwise shrink to content now
+   that this wrapper is a flex container. */
+.listing-card-wrap > app-listing-card {
+  flex: 1;
+  min-width: 0;
 }
 
 .listing-card-wrap:hover {
