@@ -124,7 +124,15 @@ describe('ListingDetailComponent', () => {
         { provide: InquiryService, useValue: inquiryServiceSpy },
         { provide: NotificationService, useValue: notificationSpy },
         { provide: TranslationService, useValue: createTranslationSpy() },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'l1' }) } } }
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ id: 'l1' }) },
+            // The component now subscribes to paramMap (not just the snapshot) so a reused
+            // instance reloads when the route's :id changes — see loadListing's own comment.
+            paramMap: of(convertToParamMap({ id: 'l1' }))
+          }
+        }
       ]
     });
 
