@@ -75,6 +75,29 @@
         </ul>
       </section>
 
+      <section class="card">
+        <h2 class="card-title">{{ 'zoneAnalysisDetail.marketTitle' | translate }}</h2>
+        @if (marketData(); as market) {
+          <ul class="niche-list">
+            <li>
+              <span class="niche-label">{{ 'zoneAnalysisDetail.marketUnitsLabel' | translate }}</span>
+              <span class="niche-count">{{ market.totalUnits | number }}</span>
+            </li>
+            <li>
+              <span class="niche-label">{{ 'zoneAnalysisDetail.marketTopSegmentLabel' | translate }}</span>
+              <span class="niche-count">{{ market.segments[0].name }} ({{ topSegmentSharePercent(market) }}%)</span>
+            </li>
+            <li>
+              <span class="niche-label">{{ 'zoneAnalysisDetail.marketTypeLabel' | translate }}</span>
+              <span class="niche-count">{{ 'zoneAnalysisDetail.marketTypeValue' | translate:{ horizontal: horizontalSharePercent(market) } }}</span>
+            </li>
+          </ul>
+          <p class="source-note">{{ 'zoneAnalysisDetail.marketSourceNote' | translate:{ year: market.year } }}</p>
+        } @else {
+          <p class="niche-intro">{{ 'zoneAnalysisDetail.marketUnavailable' | translate }}</p>
+        }
+      </section>
+
       <button type="button" class="primary-link view-map-cta" (click)="viewListingsOnMap()">
         {{ 'zoneAnalysisDetail.viewListingsCta' | translate }}
       </button>

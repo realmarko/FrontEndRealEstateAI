@@ -14,6 +14,7 @@ import { TranslationService } from '../../../core/services/translation.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { StatePanelComponent } from '../../../shared/components/state-panel/state-panel.component';
 import { NICHE_BUSINESS_CATEGORIES, ZoneAnalysisZone, findZoneBySlug } from '../zone-analysis-data';
+import { ZoneMarketData, findZoneMarketData } from '../zone-market-data';
 
 interface NicheResult {
   labelKey: string;
@@ -54,6 +55,10 @@ export class ZoneAnalysisDetailComponent {
   readonly niches = signal<NicheResult[]>([]);
   readonly dataError = signal(false);
 
+  // Static per-municipio data (no HTTP call, no loading/error state of its own) — see
+  // zone-market-data.ts for which municipios actually have CONAVI records.
+  readonly marketData = signal<ZoneMarketData | null>(null);
+
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
       const slug = params.get('slug') ?? '';
@@ -78,6 +83,7 @@ export class ZoneAnalysisDetailComponent {
     this.population.set(null);
     this.populationUnavailable.set(false);
     this.niches.set([]);
+    this.marketData.set(findZoneMarketData(slug) ?? null);
 
     this.seo.set({
       title: this.translation.t('zoneAnalysisDetail.seoTitlePrefix', { zone: zone.name }),
@@ -140,5 +146,14 @@ export class ZoneAnalysisDetailComponent {
   // Reuses map-view's own SOCIOECONOMIC_LEVEL_LABEL_KEYS keys rather than duplicating them here.
   socioeconomicLabelKey(level: SocioeconomicLevel): string {
     return `map.socioeconomic${level}`;
+  }
+
+  topSegmentSharePercent(data: ZoneMarketData): number {
+    const top = data.segments[0];
+    return Math.round((top.units / data.totalUnits) * 100);
+  }
+
+  horizontalSharePercent(data: ZoneMarketData): number {
+    return Math.round((data.horizontalUnits / data.totalUnits) * 100);
   }
 }

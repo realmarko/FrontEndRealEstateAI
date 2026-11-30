@@ -1646,5 +1646,12 @@ export const es: Record<string, string> = {
   'zoneAnalysisDetail.categoryGasolinera': 'Gasolineras en 1.5 km',
   'zoneAnalysisDetail.categoryGimnasio': 'Gimnasios en 1 km',
   'zoneAnalysisDetail.viewListingsCta': 'Ver propiedades disponibles en el mapa',
-  'zoneAnalysisDetail.sourceNote': 'Fuentes: Censo de Población y Vivienda 2020 y DENUE, ambos del INEGI.'
+  'zoneAnalysisDetail.sourceNote': 'Fuentes: Censo de Población y Vivienda 2020 y DENUE, ambos del INEGI.',
+  'zoneAnalysisDetail.marketTitle': 'Mercado de vivienda nueva',
+  'zoneAnalysisDetail.marketUnitsLabel': 'Viviendas registradas',
+  'zoneAnalysisDetail.marketTopSegmentLabel': 'Segmento principal',
+  'zoneAnalysisDetail.marketTypeLabel': 'Tipo de vivienda',
+  'zoneAnalysisDetail.marketTypeValue': '{{horizontal}}% horizontal, el resto vertical',
+  'zoneAnalysisDetail.marketUnavailable': 'No hay registros de CONAVI para este municipio.',
+  'zoneAnalysisDetail.marketSourceNote': 'Fuente: Registro Único de Vivienda, CONAVI, {{year}}.'
 };
