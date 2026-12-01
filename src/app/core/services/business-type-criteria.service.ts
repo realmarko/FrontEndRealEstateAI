@@ -24,6 +24,8 @@ export class BusinessTypeCriteriaService {
   constructor() {
     this.http
       .get<BusinessTypeCriteriaOption[]>(this.apiUrl)
-      .subscribe((list) => this.optionsSignal.set(list));
+      // The API returns these in Id/insertion order (whatever order giros were added to the
+      // catalog), not a meaningful order for a dropdown a visitor scans alphabetically.
+      .subscribe((list) => this.optionsSignal.set([...list].sort((a, b) => a.displayName.localeCompare(b.displayName, 'es'))));
   }
 }
