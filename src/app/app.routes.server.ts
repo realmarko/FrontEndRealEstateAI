@@ -94,10 +94,13 @@ export const serverRoutes: ServerRoute[] = [
   // Client-only, not prerendered: unlike the listing page itself, this calls the rate-limited
   // viability-preview endpoint (9 DENUE lookups) on load — prerendering it for every Land/
   // commercial listing at build time would burn that external quota on every deploy for a page
-  // that doesn't need search-engine/link-preview treatment the way the listing page does.
-  // Deferred from the EN/ES slug pass (see route-slugs.ts) — single path, English segment only.
-  { path: 'listings/:id/viabilidad-comercial', renderMode: RenderMode.Client },
-  { path: 'listings/:id/analisis-residencial', renderMode: RenderMode.Client },
+  // that doesn't need search-engine/link-preview treatment the way the listing page does. Both
+  // language paths now registered (see app.routes.ts's own pairRoutes call for these two), same
+  // reasoning as dualLangGuardedSuffixes above.
+  ...bothLangs('listings').flatMap((slug): ServerRoute[] => [
+    { path: `${slug}/:id/viabilidad-comercial`, renderMode: RenderMode.Client },
+    { path: `${slug}/:id/analisis-residencial`, renderMode: RenderMode.Client }
+  ]),
   // Client-only for the same reason as the two routes above: each visit calls
   // businessDensity (DENUE-backed) 3x for the zone's own niche-category counts — prerendering
   // one of these per curated zone on every deploy would burn that quota for no SEO benefit (the

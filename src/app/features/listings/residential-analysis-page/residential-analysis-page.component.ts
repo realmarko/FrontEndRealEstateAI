@@ -125,7 +125,7 @@ export class ResidentialAnalysisPageComponent {
         this.seo.set({
           title: `${this.translation.t('residentialAnalysisPage.seoTitlePrefix')} ${listing.title}`,
           description: this.translation.t('residentialAnalysisPage.seoDescription'),
-          path: `/listings/${listing.id}/analisis-residencial`
+          path: this.translation.path('listings', listing.id, 'analisis-residencial')
         });
 
         this.loadAnalysis(sequence);

@@ -147,7 +147,7 @@
     } @else if (analysisError()) {
       <p class="status">{{ 'listingDetail.viabilityError' | translate }}</p>
     } @else if (analysis(); as analysisValue) {
-      @if (analysisValue.nearbyRoads.length || poiProximityRows().length || analysisValue.nearbyTransit.length || analysisValue.roadsDataUnavailable || analysisValue.transitDataUnavailable) {
+      @if (analysisValue.nearbyRoads.length || poiProximityRows().length || existingCompetitors().length || analysisValue.nearbyTransit.length || analysisValue.roadsDataUnavailable || analysisValue.transitDataUnavailable) {
         <div class="detail-grid">
           @if (analysisValue.nearbyRoads.length || analysisValue.roadsDataUnavailable) {
             <div class="card">
@@ -209,6 +209,30 @@
                           }
                         </td>
                       }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (existingCompetitors().length) {
+            <div class="card">
+              <h3 class="card-title">{{ 'viabilityPage.existingCompetitorsTitle' | translate }}</h3>
+              <table class="poi-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'viabilityPage.existingCompetitorsGiro' | translate }}</th>
+                    <th>{{ 'viabilityPage.existingCompetitorsCount' | translate }}</th>
+                    <th>{{ 'viabilityPage.poiMasCercano' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of existingCompetitors(); track entry.displayName) {
+                    <tr>
+                      <td>{{ entry.displayName }}</td>
+                      <td>{{ entry.count }}</td>
+                      <td>{{ entry.nearest.name }} — {{ entry.nearest.distanceMeters | number }} m</td>
                     </tr>
                   }
                 </tbody>

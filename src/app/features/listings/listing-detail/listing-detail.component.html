@@ -549,7 +549,7 @@
                   </div>
                 }
 
-                <a class="primary-link viability-cta" [routerLink]="['/listings', listing.id, 'viabilidad-comercial']">
+                <a class="primary-link viability-cta" [routerLink]="translation.path('listings', listing.id, 'viabilidad-comercial')">
                   {{ 'listingDetail.viabilityCta' | translate }}
                 </a>
               }
@@ -616,7 +616,7 @@
                 }
               }
 
-              <a class="primary-link viability-cta" [routerLink]="['/listings', listing.id, 'analisis-residencial']">
+              <a class="primary-link viability-cta" [routerLink]="translation.path('listings', listing.id, 'analisis-residencial')">
                 {{ 'listingDetail.residentialAnalysisCta' | translate }}
               </a>
             </div>

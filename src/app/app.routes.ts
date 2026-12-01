@@ -78,24 +78,18 @@ export const routes: Routes = [
         (m) => m.ListingFormComponent
       )
   }),
-  {
-    // Deferred from the EN/ES slug pass (see route-slugs.ts) — low-traffic sub-page, kept as a
-    // single untouched path for now.
-    path: 'listings/:id/viabilidad-comercial',
+  ...pairRoutes('listings', ':id/viabilidad-comercial', {
     loadComponent: () =>
       import('./features/listings/viability-report-page/viability-report-page.component').then(
         (m) => m.ViabilityReportPageComponent
       )
-  },
-  {
-    // Same deferral as viabilidad-comercial above — single untouched path, not part of the
-    // EN/ES slug pass.
-    path: 'listings/:id/analisis-residencial',
+  }),
+  ...pairRoutes('listings', ':id/analisis-residencial', {
     loadComponent: () =>
       import('./features/listings/residential-analysis-page/residential-analysis-page.component').then(
         (m) => m.ResidentialAnalysisPageComponent
       )
-  },
+  }),
   ...pairRoutes('listings', ':id', {
     loadComponent: () =>
       import('./features/listings/listing-detail/listing-detail.component').then(

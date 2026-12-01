@@ -187,6 +187,19 @@ export class ViabilityReportPageComponent {
   // (not poiProximity.length) is what actually gates whether the card is worth showing at all.
   readonly poiProximityRows = computed(() => (this.analysis()?.poiProximity ?? []).filter((c) => !c.disponible || c.count1000m > 0));
 
+  // "Qué hay cerca" also surfaces whether a competitor of the SAME giro already sits nearby —
+  // e.g. evaluating this lot for Tienda 3B, is there already one close by? Each business card
+  // further down shows its own nearbyCompetitors list already; this is the same data (no extra
+  // DENUE call), just pulled up front so a reader scanning the overview doesn't have to open
+  // every single card to notice an existing same-type competitor. Purely informational — it does
+  // NOT feed the score (that's already handled by each business's own "Competencia directa"
+  // check), which is exactly why it lives here instead of changing ScoreBusinessAsync.
+  readonly existingCompetitors = computed(() =>
+    (this.analysis()?.businesses ?? [])
+      .filter((b) => b.nearbyCompetitors.length > 0)
+      .map((b) => ({ displayName: b.displayName, nearest: b.nearbyCompetitors[0], count: b.nearbyCompetitors.length }))
+  );
+
   // Worst-first would bury the point of the report; best-first lets a reader (often the business
   // actually scouting this lot, not just the seller) see the strongest fits immediately. The giro
   // matching the listing's own PropertyType (e.g. a nave industrial vs. "Bodega/nave industrial")
@@ -246,7 +259,7 @@ export class ViabilityReportPageComponent {
         this.seo.set({
           title: `${this.translation.t('viabilityPage.seoTitlePrefix')} ${listing.title}`,
           description: this.translation.t('viabilityPage.seoDescription'),
-          path: `/listings/${listing.id}/viabilidad-comercial`
+          path: this.translation.path('listings', listing.id, 'viabilidad-comercial')
         });
 
         this.loadAnalysis();
