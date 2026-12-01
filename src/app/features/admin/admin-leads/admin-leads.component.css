@@ -116,6 +116,11 @@
 .badge.status-ExclusivaFirmada, .badge.status-DossierEnviado { background: #e0e7ff; color: #3730a3; }
 .badge.status-CumpleMinimos { background: #fef3c7; color: #92400e; }
 
+.badge.veredicto-Cumple, .badge.estado-Cumple { background: #dcfce7; color: #166534; }
+.badge.veredicto-NoCumple, .badge.estado-NoCumple { background: #fee2e2; color: #991b1b; }
+.badge.veredicto-Posible, .badge.estado-FaltaDato { background: #fef3c7; color: #92400e; }
+.badge.veredicto-SinPerfil { background: #f3f4f6; color: #6b7280; }
+
 .name {
   font-weight: 600;
   color: #1f2937;
@@ -177,6 +182,80 @@
 
 .field textarea {
   resize: vertical;
+}
+
+.ficha-title {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  color: #1f2937;
+}
+
+.ficha-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.7rem;
+}
+
+.evaluate-btn {
+  align-self: flex-start;
+  padding: 0.5rem 1.1rem;
+  background: #fff;
+  color: #1f2937;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  min-height: 44px;
+}
+
+.evaluate-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.cadena-result {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.8rem 0.9rem;
+}
+
+.cadena-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.cadena-score {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.criterios-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.criterios-table th,
+.criterios-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.criterios-table th {
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.source-note {
+  margin: 0.6rem 0 0;
+  color: #6b7280;
+  font-size: 0.78rem;
 }
 
 .save-btn {

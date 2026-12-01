@@ -50,6 +50,18 @@ export interface Lead {
   internalNotes: string | null;
   discardReason: string | null;
   updatedAt: string | null;
+
+  // "Ficha" fields for the cadena-criteria evaluation (see LeadsController.Evaluaciones) — null
+  // until an admin fills them in from the edit panel.
+  frenteM: number | null;
+  fondoM: number | null;
+  esEsquina: boolean | null;
+  numVialidadesPrincipales: number | null;
+  // The enum's PascalCase member name (e.g. "Privado") — see LeadDto.Regimen's own comment on
+  // why this is a string, not the LandTenureType union directly.
+  regimen: string | null;
+  libreGravamen: boolean | null;
+  usoSueloCompatible: boolean | null;
 }
 
 export interface PagedLeads {
@@ -63,6 +75,43 @@ export interface LeadUpdateInput {
   status?: LeadStatus;
   internalNotes?: string | null;
   discardReason?: string | null;
+  lotSizeSqm?: number | null;
+  frenteM?: number | null;
+  fondoM?: number | null;
+  esEsquina?: boolean | null;
+  numVialidadesPrincipales?: number | null;
+  // The raw number LandTenureType's own TO_NUMBER map sends — matches ListingUpdateInput's own
+  // request-body convention for this same enum (see LAND_TENURE_TO_NUMBER in listing-api.adapter).
+  regimen?: number | null;
+  libreGravamen?: boolean | null;
+  usoSueloCompatible?: boolean | null;
+}
+
+// Mirrors the backend's EstadoCriterio/VeredictoCadena enums by name (both serialize as their
+// member name — see Enums.cs's own JsonStringEnumConverter comments).
+export type EstadoCriterio = 'Cumple' | 'NoCumple' | 'FaltaDato';
+export type VeredictoCadena = 'Cumple' | 'NoCumple' | 'Posible' | 'SinPerfil';
+
+export interface ResultadoCriterio {
+  codigo: string;
+  etiqueta: string;
+  estado: EstadoCriterio;
+  valorReal: string | null;
+  requerido: string | null;
+  excluyente: boolean;
+  explicacion: string | null;
+}
+
+export interface EvaluacionCadena {
+  cadenaId: string;
+  cadenaNombre: string;
+  veredicto: VeredictoCadena;
+  puntaje: number;
+  confianza: number;
+  criterios: ResultadoCriterio[];
+  datosPorCapturar: string[];
+  perfilVerificadoEn: string;
+  fuenteUrl: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -95,5 +144,11 @@ export class LeadService {
   // own comment on why this isn't a true partial patch).
   update(id: string, input: LeadUpdateInput): Observable<Lead> {
     return this.http.patch<Lead>(`${this.apiUrl}/${id}`, input);
+  }
+
+  // GET /api/leads/{id}/evaluaciones (Admin) — "cumple mínimos" breakdown per active cadena,
+  // computed live from the lead's current ficha fields.
+  evaluaciones(id: string): Observable<EvaluacionCadena[]> {
+    return this.http.get<EvaluacionCadena[]>(`${this.apiUrl}/${id}/evaluaciones`);
   }
 }

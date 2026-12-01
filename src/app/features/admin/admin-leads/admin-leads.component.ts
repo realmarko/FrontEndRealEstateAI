@@ -2,12 +2,21 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
-import { Lead, LEAD_STATUSES, LeadService, LeadStatus } from '../../../core/services/lead.service';
+import { EvaluacionCadena, Lead, LEAD_STATUSES, LeadService, LeadStatus } from '../../../core/services/lead.service';
+import { LAND_TENURE_FROM_STRING, LAND_TENURE_TO_NUMBER } from '../../../core/services/listing-api.adapter';
+import { LandTenureType } from '../../../core/models/listing.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { SeoService } from '../../../core/services/seo.service';
 import { FormErrorComponent } from '../../../shared/components/form-error/form-error.component';
 import { PhoneInputDirective } from '../../../shared/directives/phone-input.directive';
+
+// Tri-state select value for a ficha bool field — '' means "no sé / sin capturar" (null on the
+// wire, EvaluacionCadenasService reports FaltaDato for it), matching espacial-design-rules'
+// sí/no/no sé convention for an optional boolean the admin may not have confirmed yet.
+type TriState = '' | 'true' | 'false';
+const triStateToBool = (value: TriState): boolean | null => (value === '' ? null : value === 'true');
+const boolToTriState = (value: boolean | null): TriState => (value == null ? '' : value ? 'true' : 'false');
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 
@@ -24,6 +33,28 @@ const STATUS_LABEL_KEYS: Record<LeadStatus, string> = {
   DossierEnviado: 'adminLeads.status.DossierEnviado',
   Cerrado: 'adminLeads.status.Cerrado',
   Descartado: 'adminLeads.status.Descartado'
+};
+
+const VEREDICTO_LABEL_KEYS: Record<EvaluacionCadena['veredicto'], string> = {
+  Cumple: 'adminLeads.veredicto.Cumple',
+  NoCumple: 'adminLeads.veredicto.NoCumple',
+  Posible: 'adminLeads.veredicto.Posible',
+  SinPerfil: 'adminLeads.veredicto.SinPerfil'
+};
+
+const ESTADO_LABEL_KEYS: Record<EvaluacionCadena['criterios'][number]['estado'], string> = {
+  Cumple: 'adminLeads.estado.Cumple',
+  NoCumple: 'adminLeads.estado.NoCumple',
+  FaltaDato: 'adminLeads.estado.FaltaDato'
+};
+
+// Reuses the listing-form's own tenure labels (listingForm.tenurePrivado etc.) rather than a
+// second copy of the same four strings under a new adminLeads.* key.
+const LAND_TENURE_LABEL_KEYS: Record<LandTenureType, string> = {
+  privado: 'listingForm.tenurePrivado',
+  ejidal: 'listingForm.tenureEjidal',
+  comunal: 'listingForm.tenureComunal',
+  enRegularizacion: 'listingForm.tenureEnRegularizacion'
 };
 
 @Component({
@@ -50,9 +81,29 @@ export class AdminLeadsComponent implements OnInit {
   draftStatus: LeadStatus = 'Nuevo';
   draftInternalNotes = '';
   draftDiscardReason = '';
+  // "Ficha" fields for the cadena-criteria evaluation below — text inputs (not number) so an
+  // empty field can mean "no capturado" instead of coercing to 0, same reasoning as the create
+  // form's lotSizeSqm/askingPrice fields.
+  draftLotSizeSqm = '';
+  draftFrenteM = '';
+  draftFondoM = '';
+  draftEsEsquina: TriState = '';
+  draftNumVialidadesPrincipales = '';
+  draftRegimen: LandTenureType | '' = '';
+  draftLibreGravamen: TriState = '';
+  draftUsoSueloCompatible: TriState = '';
 
   readonly statuses = LEAD_STATUSES;
   readonly statusLabelKey = (status: LeadStatus) => STATUS_LABEL_KEYS[status];
+  readonly landTenureOptions: LandTenureType[] = ['privado', 'ejidal', 'comunal', 'enRegularizacion'];
+  readonly veredictoLabelKey = (veredicto: EvaluacionCadena['veredicto']) => VEREDICTO_LABEL_KEYS[veredicto];
+  readonly estadoLabelKey = (estado: EvaluacionCadena['criterios'][number]['estado']) => ESTADO_LABEL_KEYS[estado];
+  readonly landTenureLabelKey = (tenure: LandTenureType) => LAND_TENURE_LABEL_KEYS[tenure];
+
+  // "Evaluación por cadena" section of the expanded card — fetched on demand (one request per
+  // active Cadena server-side), not alongside the lead list itself.
+  readonly evaluaciones = signal<EvaluacionCadena[] | null>(null);
+  readonly loadingEvaluaciones = signal(false);
 
   // The "Nuevo lead" form — for a terreno the operator got by phone/WhatsApp/in person, entered
   // directly instead of going through the public /vende-tu-terreno form. Same fields/validation
@@ -117,17 +168,36 @@ export class AdminLeadsComponent implements OnInit {
     this.draftStatus = lead.status;
     this.draftInternalNotes = lead.internalNotes ?? '';
     this.draftDiscardReason = lead.discardReason ?? '';
+    this.draftLotSizeSqm = lead.lotSizeSqm != null ? String(lead.lotSizeSqm) : '';
+    this.draftFrenteM = lead.frenteM != null ? String(lead.frenteM) : '';
+    this.draftFondoM = lead.fondoM != null ? String(lead.fondoM) : '';
+    this.draftEsEsquina = boolToTriState(lead.esEsquina);
+    this.draftNumVialidadesPrincipales = lead.numVialidadesPrincipales != null ? String(lead.numVialidadesPrincipales) : '';
+    this.draftRegimen = lead.regimen ? LAND_TENURE_FROM_STRING[lead.regimen] : '';
+    this.draftLibreGravamen = boolToTriState(lead.libreGravamen);
+    this.draftUsoSueloCompatible = boolToTriState(lead.usoSueloCompatible);
+    this.evaluaciones.set(null);
   }
 
   save(lead: Lead): void {
     if (this.saving()) return;
     this.saving.set(true);
 
+    const parseNumber = (raw: string): number | null => (raw.trim() === '' ? null : Number(raw));
+
     this.leadService
       .update(lead.id, {
         status: this.draftStatus,
         internalNotes: this.draftInternalNotes,
-        discardReason: this.draftDiscardReason
+        discardReason: this.draftDiscardReason,
+        lotSizeSqm: parseNumber(this.draftLotSizeSqm),
+        frenteM: parseNumber(this.draftFrenteM),
+        fondoM: parseNumber(this.draftFondoM),
+        esEsquina: triStateToBool(this.draftEsEsquina),
+        numVialidadesPrincipales: parseNumber(this.draftNumVialidadesPrincipales),
+        regimen: this.draftRegimen ? LAND_TENURE_TO_NUMBER[this.draftRegimen] : null,
+        libreGravamen: triStateToBool(this.draftLibreGravamen),
+        usoSueloCompatible: triStateToBool(this.draftUsoSueloCompatible)
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
@@ -137,6 +207,22 @@ export class AdminLeadsComponent implements OnInit {
           this.expandedId.set(null);
         },
         error: () => this.notification.error('adminLeads.saveError')
+      });
+  }
+
+  evaluar(lead: Lead): void {
+    if (this.loadingEvaluaciones()) return;
+    this.loadingEvaluaciones.set(true);
+    this.leadService
+      .evaluaciones(lead.id)
+      .pipe(finalize(() => this.loadingEvaluaciones.set(false)))
+      .subscribe({
+        next: (result) => {
+          // The admin may have closed this card (or opened a different one) before the response
+          // came back — only apply it if they're still looking at the lead it's for.
+          if (this.expandedId() === lead.id) this.evaluaciones.set(result);
+        },
+        error: () => this.notification.error('adminLeads.evaluacionesError')
       });
   }
 

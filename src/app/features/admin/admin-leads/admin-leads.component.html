@@ -29,12 +29,12 @@
       </label>
       <div class="create-form-row">
         <label>
-          {{ 'adminLeads.lotSize' | translate }}
+          {{ 'adminLeads.lotSizeLabel' | translate }}
           <input type="text" inputmode="numeric" formControlName="lotSizeSqm" [placeholder]="'adminLeads.dontKnow' | translate" />
           <app-form-error [control]="createForm.controls.lotSizeSqm" />
         </label>
         <label>
-          {{ 'adminLeads.askingPrice' | translate }}
+          {{ 'adminLeads.askingPriceLabel' | translate }}
           <input type="text" inputmode="numeric" formControlName="askingPrice" [placeholder]="'adminLeads.dontKnow' | translate" />
           <app-form-error [control]="createForm.controls.askingPrice" />
         </label>
@@ -129,9 +129,103 @@
                 </label>
               }
 
+              <h3 class="ficha-title">{{ 'adminLeads.fichaTitle' | translate }}</h3>
+              <div class="ficha-grid">
+                <label class="field">
+                  <span>{{ 'adminLeads.lotSizeLabel' | translate }}</span>
+                  <input type="text" inputmode="numeric" [(ngModel)]="draftLotSizeSqm" name="draftLotSizeSqm" />
+                </label>
+                <label class="field">
+                  <span>{{ 'adminLeads.frenteM' | translate }}</span>
+                  <input type="text" inputmode="numeric" [(ngModel)]="draftFrenteM" name="draftFrenteM" />
+                </label>
+                <label class="field">
+                  <span>{{ 'adminLeads.fondoM' | translate }}</span>
+                  <input type="text" inputmode="numeric" [(ngModel)]="draftFondoM" name="draftFondoM" />
+                </label>
+                <label class="field">
+                  <span>{{ 'adminLeads.numVialidades' | translate }}</span>
+                  <input type="text" inputmode="numeric" [(ngModel)]="draftNumVialidadesPrincipales" name="draftNumVialidadesPrincipales" />
+                </label>
+                <label class="field">
+                  <span>{{ 'adminLeads.esEsquina' | translate }}</span>
+                  <select [(ngModel)]="draftEsEsquina" name="draftEsEsquina">
+                    <option value="">{{ 'adminLeads.noSe' | translate }}</option>
+                    <option value="true">{{ 'adminLeads.si' | translate }}</option>
+                    <option value="false">{{ 'adminLeads.no' | translate }}</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>{{ 'adminLeads.regimenLabel' | translate }}</span>
+                  <select [(ngModel)]="draftRegimen" name="draftRegimen">
+                    <option value="">{{ 'adminLeads.noSe' | translate }}</option>
+                    @for (tenure of landTenureOptions; track tenure) {
+                      <option [value]="tenure">{{ landTenureLabelKey(tenure) | translate }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="field">
+                  <span>{{ 'adminLeads.libreGravamenLabel' | translate }}</span>
+                  <select [(ngModel)]="draftLibreGravamen" name="draftLibreGravamen">
+                    <option value="">{{ 'adminLeads.noSe' | translate }}</option>
+                    <option value="true">{{ 'adminLeads.si' | translate }}</option>
+                    <option value="false">{{ 'adminLeads.no' | translate }}</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>{{ 'adminLeads.usoSueloLabel' | translate }}</span>
+                  <select [(ngModel)]="draftUsoSueloCompatible" name="draftUsoSueloCompatible">
+                    <option value="">{{ 'adminLeads.noSe' | translate }}</option>
+                    <option value="true">{{ 'adminLeads.si' | translate }}</option>
+                    <option value="false">{{ 'adminLeads.no' | translate }}</option>
+                  </select>
+                </label>
+              </div>
+
               <button type="button" class="save-btn" [disabled]="saving()" (click)="save(lead)">
                 {{ (saving() ? 'adminLeads.saving' : 'adminLeads.save') | translate }}
               </button>
+
+              <h3 class="ficha-title">{{ 'adminLeads.evaluacionesTitle' | translate }}</h3>
+              <button type="button" class="evaluate-btn" [disabled]="loadingEvaluaciones()" (click)="evaluar(lead)">
+                {{ (loadingEvaluaciones() ? 'adminLeads.evaluando' : 'adminLeads.evaluar') | translate }}
+              </button>
+
+              @if (evaluaciones(); as results) {
+                @if (results.length === 0) {
+                  <p class="empty">{{ 'adminLeads.sinCadenas' | translate }}</p>
+                }
+                @for (evaluacion of results; track evaluacion.cadenaId) {
+                  <div class="cadena-result">
+                    <div class="cadena-header">
+                      <strong>{{ evaluacion.cadenaNombre }}</strong>
+                      <span class="badge" [class]="'veredicto-' + evaluacion.veredicto">{{ veredictoLabelKey(evaluacion.veredicto) | translate }}</span>
+                      <span class="cadena-score">{{ 'adminLeads.puntajeConfianza' | translate: { puntaje: evaluacion.puntaje, confianza: evaluacion.confianza } }}</span>
+                    </div>
+                    <table class="criterios-table">
+                      <thead>
+                        <tr>
+                          <th>{{ 'adminLeads.criterio' | translate }}</th>
+                          <th>{{ 'adminLeads.requerido' | translate }}</th>
+                          <th>{{ 'adminLeads.predio' | translate }}</th>
+                          <th>{{ 'adminLeads.estadoCol' | translate }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (criterio of evaluacion.criterios; track criterio.codigo) {
+                          <tr>
+                            <td>{{ criterio.etiqueta }}</td>
+                            <td>{{ criterio.requerido }}</td>
+                            <td>{{ criterio.valorReal ?? '—' }}</td>
+                            <td><span class="badge" [class]="'estado-' + criterio.estado">{{ estadoLabelKey(criterio.estado) | translate }}</span></td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                    <p class="source-note">{{ 'adminLeads.perfilFuente' | translate: { fecha: evaluacion.perfilVerificadoEn } }}</p>
+                  </div>
+                }
+              }
             </div>
           }
         </div>
