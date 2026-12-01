@@ -197,7 +197,12 @@ export class ViabilityReportPageComponent {
   readonly existingCompetitors = computed(() =>
     (this.analysis()?.businesses ?? [])
       .filter((b) => b.nearbyCompetitors.length > 0)
-      .map((b) => ({ displayName: b.displayName, nearest: b.nearbyCompetitors[0], count: b.nearbyCompetitors.length }))
+      .map((b) => ({
+        displayName: b.displayName,
+        nearest: b.nearbyCompetitors[0],
+        count: b.nearbyCompetitors.length,
+        fromGooglePlaces: b.competitorsDataSource === 'google_places'
+      }))
   );
 
   // Worst-first would bury the point of the report; best-first lets a reader (often the business

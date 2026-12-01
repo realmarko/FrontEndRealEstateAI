@@ -419,6 +419,9 @@ export interface BusinessViabilityDto {
   scoreCapReason: string | null;
   checks: ViabilityCheckDto[];
   nearbyCompetitors: NearbyBusinessDto[];
+  // "google_places" when nearbyCompetitors came from the Places fallback (DENUE had nothing
+  // registered for this giro/point) instead of DENUE itself; null otherwise.
+  competitorsDataSource: string | null;
 }
 
 export interface ViabilityAnalysisDto {
@@ -453,7 +456,8 @@ export function viabilityAnalysisFromDto(dto: ViabilityAnalysisDto): ViabilityAn
       score: b.score,
       scoreCapReason: b.scoreCapReason,
       checks: b.checks.map((c) => ({ label: c.label, passed: c.passed, detail: c.detail })),
-      nearbyCompetitors: b.nearbyCompetitors.map((n) => ({ name: n.name, distanceMeters: n.distanceMeters, lat: n.lat, lng: n.lng }))
+      nearbyCompetitors: b.nearbyCompetitors.map((n) => ({ name: n.name, distanceMeters: n.distanceMeters, lat: n.lat, lng: n.lng })),
+      competitorsDataSource: b.competitorsDataSource
     })),
     poiProximity: dto.poiProximity.map((c) => ({
       key: c.key,

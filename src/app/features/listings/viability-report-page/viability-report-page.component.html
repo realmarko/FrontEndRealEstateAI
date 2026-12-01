@@ -232,7 +232,12 @@
                     <tr>
                       <td>{{ entry.displayName }}</td>
                       <td>{{ entry.count }}</td>
-                      <td>{{ entry.nearest.name }} — {{ entry.nearest.distanceMeters | number }} m</td>
+                      <td>
+                        {{ entry.nearest.name }} — {{ entry.nearest.distanceMeters | number }} m
+                        @if (entry.fromGooglePlaces) {
+                          <span class="data-source-note">{{ 'viabilityPage.sourceGooglePlaces' | translate }}</span>
+                        }
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -331,7 +336,12 @@
                   </ul>
 
                   @if (business.nearbyCompetitors.length) {
-                    <p class="competitors-label">{{ 'viabilityPage.nearbyCompetitorsLabel' | translate }}</p>
+                    <p class="competitors-label">
+                      {{ 'viabilityPage.nearbyCompetitorsLabel' | translate }}
+                      @if (business.competitorsDataSource === 'google_places') {
+                        <span class="data-source-note">{{ 'viabilityPage.sourceGooglePlaces' | translate }}</span>
+                      }
+                    </p>
                     <ul class="competitors-list">
                       @for (competitor of business.nearbyCompetitors; track competitor.name) {
                         <li>{{ competitor.name }} — {{ competitor.distanceMeters | number }} m</li>

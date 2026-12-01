@@ -287,6 +287,7 @@ export const es: Record<string, string> = {
   'viabilityPage.existingCompetitorsTitle': 'Negocios del mismo giro ya existentes',
   'viabilityPage.existingCompetitorsGiro': 'Giro',
   'viabilityPage.existingCompetitorsCount': 'Cuántos hay',
+  'viabilityPage.sourceGooglePlaces': '(vía Google Places, no en el registro oficial de INEGI)',
   'viabilityPage.poiNoDisponible': 'No se pudo consultar esta categoría.',
   'viabilityPage.transitTitle': 'Transporte público cercano',
   'viabilityPage.transitDataUnavailable': 'Esta lista puede estar incompleta: no pudimos consultar nuestra fuente de datos en este momento.',

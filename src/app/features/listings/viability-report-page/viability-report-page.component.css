@@ -410,6 +410,13 @@ h1 {
   color: var(--ink-soft);
 }
 
+.data-source-note {
+  margin-left: 0.4em;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
 .competitors-list {
   list-style: none;
   margin: 0;

@@ -435,6 +435,9 @@ export interface BusinessViability {
   scoreCapReason: string | null;
   checks: ViabilityCheck[];
   nearbyCompetitors: NearbyBusiness[];
+  // "google_places" when nearbyCompetitors came from the Places fallback (DENUE had nothing
+  // registered for this giro/point) instead of DENUE itself; null otherwise.
+  competitorsDataSource: string | null;
 }
 
 export interface ViabilityAnalysis {
