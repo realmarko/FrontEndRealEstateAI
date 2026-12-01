@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
-import { EvaluacionCadena, Lead, LEAD_STATUSES, LeadService, LeadStatus } from '../../../core/services/lead.service';
+import { EvaluacionCadena, Lead, LEAD_STATUSES, LeadService, LeadStatus, PoiCategoryResult } from '../../../core/services/lead.service';
 import { LAND_TENURE_FROM_STRING, LAND_TENURE_TO_NUMBER } from '../../../core/services/listing-api.adapter';
 import { LandTenureType } from '../../../core/models/listing.model';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -105,6 +105,16 @@ export class AdminLeadsComponent implements OnInit {
   readonly evaluaciones = signal<EvaluacionCadena[] | null>(null);
   readonly loadingEvaluaciones = signal(false);
 
+  // "Qué hay cerca" section — a pasted Google Maps link resolved into Lead.latitude/longitude
+  // (savingLocation/locationError), then the POI-proximity report fetched on demand against it
+  // (poiResults/loadingPoi/poiError), same on-demand pattern as evaluaciones above.
+  draftMapsLink = '';
+  readonly savingLocation = signal(false);
+  readonly locationError = signal<string | null>(null);
+  readonly poiResults = signal<PoiCategoryResult[] | null>(null);
+  readonly loadingPoi = signal(false);
+  readonly poiError = signal<string | null>(null);
+
   // The "Nuevo lead" form — for a terreno the operator got by phone/WhatsApp/in person, entered
   // directly instead of going through the public /vende-tu-terreno form. Same fields/validation
   // as SellLandLandingComponent's own form, since it posts to the same shape (SellerLeadInput).
@@ -177,6 +187,10 @@ export class AdminLeadsComponent implements OnInit {
     this.draftLibreGravamen = boolToTriState(lead.libreGravamen);
     this.draftUsoSueloCompatible = boolToTriState(lead.usoSueloCompatible);
     this.evaluaciones.set(null);
+    this.draftMapsLink = '';
+    this.locationError.set(null);
+    this.poiResults.set(null);
+    this.poiError.set(null);
   }
 
   save(lead: Lead): void {
@@ -223,6 +237,49 @@ export class AdminLeadsComponent implements OnInit {
           if (this.expandedId() === lead.id) this.evaluaciones.set(result);
         },
         error: () => this.notification.error('adminLeads.evaluacionesError')
+      });
+  }
+
+  guardarUbicacion(lead: Lead): void {
+    if (this.savingLocation() || !this.draftMapsLink.trim()) return;
+    this.savingLocation.set(true);
+    this.locationError.set(null);
+
+    this.leadService
+      .setLocation(lead.id, this.draftMapsLink.trim())
+      .pipe(finalize(() => this.savingLocation.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.leads.update((list) => list.map((l) => (l.id === updated.id ? updated : l)));
+          if (this.expandedId() === lead.id) {
+            this.draftMapsLink = '';
+            this.poiResults.set(null);
+          }
+          this.notification.success('adminLeads.locationSaved');
+        },
+        error: (err) => {
+          if (this.expandedId() === lead.id) {
+            this.locationError.set(err?.error?.message ?? null);
+          }
+        }
+      });
+  }
+
+  analizarCercania(lead: Lead): void {
+    if (this.loadingPoi()) return;
+    this.loadingPoi.set(true);
+    this.poiError.set(null);
+
+    this.leadService
+      .poiProximity(lead.id)
+      .pipe(finalize(() => this.loadingPoi.set(false)))
+      .subscribe({
+        next: (result) => {
+          if (this.expandedId() === lead.id) this.poiResults.set(result);
+        },
+        error: (err) => {
+          if (this.expandedId() === lead.id) this.poiError.set(err?.error?.message ?? null);
+        }
       });
   }
 

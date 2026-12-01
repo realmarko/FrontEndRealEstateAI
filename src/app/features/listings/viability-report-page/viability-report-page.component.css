@@ -375,6 +375,34 @@ h1 {
   color: var(--ink-soft);
 }
 
+.poi-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.poi-table th,
+.poi-table td {
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.poi-table th {
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 0.76rem;
+}
+
+.poi-table td {
+  color: var(--ink);
+}
+
+.poi-unavailable {
+  color: #92400e;
+  font-style: italic;
+}
+
 .competitors-label {
   margin: var(--space-3) 0 var(--space-1);
   font-size: 0.8rem;

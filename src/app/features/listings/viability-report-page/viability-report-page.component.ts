@@ -43,17 +43,24 @@ export class ViabilityReportPageComponent {
   // not the generic colored-dot pins — one visual system for "this dot is a school/mall/..."
   // across the app. Built eagerly: createPoiIcon only returns plain data (a data: URL + literal
   // size/anchor objects), so it needs no live `google` global to construct, unlike a real
-  // google.maps.Marker.
+  // google.maps.Marker. Keyed by PoiCategoryResult.key (stable, backend-defined) rather than the
+  // translated DisplayName — several DENUE categories (mercado/panadería/carnicería/...) share the
+  // one "Comercio de barrio" shopping-cart icon, same grouping the old TrafficGenerators feature used.
   private static readonly CATEGORY_ICONS: Record<string, google.maps.Icon> = {
-    Escuela: createPoiIcon('#15803d', SCHOOL_GLYPH),
-    'Centro comercial': createPoiIcon('#c2410c', MALL_GLYPH),
-    Hospital: createPoiIcon('#b91c1c', HOSPITAL_GLYPH),
-    'Parada de autobús': createPoiIcon('#2563eb', BUS_GLYPH),
-    'Central de autobuses': createPoiIcon('#2563eb', BUS_GLYPH),
-    Gasolinera: createPoiIcon('#ca8a04', GAS_STATION_GLYPH),
-    Templo: createPoiIcon('#6d28d9', TEMPLE_GLYPH),
-    'Comercio de barrio': createPoiIcon('#be185d', SHOPPING_CART_GLYPH)
+    escuela: createPoiIcon('#15803d', SCHOOL_GLYPH),
+    centroComercial: createPoiIcon('#c2410c', MALL_GLYPH),
+    hospital: createPoiIcon('#b91c1c', HOSPITAL_GLYPH),
+    gasolinera: createPoiIcon('#ca8a04', GAS_STATION_GLYPH),
+    iglesia: createPoiIcon('#6d28d9', TEMPLE_GLYPH),
+    mercado: createPoiIcon('#be185d', SHOPPING_CART_GLYPH),
+    centralAbasto: createPoiIcon('#be185d', SHOPPING_CART_GLYPH),
+    panaderia: createPoiIcon('#be185d', SHOPPING_CART_GLYPH),
+    carniceria: createPoiIcon('#be185d', SHOPPING_CART_GLYPH),
+    verduleria: createPoiIcon('#be185d', SHOPPING_CART_GLYPH),
+    tortilleria: createPoiIcon('#be185d', SHOPPING_CART_GLYPH),
+    estetica: createPoiIcon('#be185d', SHOPPING_CART_GLYPH)
   };
+  private static readonly TRANSIT_ICON = createPoiIcon('#2563eb', BUS_GLYPH);
 
   // Autopistas get a bolder, more saturated dashed line than other road classes — the user asked
   // specifically to make the highway stand out more than a plain avenue/secondary street.
@@ -71,13 +78,13 @@ export class ViabilityReportPageComponent {
   // The map legend — same marker icons/line styles used to actually plot things above, read
   // directly off those definitions so the legend can never drift out of sync with what's drawn.
   protected readonly markerLegend = [
-    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Escuela'].url, labelKey: 'viabilityPage.legendSchool' },
-    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Centro comercial'].url, labelKey: 'viabilityPage.legendMall' },
-    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Hospital'].url, labelKey: 'viabilityPage.legendHospital' },
-    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Parada de autobús'].url, labelKey: 'viabilityPage.legendTransit' },
-    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Gasolinera'].url, labelKey: 'viabilityPage.legendGasStation' },
-    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Templo'].url, labelKey: 'viabilityPage.legendTemple' },
-    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['Comercio de barrio'].url, labelKey: 'viabilityPage.legendNeighborhoodCommerce' }
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['escuela'].url, labelKey: 'viabilityPage.legendSchool' },
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['centroComercial'].url, labelKey: 'viabilityPage.legendMall' },
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['hospital'].url, labelKey: 'viabilityPage.legendHospital' },
+    { icon: ViabilityReportPageComponent.TRANSIT_ICON.url, labelKey: 'viabilityPage.legendTransit' },
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['gasolinera'].url, labelKey: 'viabilityPage.legendGasStation' },
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['iglesia'].url, labelKey: 'viabilityPage.legendTemple' },
+    { icon: ViabilityReportPageComponent.CATEGORY_ICONS['mercado'].url, labelKey: 'viabilityPage.legendNeighborhoodCommerce' }
   ];
   protected readonly roadLegend = [
     { color: ViabilityReportPageComponent.ROAD_LINE_STYLES['Autopista'].color, labelKey: 'viabilityPage.legendHighway' },
@@ -172,6 +179,13 @@ export class ViabilityReportPageComponent {
   readonly analysis = signal<ViabilityAnalysis | null>(null);
   readonly loadingAnalysis = signal(false);
   readonly analysisError = signal(false);
+
+  // "Qué hay cerca" rows actually worth showing — a category DENUE couldn't reach (disponible:
+  // false) is still shown (as a warning row), but a successfully-checked category with nothing
+  // found at all (count1000m: 0) would otherwise render as an empty, pointless row. poiProximity
+  // itself is never empty (every category is always present, zero counts included), so this
+  // (not poiProximity.length) is what actually gates whether the card is worth showing at all.
+  readonly poiProximityRows = computed(() => (this.analysis()?.poiProximity ?? []).filter((c) => !c.disponible || c.count1000m > 0));
 
   // Worst-first would bury the point of the report; best-first lets a reader (often the business
   // actually scouting this lot, not just the seller) see the strongest fits immediately. The giro
@@ -308,13 +322,27 @@ export class ViabilityReportPageComponent {
     const bounds = new google.maps.LatLngBounds();
     bounds.extend({ lat: analysis.lat, lng: analysis.lng });
 
-    for (const generator of analysis.trafficGenerators) {
-      const position = { lat: generator.lat, lng: generator.lng };
+    for (const categoria of analysis.poiProximity) {
+      const icon = ViabilityReportPageComponent.CATEGORY_ICONS[categoria.key];
+      for (const ejemplo of categoria.ejemplos) {
+        const position = { lat: ejemplo.lat, lng: ejemplo.lng };
+        new google.maps.Marker({
+          position,
+          map,
+          title: `${ejemplo.name} (${categoria.displayName})`,
+          icon
+        });
+        bounds.extend(position);
+      }
+    }
+
+    for (const stop of analysis.nearbyTransit) {
+      const position = { lat: stop.lat, lng: stop.lng };
       new google.maps.Marker({
         position,
         map,
-        title: `${generator.name} (${generator.category})`,
-        icon: ViabilityReportPageComponent.CATEGORY_ICONS[generator.category]
+        title: `${stop.name} (${stop.category})`,
+        icon: ViabilityReportPageComponent.TRANSIT_ICON
       });
       bounds.extend(position);
     }
@@ -323,7 +351,8 @@ export class ViabilityReportPageComponent {
       this.plotRoad(map, road, bounds);
     }
 
-    if (analysis.trafficGenerators.length > 0 || analysis.nearbyRoads.length > 0) {
+    const hasPois = analysis.poiProximity.some((c) => c.ejemplos.length > 0);
+    if (hasPois || analysis.nearbyTransit.length > 0 || analysis.nearbyRoads.length > 0) {
       // Padding so the outermost markers/road points aren't flush against the map edge, and a
       // one-time zoom cap after fitBounds settles — fitBounds can zoom in quite tight when every
       // point happens to sit close together, which reads as "too close" rather than "a bit

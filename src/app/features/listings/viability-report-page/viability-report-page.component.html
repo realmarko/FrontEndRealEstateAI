@@ -147,7 +147,7 @@
     } @else if (analysisError()) {
       <p class="status">{{ 'listingDetail.viabilityError' | translate }}</p>
     } @else if (analysis(); as analysisValue) {
-      @if (analysisValue.nearbyRoads.length || analysisValue.trafficGenerators.length || analysisValue.roadsDataUnavailable || analysisValue.trafficGeneratorsDataUnavailable) {
+      @if (analysisValue.nearbyRoads.length || poiProximityRows().length || analysisValue.nearbyTransit.length || analysisValue.roadsDataUnavailable || analysisValue.transitDataUnavailable) {
         <div class="detail-grid">
           @if (analysisValue.nearbyRoads.length || analysisValue.roadsDataUnavailable) {
             <div class="card">
@@ -180,19 +180,55 @@
             </div>
           }
 
-          @if (analysisValue.trafficGenerators.length || analysisValue.trafficGeneratorsDataUnavailable) {
+          @if (poiProximityRows().length) {
             <div class="card">
-              <h3 class="card-title">{{ 'viabilityPage.trafficGeneratorsTitle' | translate }}</h3>
-              @if (analysisValue.trafficGeneratorsDataUnavailable) {
-                <p class="data-source-warning">{{ 'viabilityPage.trafficGeneratorsDataUnavailable' | translate }}</p>
+              <h3 class="card-title">{{ 'viabilityPage.poiProximityTitle' | translate }}</h3>
+              <table class="poi-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'viabilityPage.poiCategoria' | translate }}</th>
+                    <th>{{ 'viabilityPage.poi500m' | translate }}</th>
+                    <th>{{ 'viabilityPage.poi1000m' | translate }}</th>
+                    <th>{{ 'viabilityPage.poiMasCercano' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (categoria of poiProximityRows(); track categoria.key) {
+                    <tr>
+                      <td>{{ categoria.displayName }}</td>
+                      @if (!categoria.disponible) {
+                        <td colspan="3" class="poi-unavailable">{{ 'viabilityPage.poiNoDisponible' | translate }}</td>
+                      } @else {
+                        <td>{{ categoria.count500m }}</td>
+                        <td>{{ categoria.count1000m }}</td>
+                        <td>
+                          @if (categoria.ejemplos.length) {
+                            {{ categoria.ejemplos[0].name }} — {{ categoria.ejemplos[0].distanceMeters | number }} m
+                          } @else {
+                            —
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (analysisValue.nearbyTransit.length || analysisValue.transitDataUnavailable) {
+            <div class="card">
+              <h3 class="card-title">{{ 'viabilityPage.transitTitle' | translate }}</h3>
+              @if (analysisValue.transitDataUnavailable) {
+                <p class="data-source-warning">{{ 'viabilityPage.transitDataUnavailable' | translate }}</p>
               }
-              @if (analysisValue.trafficGenerators.length) {
+              @if (analysisValue.nearbyTransit.length) {
                 <ul class="traffic-list">
-                  @for (generator of analysisValue.trafficGenerators; track generator.name) {
+                  @for (stop of analysisValue.nearbyTransit; track stop.name) {
                     <li>
-                      <span class="traffic-name">{{ generator.name }}</span>
-                      <span class="traffic-category">{{ generator.category }}</span>
-                      <span class="traffic-distance">{{ generator.distanceMeters | number }} m</span>
+                      <span class="traffic-name">{{ stop.name }}</span>
+                      <span class="traffic-category">{{ stop.category }}</span>
+                      <span class="traffic-distance">{{ stop.distanceMeters | number }} m</span>
                     </li>
                   }
                 </ul>

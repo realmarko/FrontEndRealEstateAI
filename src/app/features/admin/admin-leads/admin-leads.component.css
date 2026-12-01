@@ -196,6 +196,54 @@
   gap: 0.7rem;
 }
 
+.maps-link-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.maps-link-field {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.location-set {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #166534;
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #991b1b;
+}
+
+.poi-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.poi-table th,
+.poi-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.poi-table th {
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.poi-unavailable {
+  color: #92400e;
+  font-style: italic;
+}
+
 .evaluate-btn {
   align-self: flex-start;
   padding: 0.5rem 1.1rem;

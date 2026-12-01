@@ -186,6 +186,77 @@
                 {{ (saving() ? 'adminLeads.saving' : 'adminLeads.save') | translate }}
               </button>
 
+              <h3 class="ficha-title">{{ 'adminLeads.ubicacionTitle' | translate }}</h3>
+              @if (lead.latitude != null && lead.longitude != null) {
+                <p class="location-set">{{ 'adminLeads.ubicacionGuardada' | translate }}</p>
+              }
+              <div class="maps-link-row">
+                <label class="field maps-link-field">
+                  <span>{{ 'adminLeads.mapsLinkLabel' | translate }}</span>
+                  <input
+                    type="text"
+                    [(ngModel)]="draftMapsLink"
+                    name="draftMapsLink"
+                    [attr.placeholder]="'adminLeads.mapsLinkPlaceholder' | translate"
+                  />
+                </label>
+                <button type="button" class="save-btn" [disabled]="savingLocation() || !draftMapsLink.trim()" (click)="guardarUbicacion(lead)">
+                  {{ (savingLocation() ? 'adminLeads.guardandoUbicacion' : 'adminLeads.guardarUbicacion') | translate }}
+                </button>
+              </div>
+              @if (locationError()) {
+                <p class="field-error">{{ locationError() }}</p>
+              }
+
+              <h3 class="ficha-title">{{ 'adminLeads.poiTitle' | translate }}</h3>
+              <button
+                type="button"
+                class="evaluate-btn"
+                [disabled]="loadingPoi() || lead.latitude == null"
+                (click)="analizarCercania(lead)"
+              >
+                {{ (loadingPoi() ? 'adminLeads.analizando' : 'adminLeads.analizarCercania') | translate }}
+              </button>
+              @if (lead.latitude == null) {
+                <p class="empty">{{ 'adminLeads.poiSinUbicacion' | translate }}</p>
+              }
+              @if (poiError()) {
+                <p class="field-error">{{ poiError() }}</p>
+              }
+              @if (poiResults(); as poi) {
+                <table class="poi-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'adminLeads.poiCategoria' | translate }}</th>
+                      <th>{{ 'adminLeads.poi500m' | translate }}</th>
+                      <th>{{ 'adminLeads.poi1000m' | translate }}</th>
+                      <th>{{ 'adminLeads.poiMasCercano' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (categoria of poi; track categoria.key) {
+                      <tr>
+                        <td>{{ categoria.displayName }}</td>
+                        @if (!categoria.disponible) {
+                          <td colspan="3" class="poi-unavailable">{{ 'adminLeads.poiNoDisponible' | translate }}</td>
+                        } @else {
+                          <td>{{ categoria.count500m }}</td>
+                          <td>{{ categoria.count1000m }}</td>
+                          <td>
+                            @if (categoria.ejemplos.length) {
+                              {{ categoria.ejemplos[0].name }} — {{ categoria.ejemplos[0].distanceMeters }} m
+                            } @else {
+                              —
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <p class="source-note">{{ 'adminLeads.poiFuente' | translate }}</p>
+              }
+
               <h3 class="ficha-title">{{ 'adminLeads.evaluacionesTitle' | translate }}</h3>
               <button type="button" class="evaluate-btn" [disabled]="loadingEvaluaciones()" (click)="evaluar(lead)">
                 {{ (loadingEvaluaciones() ? 'adminLeads.evaluando' : 'adminLeads.evaluar') | translate }}

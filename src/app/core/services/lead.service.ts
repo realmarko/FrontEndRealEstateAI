@@ -62,6 +62,11 @@ export interface Lead {
   regimen: string | null;
   libreGravamen: boolean | null;
   usoSueloCompatible: boolean | null;
+
+  // Null until an admin resolves a pasted Google Maps link (see LeadService.setLocation) — the
+  // public sell-land form has no map picker, so this is captured later from the CRM panel.
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface PagedLeads {
@@ -114,6 +119,28 @@ export interface EvaluacionCadena {
   fuenteUrl: string | null;
 }
 
+export interface PoiExample {
+  name: string;
+  distanceMeters: number;
+  lat: number;
+  lng: number;
+}
+
+// Mirrors the backend's PoiCategoryResultDto — one "ancla" category (mercado, iglesia, escuela...)
+// with how many DENUE-registered establishments sit within 500 m / 1000 m of the lead's location.
+export interface PoiCategoryResult {
+  key: string;
+  displayName: string;
+  count500m: number;
+  count1000m: number;
+  // Nearest first, capped at 2 (see backend's PoiProximityService.MaxEjemplos) — empty when
+  // count1000m is 0.
+  ejemplos: PoiExample[];
+  // False when this category's own DENUE search failed server-side — counts are meaningless (left
+  // at 0) in that case, so the UI must show "no se pudo consultar", never the raw 0.
+  disponible: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LeadService {
   private readonly http = inject(HttpClient);
@@ -150,5 +177,17 @@ export class LeadService {
   // computed live from the lead's current ficha fields.
   evaluaciones(id: string): Observable<EvaluacionCadena[]> {
     return this.http.get<EvaluacionCadena[]>(`${this.apiUrl}/${id}/evaluaciones`);
+  }
+
+  // PUT /api/leads/{id}/location (Admin) — resolves a pasted Google Maps link into Latitude/
+  // Longitude; the server rejects it (400) if the link can't be found or resolved.
+  setLocation(id: string, mapsLink: string): Observable<Lead> {
+    return this.http.put<Lead>(`${this.apiUrl}/${id}/location`, { mapsLink });
+  }
+
+  // GET /api/leads/{id}/poi-proximity (Admin) — "qué hay cerca" report; the server returns 400 if
+  // the lead has no resolved location yet (see setLocation above).
+  poiProximity(id: string): Observable<PoiCategoryResult[]> {
+    return this.http.get<PoiCategoryResult[]>(`${this.apiUrl}/${id}/poi-proximity`);
   }
 }

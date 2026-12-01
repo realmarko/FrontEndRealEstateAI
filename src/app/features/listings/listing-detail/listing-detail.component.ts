@@ -268,10 +268,15 @@ export class ListingDetailComponent {
     const matched = matchKey ? businesses.find((b) => b.key === matchKey) : undefined;
     return matched && matched.score === best.score ? matched : best;
   });
-  // Nearby-summary chips for the commercial/land teaser — grouped counts of whatever traffic
-  // generators (schools/malls/hospitals/gas stations/...) the same viabilityAnalysis() already
-  // carries, so this card costs no extra request.
-  readonly viabilityNearbyCategories = computed(() => groupByCategory(this.viabilityAnalysis()?.trafficGenerators ?? []));
+  // Nearby-summary chips for the commercial/land teaser — each POI category (schools/malls/
+  // hospitals/gas stations/...) the same viabilityAnalysis() already carries, pre-grouped by the
+  // backend, so this card costs no extra request.
+  readonly viabilityNearbyCategories = computed(() =>
+    (this.viabilityAnalysis()?.poiProximity ?? [])
+      .filter((c) => c.disponible && c.count1000m > 0)
+      .map((c) => ({ category: c.displayName, count: c.count1000m }))
+      .sort((a, b) => b.count - a.count)
+  );
 
   // House/apartment counterpart to the viability teaser above — same "free, already-fetched
   // preview" shape (getResidentialAnalysisPreview), loaded by loadResidentialAnalysisPreview for

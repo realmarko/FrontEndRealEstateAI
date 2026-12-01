@@ -364,6 +364,17 @@ export interface TrafficGeneratorDto extends NearbyBusinessDto {
   category: string;
 }
 
+// Mirrors the backend's PoiCategoryResultDto — shared with Lead's own poi-proximity report (see
+// lead.service.ts's PoiCategoryResult, same shape).
+export interface PoiCategoryResultDto {
+  key: string;
+  displayName: string;
+  count500m: number;
+  count1000m: number;
+  ejemplos: NearbyBusinessDto[];
+  disponible: boolean;
+}
+
 // Kept as the backend's raw .ToString() strings (Type/Status), same reasoning as
 // listingDraftFromDto's enum fields below — not mapped to a camelCase union here since this DTO
 // is only ever read, never sent back.
@@ -417,12 +428,13 @@ export interface ViabilityAnalysisDto {
   socioeconomicScore: number | null;
   populationDataAvailable: boolean;
   businesses: BusinessViabilityDto[];
-  trafficGenerators: TrafficGeneratorDto[];
+  poiProximity: PoiCategoryResultDto[];
+  nearbyTransit: TrafficGeneratorDto[];
+  transitDataUnavailable: boolean;
   nearbyRoads: NearbyRoadDto[];
   nearbyInfrastructureProjects: NearbyInfrastructureProjectDto[];
   nearbyTrafficCountStation: NearbyTrafficCountStationDto | null;
   roadsDataUnavailable: boolean;
-  trafficGeneratorsDataUnavailable: boolean;
   trafficCongestionLevel: 0 | 1 | 2 | null;
   trafficCongestionRoadName: string | null;
   trafficDataUnavailable: boolean;
@@ -443,7 +455,15 @@ export function viabilityAnalysisFromDto(dto: ViabilityAnalysisDto): ViabilityAn
       checks: b.checks.map((c) => ({ label: c.label, passed: c.passed, detail: c.detail })),
       nearbyCompetitors: b.nearbyCompetitors.map((n) => ({ name: n.name, distanceMeters: n.distanceMeters, lat: n.lat, lng: n.lng }))
     })),
-    trafficGenerators: dto.trafficGenerators.map((g) => ({ name: g.name, distanceMeters: g.distanceMeters, category: g.category, lat: g.lat, lng: g.lng })),
+    poiProximity: dto.poiProximity.map((c) => ({
+      key: c.key,
+      displayName: c.displayName,
+      count500m: c.count500m,
+      count1000m: c.count1000m,
+      ejemplos: c.ejemplos.map((e) => ({ name: e.name, distanceMeters: e.distanceMeters, lat: e.lat, lng: e.lng })),
+      disponible: c.disponible
+    })),
+    nearbyTransit: dto.nearbyTransit.map((g) => ({ name: g.name, distanceMeters: g.distanceMeters, category: g.category, lat: g.lat, lng: g.lng })),
     nearbyRoads: dto.nearbyRoads.map((r) => ({
       name: r.name,
       classification: r.classification,
@@ -473,7 +493,7 @@ export function viabilityAnalysisFromDto(dto: ViabilityAnalysisDto): ViabilityAn
         }
       : null,
     roadsDataUnavailable: dto.roadsDataUnavailable,
-    trafficGeneratorsDataUnavailable: dto.trafficGeneratorsDataUnavailable,
+    transitDataUnavailable: dto.transitDataUnavailable,
     trafficCongestionLevel: dto.trafficCongestionLevel,
     trafficCongestionRoadName: dto.trafficCongestionRoadName,
     trafficDataUnavailable: dto.trafficDataUnavailable

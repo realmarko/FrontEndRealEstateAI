@@ -374,6 +374,20 @@ export interface TrafficGenerator extends NearbyBusiness {
   category: string;
 }
 
+// One "ancla" DENUE category (mercado, iglesia, escuela...) with counts at 500 m/1000 m of the
+// point, shared with Lead's own "Qué hay cerca" report (admin captación panel) — see the backend's
+// PoiCategoryResultDto.
+export interface PoiCategoryResult {
+  key: string;
+  displayName: string;
+  count500m: number;
+  count1000m: number;
+  // Nearest first, capped at 2 — empty when count1000m is 0.
+  ejemplos: NearbyBusiness[];
+  // False when this category's own DENUE search failed server-side.
+  disponible: boolean;
+}
+
 // An admin-captured announced infrastructure project near this point (see
 // InfrastructureProject on the backend) — type/status kept as the backend's raw .ToString()
 // strings since this is read-only, never sent back.
@@ -430,14 +444,18 @@ export interface ViabilityAnalysis {
   socioeconomicScore: number | null;
   populationDataAvailable: boolean;
   businesses: BusinessViability[];
-  trafficGenerators: TrafficGenerator[];
+  // "Qué hay cerca" — replaced trafficGenerators (2026-12-01): same DENUE categories, now a
+  // 500 m/1000 m count table instead of a capped named list.
+  poiProximity: PoiCategoryResult[];
+  // Public transit stops near the point (Overpass) — not DENUE-sourced, kept as its own named list.
+  nearbyTransit: TrafficGenerator[];
+  transitDataUnavailable: boolean;
   nearbyRoads: NearbyRoad[];
   nearbyInfrastructureProjects: NearbyInfrastructureProject[];
   nearbyTrafficCountStation: NearbyTrafficCountStation | null;
   // True when the lookup itself failed (e.g. OpenStreetMap/Overpass down) rather than genuinely
   // finding nothing nearby — an empty list looks identical either way otherwise.
   roadsDataUnavailable: boolean;
-  trafficGeneratorsDataUnavailable: boolean;
   // Real-time congestion snapshot (Google Routes API) for the nearest major road — 0/1/2 =
   // Low/Moderate/High (TrafficCongestionLevel's own numeric order on the backend), null when no
   // nearby road had geometry to measure or the lookup failed (see trafficDataUnavailable).
