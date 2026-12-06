@@ -30,7 +30,7 @@ import { FavoritesService } from '../../core/services/favorites.service';
 import { ComparisonService } from '../../core/services/comparison.service';
 import { SeoService } from '../../core/services/seo.service';
 import { ListingCardComponent } from '../listings/components/listing-card.component';
-import { CmaResult, DEFAULT_LISTING_IMAGE, Listing, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../core/models/listing.model';
+import { CmaResult, DEFAULT_LISTING_IMAGE, isLandOrCommercialPropertyType, isPureLandPropertyType, Listing, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../core/models/listing.model';
 import { BusinessTypeCriteriaOption, BusinessTypeCriteriaService } from '../../core/services/business-type-criteria.service';
 import { FraccionamientoService } from '../../core/services/fraccionamiento.service';
 import { InfrastructureProjectService } from '../../core/services/infrastructure-project.service';
@@ -757,6 +757,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // (convenience_store/pharmacy/gas_station) in Fase 1; the user explicitly asked for every giro
   // once they saw how few options that was (2026-12-06).
   readonly selectedOportunidadGiro = signal<string>('convenience_store');
+  // Mobile-only counterpart to the desktop/wide-viewport anchored google.maps.InfoWindow a
+  // listing marker click normally opens (openListingInfo) — see isMobileViewport's own comment
+  // for why narrow phones get a .map-sheet instead. Holds the clicked listing itself (not just an
+  // id) since ListingCardComponent takes the full object anyway and this avoids a lookup.
+  readonly mobileListingSheet = signal<Listing | null>(null);
   readonly showSaveSearchForm = signal(false);
   readonly saveSearchName = signal('');
 
@@ -1244,8 +1249,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
     this.map.addListener('click', (event: google.maps.MapMouseEvent) => {
       // The info-window's own close button is hidden (see .gm-ui-hover-effect in styles.css),
-      // so clicking anywhere else on the map is the only way left to dismiss it.
+      // so clicking anywhere else on the map is the only way left to dismiss it. Same for the
+      // mobile listing sheet — it has its own close button too, but the map itself should still
+      // dismiss it, matching every other picker panel on this page.
       this.infoWindow?.close();
+      this.closeMobileListingSheet();
 
       if (!event.latLng || this.freehandMode) return;
       if (this.addMode || this.addBrokerageMode) {
@@ -1659,7 +1667,47 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  // Same breakpoint map-view.component.css/map-view-mobile.component.css already use for every
+  // other mobile-vs-desktop layout decision on this page (the mobile_search_bar/toolbar overflow
+  // fix, mobile-results-badge, etc.) — matching it here means a listing's info panel switches
+  // between popup and sheet at exactly the width everything else on this page already does.
+  private isMobileViewport(): boolean {
+    return window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 500px)').matches;
+  }
+
+  private openMobileListingSheet(listing: Listing): void {
+    this.infoWindow?.close();
+    // Same bookkeeping desktop's openListingInfo does before replacing the shared infoWindow's
+    // content — this path closes it outright instead, but the invariant (whatever it was last
+    // showing isn't "opportunity content" anymore) still needs to hold for clearOpportunityOverlay
+    // and friends to know they no longer own it.
+    this.infoWindowGeneration++;
+    this.infoWindowShowsOpportunity = false;
+    // Same "one picker panel at a time" convention poi/opportunity/oportunidad already enforce on
+    // each other (see toggleOportunidadLayer's own comment) — this sheet now shares their corner.
+    if (this.showPoiChecklist()) this.showPoiChecklist.set(false);
+    if (this.showOpportunityChecklist()) this.closeOpportunityPicker();
+    if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
+    this.mobileListingSheet.set(listing);
+    this.resetSheetCollapse();
+  }
+
+  closeMobileListingSheet(): void {
+    this.mobileListingSheet.set(null);
+  }
+
   private openListingInfo(listing: Listing, marker: google.maps.Marker): void {
+    // On a narrow phone, Google's InfoWindow anchors to the marker's own screen position — which
+    // can sit right under the toolbar, covering the layers toggle and most of the map (the design
+    // review that flagged this used a nave industrial in Sanctorum as its example). A bottom
+    // sheet (same .map-sheet pattern as the poi/opportunity/oportunidad panels) stays in one
+    // predictable spot and leaves the toolbar and most of the map visible instead. Desktop has
+    // plenty of room for the anchored popup, so it's unchanged below.
+    if (this.isMobileViewport()) {
+      this.openMobileListingSheet(listing);
+      return;
+    }
+
     if (!this.infoWindow) return;
     this.infoWindowGeneration++;
     this.infoWindowShowsOpportunity = false;
@@ -1760,13 +1808,29 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       body.appendChild(mortgageEl);
     }
 
-    const statsEl = document.createElement('p');
-    statsEl.className = 'map-info-stats';
-    statsEl.innerHTML =
-      `<strong>${listing.bedrooms}</strong> ${this.translation.t('listing.bedroomsAbbr')}` +
-      ` <span class="sep">|</span> <strong>${listing.bathrooms}</strong> ${this.translation.t('listing.bathroomsAbbr')}` +
-      ` <span class="sep">|</span> <strong>${listing.areaSqm}</strong> m²`;
-    body.appendChild(statsEl);
+    // Mirrors listing-detail's own fact grid (listing-detail.component.html) instead of showing
+    // raw bedrooms/bathrooms/areaSqm unconditionally: a land/commercial listing (espacial-design-
+    // rules #2) never gets bed/bath, and areaSqm (built-construction area, always 0 on pure land —
+    // see that file's own comment) is skipped in favor of lotSizeSqm, each labeled so "1,719 m²"
+    // here is never mistaken for the "2,578 m²" lotSizeSqm a title might separately state.
+    const statParts: string[] = [];
+    if (!isLandOrCommercialPropertyType(listing.propertyType)) {
+      statParts.push(`<strong>${listing.bedrooms}</strong> ${this.translation.t('listing.bedroomsAbbr')}`);
+      statParts.push(`<strong>${listing.bathrooms}</strong> ${this.translation.t('listing.bathroomsAbbr')}`);
+    }
+    if (!isPureLandPropertyType(listing.propertyType) && listing.areaSqm > 0) {
+      statParts.push(`<strong>${listing.areaSqm}</strong> m² ${this.translation.t('listingDetail.builtAreaAbbr')}`);
+    }
+    if (listing.lotSizeSqm != null && listing.lotSizeSqm > 0) {
+      statParts.push(`<strong>${listing.lotSizeSqm}</strong> m² ${this.translation.t('listingDetail.lotAreaAbbr')}`);
+    }
+
+    if (statParts.length > 0) {
+      const statsEl = document.createElement('p');
+      statsEl.className = 'map-info-stats';
+      statsEl.innerHTML = statParts.join(' <span class="sep">|</span> ');
+      body.appendChild(statsEl);
+    }
 
     const titleEl = document.createElement('p');
     titleEl.className = 'map-info-title';
@@ -1822,6 +1886,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     if (!marker || listing.lat == null || listing.lng == null) return;
 
     this.infoWindow?.close();
+    this.closeMobileListingSheet();
     this.editingLocationOriginalPosition = { lat: listing.lat, lng: listing.lng };
     this.editingLocationListingId.set(listing.id);
     this.editingLat.set(listing.lat);
@@ -2166,6 +2231,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       // to the oportunidad giro sheet now that it's a full .map-sheet too.
       this.closeOpportunityPicker();
       if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
+      this.closeMobileListingSheet();
       this.resetSheetCollapse();
     } else {
       // Closing clears everything this panel controls, same as its own "Clear" button — a
@@ -2671,6 +2737,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.resetPoiChecklist();
     }
     if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
+    this.closeMobileListingSheet();
     this.resetSheetCollapse();
   }
 
@@ -3149,6 +3216,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         this.clearPoiLayers();
       }
       if (this.showOpportunityChecklist()) this.closeOpportunityPicker();
+      this.closeMobileListingSheet();
       this.notification.info('map.oportunidadDisclaimer');
       this.oportunidadZoomRetries = 0;
       this.resetSheetCollapse();

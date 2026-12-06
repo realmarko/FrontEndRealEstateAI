@@ -1261,3 +1261,12 @@
   font-size: 0.9rem;
 }
 
+/* .map-info-edit-location (styles.css — shared with the desktop custom popup, which lives outside
+   Angular's view encapsulation as raw DOM) sizes to its own content there, which reads fine next
+   to a compact popup but looks orphaned under a full-width ListingCardComponent in this sheet. */
+.mobile-listing-sheet-edit-location {
+  width: 100%;
+  margin-top: 0.75rem;
+  text-align: center;
+}
+

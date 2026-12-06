@@ -705,6 +705,57 @@
           </div>
         </div>
       }
+      <!-- Mobile-only counterpart to the desktop google.maps.InfoWindow a listing marker click
+           normally opens (openListingInfo/isMobileViewport) — reuses ListingCardComponent as-is
+           (same props/events as the listings-pane grid above) rather than re-building its photo
+           carousel/favorite/compare UI a second time just for this panel. -->
+      @if (pickerPanelsAllowed() && mobileListingSheet(); as listing) {
+        <div class="map-sheet mobile-listing-sheet" [class.sheet-collapsed]="sheetCollapsed()">
+          <div
+            class="map-sheet-header"
+            (click)="onSheetHeaderClick($event)"
+            (wheel)="onSheetHeaderWheel($event)"
+            (pointerdown)="onSheetPointerDown($event)"
+            (pointermove)="onSheetHeaderPointerMove($event)"
+          >
+            <span class="map-sheet-title">{{ listing.title }}</span>
+            <div class="map-sheet-header-actions">
+              <button
+                type="button"
+                class="map-sheet-minimize"
+                [class.is-collapsed]="sheetCollapsed()"
+                [appTooltip]="sheetCollapsed() ? 'map.maximize' : 'map.minimize'"
+                (click)="toggleSheetCollapse()"
+                [attr.aria-label]="(sheetCollapsed() ? 'map.maximize' : 'map.minimize') | translate"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+              <button type="button" class="map-sheet-close" appTooltip="map.close" (click)="closeMobileListingSheet()" [attr.aria-label]="'map.close' | translate">
+                <svg class="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+              </button>
+            </div>
+          </div>
+          <div
+            class="map-sheet-body map-sheet-body-scroll"
+            (pointerdown)="onSheetPointerDown($event)"
+            (pointermove)="onSheetBodyPointerMove($event)"
+          >
+            <app-listing-card
+              [listing]="listing"
+              [isFavorite]="favorites.isFavorite(listing.id)"
+              (toggleFavorite)="toggleFavorite($event)"
+              [isComparing]="comparison.isSelected(listing.id)"
+              [compareDisabled]="comparison.isFull()"
+              (toggleCompare)="toggleCompare($event)"
+            />
+            @if (listing.ownerId === auth.currentUser()?.id) {
+              <button type="button" class="map-info-edit-location mobile-listing-sheet-edit-location" (click)="startEditingLocation(listing)">
+                {{ 'map.editLocation' | translate }}
+              </button>
+            }
+          </div>
+        </div>
+      }
       @if (loadingOportunidad()) {
         <div class="map-loading map-loading-overlay">
           <span class="map-loading-spinner" aria-hidden="true"></span>
