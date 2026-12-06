@@ -125,6 +125,16 @@
     border-radius: 999px;
     white-space: nowrap;
   }
+
+  /* .map-legend (map-view.component.css) is also bottom-left, position: absolute, and at its own
+     font size spans nearly the full width of a narrow phone ("Mis propiedades Otras propiedades"
+     plus two dots) — it was never designed with .mobile-results-badge's own bottom-center spot in
+     mind, so the two visually collide on mobile. The badge already covers "what's shown" (a
+     count) well enough at a glance on a small screen; keep the color-coded legend for desktop,
+     where there's room for both. */
+  .map-legend {
+    display: none;
+  }
 }
 
 /* A phone in landscape has very little height to spare: the navbar, search bar, map/list tabs,
