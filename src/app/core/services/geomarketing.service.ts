@@ -78,6 +78,21 @@ export interface AppreciationPotential {
   explanations: string[];
 }
 
+// "Mapa de oportunidad" v1 — see GeomarketingController.GetOportunidad. puntaje is a percentile
+// (0-100) WITHIN the current viewport only, not city-wide (no precomputed table in v1 — see the
+// backend's own comment on OportunidadService); confianza is 0-100, lower when few neighbor AGEBs
+// had population data or the DENUE lookup for this AGEB failed. Both null together means this
+// AGEB had no neighbor population to rank with at all.
+export interface Oportunidad {
+  cvegeo: string;
+  boundary: GeoJsonGeometry;
+  puntaje: number | null;
+  confianza: number | null;
+  poblacionVecindad: number | null;
+  ofertaVecindad: number | null;
+  explanation: string;
+}
+
 // Single-point counterpart to AppreciationPotential — same score/explanations, no cvegeo/boundary
 // (a caller asking about one property's location, like the comparison page, doesn't need the
 // AGEB's own id or full polygon).
@@ -204,6 +219,15 @@ export class GeomarketingService {
   appreciationPotentialAtPoint(lat: number, lng: number): Observable<AppreciationPotentialAtPoint> {
     return this.http.get<AppreciationPotentialAtPoint>(`${this.apiUrl}/appreciation-potential-at-point`, {
       params: { lat: String(lat), lng: String(lng) }
+    });
+  }
+
+  // Same AGEBs as agebsInBounds, each with a "habitantes por tienda del giro" opportunity score
+  // instead of a socioeconomic level — see GeomarketingController.GetOportunidad. Opt-in layer,
+  // not refetched on every pan (same reasoning as competitorDensity/appreciationPotential above).
+  oportunidad(giro: string, swLat: number, swLng: number, neLat: number, neLng: number): Observable<Oportunidad[]> {
+    return this.http.get<Oportunidad[]>(`${this.apiUrl}/oportunidad`, {
+      params: { giro, swLat: String(swLat), swLng: String(swLng), neLat: String(neLat), neLng: String(neLng) }
     });
   }
 

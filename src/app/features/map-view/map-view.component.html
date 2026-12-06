@@ -308,6 +308,20 @@
                   <path d="M3 17l6-6 4 4 7-7" /><path d="M14 8h7v7" />
                 </svg>
               </button>
+              <button
+                id="map-oportunidad-toggle-btn"
+                type="button"
+                class="oportunidad-toggle-btn"
+                appTooltip="map.oportunidadLayer"
+                [class.active]="showOportunidadLayer()"
+                [attr.aria-label]="'map.oportunidadLayer' | translate"
+                [attr.aria-pressed]="showOportunidadLayer()"
+                (click)="toggleOportunidadLayer(!showOportunidadLayer())"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
+                </svg>
+              </button>
             </ng-container>
           </div>
           <!-- Everything else in the toolbar competes for attention with placing/confirming a
@@ -641,6 +655,27 @@
         <div class="map-loading map-loading-overlay">
           <span class="map-loading-spinner" aria-hidden="true"></span>
           {{ 'map.appreciationAnalyzing' | translate }}
+        </div>
+      }
+      @if (showOportunidadLayer()) {
+        <div class="oportunidad-giro-panel" role="group" [attr.aria-label]="'map.oportunidadLayer' | translate">
+          @for (giro of oportunidadGiros; track giro.key) {
+            <button
+              type="button"
+              class="oportunidad-giro-btn"
+              [class.active]="selectedOportunidadGiro() === giro.key"
+              [attr.aria-pressed]="selectedOportunidadGiro() === giro.key"
+              (click)="selectOportunidadGiro(giro.key)"
+            >
+              {{ giro.labelKey | translate }}
+            </button>
+          }
+        </div>
+      }
+      @if (loadingOportunidad()) {
+        <div class="map-loading map-loading-overlay">
+          <span class="map-loading-spinner" aria-hidden="true"></span>
+          {{ 'map.oportunidadAnalyzing' | translate }}
         </div>
       }
       @if (editingLocationListingId()) {

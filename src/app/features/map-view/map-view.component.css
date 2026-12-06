@@ -783,6 +783,65 @@
   color: #fff;
 }
 
+/* Same icon-button shape as .appreciation-toggle-btn — active-state color matches the mid-point
+   of oportunidadColor's own single-hue (blue) scale in map-view.component.ts. */
+.oportunidad-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border: none;
+  border-radius: 4px;
+  background: #fff;
+  color: #000000;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.oportunidad-toggle-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.oportunidad-toggle-btn.active {
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Small segmented giro picker shown while the oportunidad layer is on — positioned like the
+   map-loading overlay (a direct child of .map-pane, centered near the top) rather than anchored
+   to the toolbar button, same reasoning as the picker panels' own comment above. */
+.oportunidad-giro-panel {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: 0.25rem;
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.25rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.oportunidad-giro-btn {
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8rem;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.oportunidad-giro-btn.active {
+  background: #2563eb;
+  color: #fff;
+}
+
 /* Historically anchored the panel under its own toggle button (position: relative + the panel's
    own position: absolute against THIS element) — the panel is now a direct child of .map-pane
    instead (see map-view.component.html), positioned against the map's own box so it can span the

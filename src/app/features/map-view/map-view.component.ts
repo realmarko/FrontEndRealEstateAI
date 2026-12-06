@@ -19,6 +19,7 @@ import {
   GeoJsonGeometry,
   GeomarketingService,
   MunicipalityListItem,
+  Oportunidad,
   PopulationDensity,
   SocioeconomicLevel
 } from '../../core/services/geomarketing.service';
@@ -449,6 +450,35 @@ function appreciationColor(score: number): string {
   return '#15803d';
 }
 
+// Single-hue scale (light-to-dark blue) for the "mapa de oportunidad" layer — deliberately NOT a
+// red/green semaphore like appreciationColor above (espacial-design-rules #27/29: status is never
+// color-only, and here a low/high score isn't "bad/good" the way a traffic-light pair implies —
+// it's "already well served" vs "underserved", a single continuous quantity). Grey
+// (AGEB_UNSCORED_COLOR) still means "no data", same convention as every other AGEB layer here.
+function oportunidadColor(puntaje: number): string {
+  if (puntaje < 20) return '#dbeafe';
+  if (puntaje < 40) return '#93c5fd';
+  if (puntaje < 60) return '#60a5fa';
+  if (puntaje < 80) return '#2563eb';
+  return '#1e3a8a';
+}
+
+export type OportunidadGiroKey = 'convenience_store' | 'pharmacy' | 'gas_station';
+
+interface OportunidadGiroConfig {
+  key: OportunidadGiroKey;
+  labelKey: string;
+}
+
+// Must stay in sync with GeomarketingController.AllowedOportunidadGiros (Fase 1 of the spec's own
+// sección 10 — tienda de conveniencia first, since that's the format Oxxo/3B/Neto/Bara/Waldo's
+// all share).
+const OPORTUNIDAD_GIROS: OportunidadGiroConfig[] = [
+  { key: 'convenience_store', labelKey: 'map.oportunidadGiroConvenienceStore' },
+  { key: 'pharmacy', labelKey: 'map.oportunidadGiroPharmacy' },
+  { key: 'gas_station', labelKey: 'map.oportunidadGiroGasStation' }
+];
+
 export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation';
 
 interface OpportunityCategoryConfig {
@@ -732,6 +762,14 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // loadCompetitorDensity.
   readonly loadingCompetitorDensity = signal(false);
   readonly competitorDensityActive = signal(false);
+  // "Mapa de oportunidad" layer (Fase 1) — same one-shot, caller-triggered shape as
+  // showAppreciationLayer (not auto-refetched on pan/zoom: each AGEB triggers a live DENUE call),
+  // and mutually exclusive with it and showAgebLayer (see toggleOportunidadLayer) for the same
+  // "both paint AGEB polygons over the same area" reason.
+  readonly showOportunidadLayer = signal(false);
+  readonly loadingOportunidad = signal(false);
+  readonly oportunidadGiros = OPORTUNIDAD_GIROS;
+  readonly selectedOportunidadGiro = signal<OportunidadGiroKey>('convenience_store');
   readonly showSaveSearchForm = signal(false);
   readonly saveSearchName = signal('');
 
@@ -908,6 +946,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // auto-zoom-and-retry loop in loadAppreciationForCurrentBounds's 400 handler.
   private appreciationZoomRetries = 0;
   private static readonly MaxAppreciationZoomRetries = 6;
+  private oportunidadDataLayer?: google.maps.Data;
+  private oportunidadRequestId = 0;
+  private oportunidadZoomRetries = 0;
+  private static readonly MaxOportunidadZoomRetries = 6;
   // Same auto-zoom-and-retry idea, for loadCompetitorDensity's own "too many zones" 400 — reset
   // to 0 only on a fresh (checkbox-triggered) call, not on the retries themselves.
   private competitorDensityZoomRetries = 0;
@@ -2153,6 +2195,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
     if (this.showAgebLayer()) this.toggleAgebLayer(false);
     if (this.showAppreciationLayer()) this.toggleAppreciationLayer(false);
+    if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
   }
 
   // Resets the collapse state whenever a panel (re)opens, so it always starts expanded rather
@@ -2922,9 +2965,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.showAgebLayer.set(checked);
 
     if (checked) {
-      // Both this layer and the appreciation one paint AGEB polygons over the same area — showing
-      // both at once would just have one overdraw the other, so turning one on clears the other.
+      // All three paint AGEB polygons over the same area — showing more than one at once would
+      // just have one overdraw the other, so turning one on clears the others.
       if (this.showAppreciationLayer()) this.toggleAppreciationLayer(false);
+      if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
       this.loadAgebsForCurrentBounds();
       return;
     }
@@ -2993,6 +3037,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
     if (checked) {
       if (this.showAgebLayer()) this.toggleAgebLayer(false);
+      if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
       this.notification.info('map.appreciationDisclaimer');
       this.appreciationZoomRetries = 0;
       this.loadAppreciationForCurrentBounds();
@@ -3083,6 +3128,116 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
     this.infoWindow.setContent(
       `<div class="appreciation-info"><strong>${scoreLine}</strong>${explanationLines ? `<ul>${explanationLines}</ul>` : ''}</div>`
+    );
+    this.infoWindow.setPosition(event.latLng);
+    this.infoWindow.open(this.map);
+  }
+
+  // "Mapa de oportunidad" layer (Fase 1) — same one-shot, caller-triggered + zoom-retry shape as
+  // toggleAppreciationLayer above (each AGEB triggers a live DENUE call server-side).
+  toggleOportunidadLayer(checked: boolean): void {
+    this.showOportunidadLayer.set(checked);
+
+    if (checked) {
+      if (this.showAgebLayer()) this.toggleAgebLayer(false);
+      if (this.showAppreciationLayer()) this.toggleAppreciationLayer(false);
+      this.notification.info('map.oportunidadDisclaimer');
+      this.oportunidadZoomRetries = 0;
+      this.loadOportunidadForCurrentBounds();
+      return;
+    }
+
+    this.oportunidadRequestId++;
+    this.loadingOportunidad.set(false);
+    this.oportunidadDataLayer?.forEach((feature) => this.oportunidadDataLayer!.remove(feature));
+  }
+
+  // Switching giro while the layer is already on re-fetches for the new giro, same as
+  // selectOpportunityCategory does for competitor-density.
+  selectOportunidadGiro(key: OportunidadGiroKey): void {
+    this.selectedOportunidadGiro.set(key);
+    if (this.showOportunidadLayer()) {
+      this.oportunidadZoomRetries = 0;
+      this.loadOportunidadForCurrentBounds();
+    }
+  }
+
+  private loadOportunidadForCurrentBounds(): void {
+    const bounds = this.map?.getBounds();
+    if (!bounds) return;
+
+    const sw = bounds.getSouthWest();
+    const ne = bounds.getNorthEast();
+    const requestId = ++this.oportunidadRequestId;
+    this.loadingOportunidad.set(true);
+
+    this.geomarketingService.oportunidad(this.selectedOportunidadGiro(), sw.lat(), sw.lng(), ne.lat(), ne.lng()).subscribe({
+      next: (agebs) => this.zone.run(() => {
+        if (requestId !== this.oportunidadRequestId) return;
+        this.loadingOportunidad.set(false);
+        this.renderOportunidadLayer(agebs);
+      }),
+      error: (err: { status?: number }) => this.zone.run(() => {
+        if (requestId !== this.oportunidadRequestId) return;
+
+        // Same auto-zoom-and-retry handling as loadAppreciationForCurrentBounds's own 400 handler
+        // (GeomarketingController.MaxOportunidadAgebs), bounded the same way.
+        if (err?.status === 400 && this.map && this.oportunidadZoomRetries < MapViewComponent.MaxOportunidadZoomRetries) {
+          this.oportunidadZoomRetries++;
+          this.map.setZoom((this.map.getZoom() ?? 12) + 1);
+          this.loadOportunidadForCurrentBounds();
+          return;
+        }
+
+        this.loadingOportunidad.set(false);
+        this.notification.error(err?.status === 400 ? 'map.oportunidadTooManyZones' : 'map.oportunidadLoadError');
+      })
+    });
+  }
+
+  private renderOportunidadLayer(agebs: Oportunidad[]): void {
+    if (!this.map) return;
+
+    if (!this.oportunidadDataLayer) {
+      this.oportunidadDataLayer = new google.maps.Data({ map: this.map });
+      this.oportunidadDataLayer.setStyle((feature) => {
+        const puntaje = feature.getProperty('puntaje') as number | null;
+        const color = puntaje === null ? AGEB_UNSCORED_COLOR : oportunidadColor(puntaje);
+        return { fillColor: color, fillOpacity: 0.45, strokeColor: color, strokeWeight: 1 };
+      });
+      this.oportunidadDataLayer.addListener('click', (event: google.maps.Data.MouseEvent) => {
+        this.zone.run(() => this.openOportunidadInfo(event));
+      });
+    }
+
+    this.oportunidadDataLayer.forEach((feature) => this.oportunidadDataLayer!.remove(feature));
+    for (const ageb of agebs) {
+      this.oportunidadDataLayer.addGeoJson({
+        type: 'Feature',
+        geometry: ageb.boundary,
+        properties: { cvegeo: ageb.cvegeo, puntaje: ageb.puntaje, confianza: ageb.confianza, explanation: ageb.explanation }
+      });
+    }
+  }
+
+  // Shows the percentile + the raw población/oferta behind it (never just the bare number) — same
+  // "never a black box" reasoning as openAppreciationInfo above.
+  private openOportunidadInfo(event: google.maps.Data.MouseEvent): void {
+    if (!this.infoWindow || !event.latLng) return;
+
+    const puntaje = event.feature.getProperty('puntaje') as number | null;
+    const confianza = event.feature.getProperty('confianza') as number | null;
+    const explanation = (event.feature.getProperty('explanation') as string | null) ?? '';
+
+    const scoreLine =
+      puntaje === null
+        ? this.translation.t('map.oportunidadUnavailable')
+        : this.translation.t('map.oportunidadScore', { score: String(Math.round(puntaje)) });
+    const confidenceLine =
+      confianza === null ? '' : `<small>${this.translation.t('map.oportunidadConfidence', { confidence: String(Math.round(confianza)) })}</small>`;
+
+    this.infoWindow.setContent(
+      `<div class="appreciation-info"><strong>${scoreLine}</strong>${confidenceLine}<p>${escapeHtml(explanation)}</p></div>`
     );
     this.infoWindow.setPosition(event.latLng);
     this.infoWindow.open(this.map);
