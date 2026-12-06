@@ -276,14 +276,23 @@
   align-items: center;
   gap: 0.6rem;
   flex-wrap: wrap;
+  /* A flex item's default min-width is auto, not 0 — without this, .map-toolbar-wrap's own
+     max-width (below) constrains ITS box but not this child's, so a wide, unbreakable row (once
+     .toolbar-collapsible grew past 4 icons) simply overflowed past the screen edge instead of
+     wrapping, pushing the last icon(s) off-screen on a narrow phone. */
+  max-width: 100%;
 }
 
 /* A flex child itself, matching .map-toolbar's own layout so its buttons line up exactly as if
-   they were direct children of it. */
+   they were direct children of it. flex-wrap + max-width for the same reason as .map-toolbar
+   above — this row of icon toggles (poi/freehand/fraccionamientos/appreciation/oportunidad) is
+   the one that actually overflowed once a 5th icon (oportunidad) was added. */
 .toolbar-collapsible {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .map-legend {
