@@ -657,19 +657,52 @@
           {{ 'map.appreciationAnalyzing' | translate }}
         </div>
       }
-      @if (showOportunidadLayer()) {
-        <div class="oportunidad-giro-panel" role="group" [attr.aria-label]="'map.oportunidadLayer' | translate">
-          @for (giro of oportunidadGiros; track giro.key) {
-            <button
-              type="button"
-              class="oportunidad-giro-btn"
-              [class.active]="selectedOportunidadGiro() === giro.key"
-              [attr.aria-pressed]="selectedOportunidadGiro() === giro.key"
-              (click)="selectOportunidadGiro(giro.key)"
-            >
-              {{ giro.labelKey | translate }}
-            </button>
-          }
+      @if (pickerPanelsAllowed() && showOportunidadLayer()) {
+        <div class="map-sheet oportunidad-giro-sheet" [class.sheet-collapsed]="sheetCollapsed()" role="radiogroup" [attr.aria-label]="'map.oportunidadGiroLabel' | translate">
+          <div
+            class="map-sheet-header"
+            (click)="onSheetHeaderClick($event)"
+            (wheel)="onSheetHeaderWheel($event)"
+            (pointerdown)="onSheetPointerDown($event)"
+            (pointermove)="onSheetHeaderPointerMove($event)"
+          >
+            <span class="map-sheet-title">{{ 'map.oportunidadGiroLabel' | translate }}</span>
+            <div class="map-sheet-header-actions">
+              <button
+                type="button"
+                class="map-sheet-minimize"
+                [class.is-collapsed]="sheetCollapsed()"
+                [appTooltip]="sheetCollapsed() ? 'map.maximize' : 'map.minimize'"
+                (click)="toggleSheetCollapse()"
+                [attr.aria-label]="(sheetCollapsed() ? 'map.maximize' : 'map.minimize') | translate"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+              <button type="button" class="map-sheet-close" appTooltip="map.close" (click)="toggleOportunidadLayer(false)" [attr.aria-label]="'map.close' | translate">
+                <svg class="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+              </button>
+            </div>
+          </div>
+          <div
+            class="map-sheet-body map-sheet-body-scroll"
+            (pointerdown)="onSheetPointerDown($event)"
+            (pointermove)="onSheetBodyPointerMove($event)"
+          >
+            <div class="map-sheet-grid">
+              @for (giro of businessTypeOptions(); track giro.key) {
+                <label class="map-sheet-pill oportunidad-giro-item">
+                  <span class="map-sheet-pill-label">{{ giro.displayName }}</span>
+                  <input
+                    [attr.id]="'map-oportunidad-giro-' + giro.key"
+                    type="radio"
+                    name="oportunidad-giro"
+                    [checked]="selectedOportunidadGiro() === giro.key"
+                    (change)="selectOportunidadGiro(giro.key)"
+                  />
+                </label>
+              }
+            </div>
+          </div>
         </div>
       }
       @if (loadingOportunidad()) {

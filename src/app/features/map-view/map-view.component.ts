@@ -463,22 +463,6 @@ function oportunidadColor(puntaje: number): string {
   return '#1e3a8a';
 }
 
-export type OportunidadGiroKey = 'convenience_store' | 'pharmacy' | 'gas_station';
-
-interface OportunidadGiroConfig {
-  key: OportunidadGiroKey;
-  labelKey: string;
-}
-
-// Must stay in sync with GeomarketingController.AllowedOportunidadGiros (Fase 1 of the spec's own
-// sección 10 — tienda de conveniencia first, since that's the format Oxxo/3B/Neto/Bara/Waldo's
-// all share).
-const OPORTUNIDAD_GIROS: OportunidadGiroConfig[] = [
-  { key: 'convenience_store', labelKey: 'map.oportunidadGiroConvenienceStore' },
-  { key: 'pharmacy', labelKey: 'map.oportunidadGiroPharmacy' },
-  { key: 'gas_station', labelKey: 'map.oportunidadGiroGasStation' }
-];
-
 export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation';
 
 interface OpportunityCategoryConfig {
@@ -768,8 +752,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // "both paint AGEB polygons over the same area" reason.
   readonly showOportunidadLayer = signal(false);
   readonly loadingOportunidad = signal(false);
-  readonly oportunidadGiros = OPORTUNIDAD_GIROS;
-  readonly selectedOportunidadGiro = signal<OportunidadGiroKey>('convenience_store');
+  // The full business-type-criteria catalog (same source/order as the "Viable para" filter's own
+  // dropdown, listing-list.component.ts) — not a hand-picked subset. Was hardcoded to 3 giros
+  // (convenience_store/pharmacy/gas_station) in Fase 1; the user explicitly asked for every giro
+  // once they saw how few options that was (2026-12-06).
+  readonly selectedOportunidadGiro = signal<string>('convenience_store');
   readonly showSaveSearchForm = signal(false);
   readonly saveSearchName = signal('');
 
@@ -2175,8 +2162,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.showPoiChecklist.update((visible) => !visible);
     if (this.showPoiChecklist()) {
       // Both picker panels are positioned near the same corner of the toolbar — having both open
-      // at once visually overlaps them, so opening one closes the other.
+      // at once visually overlaps them, so opening one closes the other. Same reasoning extends
+      // to the oportunidad giro sheet now that it's a full .map-sheet too.
       this.closeOpportunityPicker();
+      if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
       this.resetSheetCollapse();
     } else {
       // Closing clears everything this panel controls, same as its own "Clear" button — a
@@ -2186,15 +2175,22 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  // Shared by togglePoiChecklist's own close path and the panel's explicit "Clear" button — reset
-  // to the same empty state either way, not just hide the panel while leaving everything it
-  // turned on still active underneath.
-  resetPoiChecklist(): void {
+  // Split out of resetPoiChecklist so toggleOportunidadLayer's open path can reuse the
+  // category/ageb/appreciation clearing without also calling back into toggleOportunidadLayer
+  // (false) on itself — showOportunidadLayer is already true by the time that path runs.
+  private clearPoiLayers(): void {
     for (const key of Array.from(this.checkedPoiCategories())) {
       this.togglePoiCategory(key, false);
     }
     if (this.showAgebLayer()) this.toggleAgebLayer(false);
     if (this.showAppreciationLayer()) this.toggleAppreciationLayer(false);
+  }
+
+  // Shared by togglePoiChecklist's own close path and the panel's explicit "Clear" button — reset
+  // to the same empty state either way, not just hide the panel while leaving everything it
+  // turned on still active underneath.
+  resetPoiChecklist(): void {
+    this.clearPoiLayers();
     if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
   }
 
@@ -2668,11 +2664,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
     this.showOpportunityChecklist.set(true);
     // Both picker panels are positioned near the same corner of the toolbar — having both
-    // open at once visually overlaps them, so opening one closes the other.
+    // open at once visually overlaps them, so opening one closes the other. Same reasoning
+    // extends to the oportunidad giro sheet now that it's a full .map-sheet too.
     if (this.showPoiChecklist()) {
       this.showPoiChecklist.set(false);
       this.resetPoiChecklist();
     }
+    if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
     this.resetSheetCollapse();
   }
 
@@ -3141,8 +3139,19 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     if (checked) {
       if (this.showAgebLayer()) this.toggleAgebLayer(false);
       if (this.showAppreciationLayer()) this.toggleAppreciationLayer(false);
+      // Now a full .map-sheet (the giro picker, with every business-type-criteria giro instead of
+      // 3 fixed buttons) — same "both sheets occupy the same corner" overlap poi/opportunity
+      // already guard against each other for, so this one closes them too, the same full way
+      // (clearPoiLayers, not just hiding the sheet — see its own comment for why not
+      // resetPoiChecklist directly).
+      if (this.showPoiChecklist()) {
+        this.showPoiChecklist.set(false);
+        this.clearPoiLayers();
+      }
+      if (this.showOpportunityChecklist()) this.closeOpportunityPicker();
       this.notification.info('map.oportunidadDisclaimer');
       this.oportunidadZoomRetries = 0;
+      this.resetSheetCollapse();
       this.loadOportunidadForCurrentBounds();
       return;
     }
@@ -3154,7 +3163,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
   // Switching giro while the layer is already on re-fetches for the new giro, same as
   // selectOpportunityCategory does for competitor-density.
-  selectOportunidadGiro(key: OportunidadGiroKey): void {
+  selectOportunidadGiro(key: string): void {
     this.selectedOportunidadGiro.set(key);
     if (this.showOportunidadLayer()) {
       this.oportunidadZoomRetries = 0;
