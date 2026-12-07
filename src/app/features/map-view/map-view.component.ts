@@ -3345,27 +3345,63 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     const confianza = event.feature.getProperty('confianza') as number | null;
     const explanation = (event.feature.getProperty('explanation') as string | null) ?? '';
 
-    const scoreLine =
+    // Real DOM nodes (not an HTML string via setContent) — same pattern openListingInfo already
+    // uses for its own InfoWindow content — so the close button below can get a real click
+    // listener instead of an inline-HTML onclick string. Also gives this content explicit
+    // background/text colors (unlike the old bare string), so it renders the same regardless of
+    // a visitor's OS/browser forced-dark-mode setting instead of inheriting Google's unstyled
+    // (and therefore dark-mode-inverted) default InfoWindow chrome.
+    const container = document.createElement('div');
+    container.className = 'oportunidad-info';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'oportunidad-info-close';
+    closeBtn.setAttribute('aria-label', this.translation.t('map.close'));
+    closeBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>';
+    closeBtn.addEventListener('click', () => this.infoWindow?.close());
+    container.appendChild(closeBtn);
+
+    const scoreEl = document.createElement('strong');
+    scoreEl.className = 'oportunidad-info-score';
+    scoreEl.textContent =
       puntaje === null
         ? this.translation.t('map.oportunidadUnavailable')
         : this.translation.t('map.oportunidadScore', { score: String(Math.round(puntaje)) });
-    const confidenceLine =
-      confianza === null ? '' : `<small>${this.translation.t('map.oportunidadConfidence', { confidence: String(Math.round(confianza)) })}</small>`;
+    container.appendChild(scoreEl);
 
-    const breakdownLines =
-      demandaPercentil === null
-        ? ''
-        : `<li>${escapeHtml(this.translation.t('map.oportunidadDemandaBreakdown', { score: String(Math.round(demandaPercentil)) }))}</li>` +
-          `<li>${escapeHtml(
-            vialidadScore === null
-              ? this.translation.t('map.oportunidadVialidadUnavailable')
-              : this.translation.t('map.oportunidadVialidadBreakdown', { score: String(Math.round(vialidadScore)) })
-          )}</li>`;
+    if (confianza !== null) {
+      const confidenceEl = document.createElement('small');
+      confidenceEl.className = 'oportunidad-info-confidence';
+      confidenceEl.textContent = this.translation.t('map.oportunidadConfidence', { confidence: String(Math.round(confianza)) });
+      container.appendChild(confidenceEl);
+    }
 
-    this.infoWindow.setContent(
-      `<div class="appreciation-info"><strong>${scoreLine}</strong>${confidenceLine}` +
-        `${breakdownLines ? `<ul>${breakdownLines}</ul>` : ''}<p>${escapeHtml(explanation)}</p></div>`
-    );
+    if (demandaPercentil !== null) {
+      const list = document.createElement('ul');
+      list.className = 'oportunidad-info-breakdown';
+
+      const demandaLi = document.createElement('li');
+      demandaLi.textContent = this.translation.t('map.oportunidadDemandaBreakdown', { score: String(Math.round(demandaPercentil)) });
+      list.appendChild(demandaLi);
+
+      const vialidadLi = document.createElement('li');
+      vialidadLi.textContent =
+        vialidadScore === null
+          ? this.translation.t('map.oportunidadVialidadUnavailable')
+          : this.translation.t('map.oportunidadVialidadBreakdown', { score: String(Math.round(vialidadScore)) });
+      list.appendChild(vialidadLi);
+
+      container.appendChild(list);
+    }
+
+    const explanationEl = document.createElement('p');
+    explanationEl.className = 'oportunidad-info-explanation';
+    explanationEl.textContent = explanation;
+    container.appendChild(explanationEl);
+
+    this.infoWindow.setContent(container);
     this.infoWindow.setPosition(event.latLng);
     this.infoWindow.open(this.map);
   }

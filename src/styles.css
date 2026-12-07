@@ -387,6 +387,78 @@ body {
   color: #374151;
 }
 
+/* MapViewComponent.openOportunidadInfo's AGEB click popup — built with raw DOM nodes outside
+   Angular's view (same reasoning as the .map-info-* rules above), so this has to live here, not
+   in that component's own (encapsulated) stylesheet. Explicit background/text colors — not just
+   inherited from Google's own InfoWindow chrome, which is unstyled white by default — so this
+   renders the same regardless of a visitor's OS/browser forced-dark-mode setting. */
+.oportunidad-info {
+  position: relative;
+  background: #fff;
+  color: var(--ink);
+  padding: 0.75rem 2.1rem 0.85rem 0.85rem;
+  max-width: 260px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.oportunidad-info-close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ink-soft);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.12s ease;
+}
+
+.oportunidad-info-close:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.oportunidad-info-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.oportunidad-info-score {
+  display: block;
+  font-size: 1rem;
+  color: #1e3a5f;
+  margin-bottom: 0.15rem;
+}
+
+.oportunidad-info-confidence {
+  display: block;
+  color: var(--ink-soft);
+  margin-bottom: 0.5rem;
+}
+
+.oportunidad-info-breakdown {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.oportunidad-info-breakdown li {
+  padding: 0.15rem 0;
+}
+
+.oportunidad-info-explanation {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
 .map-info-stats .sep {
   color: #d1d5db;
   margin: 0 0.15rem;

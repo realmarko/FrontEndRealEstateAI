@@ -1030,7 +1030,7 @@
   margin: 0;
   padding: 0.4rem 0.1rem;
   font-size: 0.9rem;
-  color: var(--ink-muted, var(--ink));
+  color: var(--ink-soft);
 }
 
 /* The category "chip" — a tinted gold pill (the app's own accent, not a neutral grey) with an
