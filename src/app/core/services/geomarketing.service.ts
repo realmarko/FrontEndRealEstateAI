@@ -78,6 +78,14 @@ export interface AppreciationPotential {
   explanations: string[];
 }
 
+// The admin-editable knobs behind Puntaje/Huff — see GeomarketingController.OportunidadSettingsDto.
+export interface OportunidadSettings {
+  vialidadWeight: number;
+  huffDistanceDecayExponent: number;
+  huffMinDistanceMeters: number;
+  updatedAt: string;
+}
+
 // "Mapa de oportunidad" v1 — see GeomarketingController.GetOportunidad. puntaje blends a 75%
 // within-viewport "habitantes por tienda" percentile (not city-wide — no precomputed table in v1,
 // see the backend's own comment on OportunidadService) with vialidadScore's 25% weight when both
@@ -252,6 +260,21 @@ export class GeomarketingService {
     return this.http.get<Oportunidad[]>(`${this.apiUrl}/oportunidad`, {
       params: { giro, swLat: String(swLat), swLng: String(swLng), neLat: String(neLat), neLng: String(neLng) }
     });
+  }
+
+  // The tunable knobs behind Puntaje/Huff — see GeomarketingController.GetOportunidadSettings's
+  // own comment. Read fresh each call (not cached in a signal like states/municipalities above):
+  // only the admin settings page calls these, not every map load, so there's no repeat-fetch cost
+  // worth caching against.
+  getOportunidadSettings(): Observable<OportunidadSettings> {
+    return this.http.get<OportunidadSettings>(`${this.apiUrl}/oportunidad/settings`);
+  }
+
+  // updatedAt is server-assigned (read-only) — omitted from the parameter type so a caller can't
+  // mistake it for something this PUT reads, the way OportunidadSettingsUpdateDto's own shape
+  // (no UpdatedAt field) already makes clear on the backend.
+  updateOportunidadSettings(settings: Omit<OportunidadSettings, 'updatedAt'>): Observable<OportunidadSettings> {
+    return this.http.put<OportunidadSettings>(`${this.apiUrl}/oportunidad/settings`, settings);
   }
 
   // Population + DENUE business-count estimate for a freehand-drawn shape — see

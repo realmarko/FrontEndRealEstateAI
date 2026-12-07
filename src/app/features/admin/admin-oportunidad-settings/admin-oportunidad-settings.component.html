@@ -1,0 +1,74 @@
+<div class="page">
+  <h1>{{ 'adminOportunidadSettings.title' | translate }}</h1>
+  <p class="subtitle">{{ 'adminOportunidadSettings.subtitle' | translate }}</p>
+
+  @if (loading()) {
+    <p class="state-message">{{ 'adminOportunidadSettings.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <div class="state-message error">
+      <p>{{ 'adminOportunidadSettings.loadError' | translate }}</p>
+      <button type="button" class="btn-secondary" (click)="ngOnInit()">{{ 'adminOportunidadSettings.retry' | translate }}</button>
+    </div>
+  } @else {
+    <form class="settings-form" (submit)="$event.preventDefault(); save()">
+      <div class="field">
+        <label for="vialidad-weight">{{ 'adminOportunidadSettings.vialidadWeightLabel' | translate }}</label>
+        <p class="field-help">{{ 'adminOportunidadSettings.vialidadWeightHelp' | translate }}</p>
+        <div class="field-input-row">
+          <input
+            id="vialidad-weight"
+            type="number"
+            min="0"
+            max="100"
+            inputmode="numeric"
+            [value]="form().vialidadWeightPercent"
+            (input)="updateForm('vialidadWeightPercent', $any($event.target).value)"
+          />
+          <span class="field-suffix">%</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="huff-exponent">{{ 'adminOportunidadSettings.decayExponentLabel' | translate }}</label>
+        <p class="field-help">{{ 'adminOportunidadSettings.decayExponentHelp' | translate }}</p>
+        <input
+          id="huff-exponent"
+          type="number"
+          min="0.1"
+          step="0.1"
+          inputmode="decimal"
+          [value]="form().huffDistanceDecayExponent"
+          (input)="updateForm('huffDistanceDecayExponent', $any($event.target).value)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="huff-min-distance">{{ 'adminOportunidadSettings.minDistanceLabel' | translate }}</label>
+        <p class="field-help">{{ 'adminOportunidadSettings.minDistanceHelp' | translate }}</p>
+        <div class="field-input-row">
+          <input
+            id="huff-min-distance"
+            type="number"
+            min="1"
+            inputmode="numeric"
+            [value]="form().huffMinDistanceMeters"
+            (input)="updateForm('huffMinDistanceMeters', $any($event.target).value)"
+          />
+          <span class="field-suffix">{{ 'adminOportunidadSettings.metersSuffix' | translate }}</span>
+        </div>
+      </div>
+
+      @if (settings(); as current) {
+        <p class="updated-at">{{ 'adminOportunidadSettings.updatedAt' | translate }} {{ current.updatedAt | date: 'medium' }}</p>
+      }
+
+      <button type="submit" class="btn-primary" [disabled]="saving()">
+        {{ (saving() ? 'adminOportunidadSettings.saving' : 'adminOportunidadSettings.save') | translate }}
+      </button>
+    </form>
+
+    <div class="note">
+      <p>{{ 'adminOportunidadSettings.scopeNote' | translate }}</p>
+    </div>
+  }
+</div>

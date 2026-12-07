@@ -1,0 +1,80 @@
+.subtitle {
+  color: var(--ink-soft);
+  margin: 0 0 var(--space-6);
+  max-width: 42rem;
+}
+
+.state-message {
+  padding: var(--space-6);
+  color: var(--ink-soft);
+}
+
+.state-message.error {
+  color: var(--ink);
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 28rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field-help {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.field input {
+  font-size: 1rem;
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  min-height: 44px;
+}
+
+.field-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.field-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-suffix {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.updated-at {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.note {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--hairline);
+  max-width: 42rem;
+}
+
+.note p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}

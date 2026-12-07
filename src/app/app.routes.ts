@@ -298,6 +298,14 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/mapa-oportunidad',
+    canActivate: [authGuard, roleGuard('Admin')],
+    loadComponent: () =>
+      import('./features/admin/admin-oportunidad-settings/admin-oportunidad-settings.component').then(
+        (m) => m.AdminOportunidadSettingsComponent
+      )
+  },
+  {
     path: 'admin/inmobiliarias',
     canActivate: [authGuard, roleGuard('Admin')],
     loadComponent: () =>
