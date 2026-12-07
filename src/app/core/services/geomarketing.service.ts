@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { PagedResult } from '../models/paged-result.model';
 
 export interface BusinessDensity {
   count: number;
@@ -120,6 +121,25 @@ export interface Oportunidad {
   // 0/50/100 — real vialidad principal and/or transporte público nearby (OSM/Overpass). Null
   // means the check failed/timed out, not "no vialidad" (see backend's own comment).
   vialidadScore: number | null;
+  explanation: string;
+}
+
+// One row of "modo prospección" (oportunidadProspeccion) — same fields as Oportunidad minus the
+// polygon (a list row never needs it — lat/lng is the AGEB's centroid, enough for a "ver en mapa"
+// link) plus municipio, already resolved server-side.
+export interface OportunidadProspeccionRow {
+  cvegeo: string;
+  municipio: string;
+  lat: number;
+  lng: number;
+  puntaje: number | null;
+  confianza: number | null;
+  demandaPercentil: number | null;
+  vialidadScore: number | null;
+  poblacionVecindad: number | null;
+  ofertaVecindad: number | null;
+  ofertaEnPoligono: number | null;
+  huffCapturedDemand: number | null;
   explanation: string;
 }
 
@@ -291,6 +311,24 @@ export class GeomarketingService {
   // ungated file download, not something that needs an HttpClient round trip through this service.
   oportunidadExportUrl(giro: string): string {
     return `${this.apiUrl}/oportunidad/export?giro=${encodeURIComponent(giro)}`;
+  }
+
+  // "Modo prospección" — the same precomputed data as oportunidadExportUrl's CSV, as a ranked,
+  // filterable, paginated list instead — see GeomarketingController.GetOportunidadProspeccion.
+  // Not cached: filters/page change on every call, unlike the near-static signals above.
+  oportunidadProspeccion(
+    giro: string,
+    options: { municipio?: string; minPuntaje?: number; page: number; pageSize: number }
+  ): Observable<PagedResult<OportunidadProspeccionRow>> {
+    const params: Record<string, string> = {
+      giro,
+      page: String(options.page),
+      pageSize: String(options.pageSize)
+    };
+    if (options.municipio) params['municipio'] = options.municipio;
+    if (options.minPuntaje !== undefined) params['minPuntaje'] = String(options.minPuntaje);
+
+    return this.http.get<PagedResult<OportunidadProspeccionRow>>(`${this.apiUrl}/oportunidad/prospeccion`, { params });
   }
 
   // Population + DENUE business-count estimate for a freehand-drawn shape — see

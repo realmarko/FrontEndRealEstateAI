@@ -703,6 +703,10 @@
                   </label>
                 }
               </div>
+              <button type="button" class="btn-secondary oportunidad-prospeccion-btn" (click)="openOportunidadProspeccion()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12" /></svg>
+                {{ 'map.oportunidadProspeccion' | translate }}
+              </button>
               <button type="button" class="btn-secondary oportunidad-export-btn" (click)="exportOportunidadCsv()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
                 {{ 'map.oportunidadExportCsv' | translate }}

@@ -1026,8 +1026,13 @@
   gap: 0.6rem;
 }
 
-.oportunidad-export-btn {
+.oportunidad-prospeccion-btn {
   margin-top: 0.75rem;
+  width: 100%;
+}
+
+.oportunidad-export-btn {
+  margin-top: 0.5rem;
   width: 100%;
 }
 

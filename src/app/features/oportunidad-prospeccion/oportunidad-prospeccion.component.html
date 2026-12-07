@@ -1,0 +1,109 @@
+<div class="page">
+  <h1>{{ 'oportunidadProspeccion.title' | translate }}</h1>
+  <p class="intro">{{ 'oportunidadProspeccion.intro' | translate }}</p>
+
+  <!-- Decorative loading UI below (skeleton) is aria-hidden — this announces it to screen-reader
+       users the same way favorites.component.html's own sr-only status region does. -->
+  <p class="sr-only" role="status">
+    @if (loading()) {
+      {{ 'oportunidadProspeccion.loadingAnnouncement' | translate }}
+    }
+  </p>
+
+  <div class="filters">
+    <div class="filter-group" role="radiogroup" [attr.aria-label]="'oportunidadProspeccion.giroLabel' | translate">
+      <span class="filter-label">{{ 'oportunidadProspeccion.giroLabel' | translate }}</span>
+      @if (giroOptions().length) {
+        <div class="pill-row">
+          @for (giro of giroOptions(); track giro.key) {
+            <label class="pill" [class.selected]="selectedGiro() === giro.key">
+              <input type="radio" name="prospeccion-giro" [checked]="selectedGiro() === giro.key" (change)="selectGiro(giro.key)" />
+              {{ giro.displayName }}
+            </label>
+          }
+        </div>
+      } @else {
+        <p class="giro-empty">{{ 'oportunidadProspeccion.giroOptionsEmpty' | translate }}</p>
+      }
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label" for="prospeccion-municipio">{{ 'oportunidadProspeccion.municipioLabel' | translate }}</label>
+      <input
+        id="prospeccion-municipio"
+        type="text"
+        list="prospeccion-municipio-options"
+        [value]="selectedMunicipio()"
+        [placeholder]="'oportunidadProspeccion.municipioAny' | translate"
+        (input)="selectMunicipio($any($event.target).value)"
+      />
+      <datalist id="prospeccion-municipio-options">
+        @for (m of municipalities(); track m.cvegeo) {
+          <option [value]="m.name"></option>
+        }
+      </datalist>
+    </div>
+
+    <div class="filter-group" role="radiogroup" [attr.aria-label]="'oportunidadProspeccion.minPuntajeLabel' | translate">
+      <span class="filter-label">{{ 'oportunidadProspeccion.minPuntajeLabel' | translate }}</span>
+      <div class="pill-row">
+        @for (opt of minPuntajeOptions; track opt.labelKey) {
+          <label class="pill" [class.selected]="selectedMinPuntaje() === opt.value">
+            <input
+              type="radio"
+              name="prospeccion-min-puntaje"
+              [checked]="selectedMinPuntaje() === opt.value"
+              (change)="selectMinPuntaje(opt.value)"
+            />
+            {{ opt.labelKey | translate }}
+          </label>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (rows().length) {
+    <p class="results-count">{{ 'oportunidadProspeccion.resultsCount' | translate: { count: totalCount() } }}</p>
+
+    <ul class="row-list">
+      @for (row of rows(); track row.cvegeo) {
+        <li class="row-card">
+          <div class="row-main">
+            <span class="row-municipio">{{ row.municipio || ('oportunidadProspeccion.municipioUnknown' | translate) }}</span>
+            <span class="row-puntaje" [attr.aria-label]="'oportunidadProspeccion.puntajeLabel' | translate: { value: row.puntaje ?? 0 }">
+              <span class="puntaje-bar"><span class="puntaje-bar-fill" [style.width.%]="row.puntaje ?? 0"></span></span>
+              <span class="puntaje-value">{{ row.puntaje ?? 0 }}</span>
+            </span>
+          </div>
+          <p class="row-explanation">{{ row.explanation }}</p>
+          <div class="row-footer">
+            <span class="row-confianza">{{ 'oportunidadProspeccion.confianza' | translate: { value: row.confianza ?? 0 } }}</span>
+            <button type="button" class="btn-secondary" (click)="viewOnMap(row)">
+              {{ 'oportunidadProspeccion.viewOnMap' | translate }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (hasMore()) {
+      <button type="button" class="btn-secondary load-more-btn" [disabled]="loadingMore()" (click)="loadMore()">
+        {{ (loadingMore() ? 'oportunidadProspeccion.loadingMore' : 'oportunidadProspeccion.loadMore') | translate }}
+      </button>
+    }
+  } @else if (loading()) {
+    <app-skeleton-loader variant="list" [count]="6" [lines]="2" />
+  } @else if (loadError()) {
+    <app-state-panel kind="error" [retryLabel]="'oportunidadProspeccion.retry' | translate" (retry)="retry()">
+      {{ 'oportunidadProspeccion.loadError' | translate }}
+    </app-state-panel>
+  } @else if (giroHasNoData()) {
+    <app-state-panel kind="empty">
+      {{ 'oportunidadProspeccion.giroHasNoData' | translate }}
+    </app-state-panel>
+  } @else {
+    <app-state-panel kind="empty">
+      {{ 'oportunidadProspeccion.noResults' | translate }}
+    </app-state-panel>
+  }
+</div>

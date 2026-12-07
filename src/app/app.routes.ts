@@ -100,6 +100,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/map-view/map-view.component').then((m) => m.MapViewComponent)
   }),
+  // Public, no guard — "modo prospección" is a tool for any visitor browsing the opportunity map,
+  // same as /mapa itself, just not translated/SEO-paired (site is Spanish-only for now, and this
+  // is a secondary tool page, not a marketing landing page) — same flat-path pattern as the
+  // admin/* routes below, minus the guard.
+  {
+    path: 'mapa-oportunidad',
+    loadComponent: () =>
+      import('./features/oportunidad-prospeccion/oportunidad-prospeccion.component').then(
+        (m) => m.OportunidadProspeccionComponent
+      )
+  },
   ...pairRoutes('agents', '', {
     loadComponent: () =>
       import('./features/agents/agents-list/agents-list.component').then(

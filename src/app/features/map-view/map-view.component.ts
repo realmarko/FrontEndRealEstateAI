@@ -971,6 +971,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // its marker exists in listingMarkers (renderListingMarkers runs async relative to the map's
   // own init), then cleared so a later marker re-render doesn't keep stealing focus back to it.
   private pendingFocusListingId: string | null = null;
+  // Set from oportunidad-prospeccion's "ver en mapa" link's oportunidadGiro query param — opened
+  // on the map's first 'idle' (bounds guaranteed ready by then, unlike right after construction,
+  // see the idle listener in buildMap), then cleared the same way pendingFocusListingId is.
+  private pendingOportunidadGiro: string | null = null;
   private readonly listingMarkers = new Map<string, google.maps.Marker>();
   private readonly fraccionamientoMarkers = new Map<string, google.maps.Marker>();
   // Fetched once per map load regardless of showFraccionamientos (cheap, admin-curated list) so
@@ -1045,6 +1049,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     if (this.route.snapshot.queryParamMap.get('action') === 'addBrokerage' && this.auth.isAdmin()) {
       this.toggleAddBrokerageMode();
     }
+
+    this.pendingOportunidadGiro = this.route.snapshot.queryParamMap.get('oportunidadGiro');
 
     if (this.isBrowser) {
       this.isOffline.set(!navigator.onLine);
@@ -1288,6 +1294,12 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.map.addListener('idle', () => {
       this.zone.run(() => {
         this.mapBounds.set(this.map!.getBounds() ?? null);
+        if (this.pendingOportunidadGiro) {
+          const giro = this.pendingOportunidadGiro;
+          this.pendingOportunidadGiro = null;
+          this.selectedOportunidadGiro.set(giro);
+          this.toggleOportunidadLayer(true);
+        }
         // Unlike POI markers (a billed Places API call, deliberately searched once per check —
         // see togglePoiCategory), AGEBs are our own indexed Postgres query, cheap enough to
         // refetch on every pan/zoom so the layer actually follows the viewport.
@@ -3270,6 +3282,12 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // viability-report-page's downloadViabilityReportPdf already uses.
   exportOportunidadCsv(): void {
     window.open(this.geomarketingService.oportunidadExportUrl(this.selectedOportunidadGiro()), '_blank');
+  }
+
+  // "Modo prospección" — the ranked/filterable list view of this same giro, instead of clicking
+  // AGEB by AGEB on the map. Own route, not a mode of this component (see its own plan).
+  openOportunidadProspeccion(): void {
+    this.router.navigate(['/mapa-oportunidad'], { queryParams: { giro: this.selectedOportunidadGiro() } });
   }
 
   private loadOportunidadForCurrentBounds(): void {
