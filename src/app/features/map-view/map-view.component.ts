@@ -757,6 +757,14 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // (convenience_store/pharmacy/gas_station) in Fase 1; the user explicitly asked for every giro
   // once they saw how few options that was (2026-12-06).
   readonly selectedOportunidadGiro = signal<string>('convenience_store');
+  // Only the giros GeomarketingService.availableOportunidadGiros() already has a region-wide
+  // recompute for — see its own comment. Narrower than businessTypeOptions on purpose: a giro
+  // without a recompute yet would silently fall back to the live, viewport-scoped percentile,
+  // which isn't a distinction a visitor picking a radio button could be expected to know about.
+  readonly oportunidadGiroOptions = computed(() => {
+    const available = this.geomarketingService.availableOportunidadGiros();
+    return this.businessTypeOptions().filter((option) => available.includes(option.key));
+  });
   // Mobile-only counterpart to the desktop/wide-viewport anchored google.maps.InfoWindow a
   // listing marker click normally opens (openListingInfo) — see isMobileViewport's own comment
   // for why narrow phones get a .map-sheet instead. Holds the clicked listing itself (not just an
@@ -1052,6 +1060,18 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       const live = this.listingService.listings();
       if (this.isBrowser && live.length > 0) this.cacheListings(live);
+    });
+
+    // oportunidadGiroOptions() starts empty until two independent HTTP calls resolve
+    // (businessTypeOptions / availableOportunidadGiros) — if the layer gets opened in that
+    // window, toggleOportunidadLayer's own one-time check runs before either has data. This
+    // effect re-corrects the selection (and refetches if the layer is already open) the moment
+    // the real list arrives, instead of leaving the picker on an unavailable default forever.
+    effect(() => {
+      const available = this.oportunidadGiroOptions();
+      if (!available.length || available.some((option) => option.key === this.selectedOportunidadGiro())) return;
+      this.selectedOportunidadGiro.set(available[0].key);
+      if (this.showOportunidadLayer()) this.loadOportunidadForCurrentBounds();
     });
   }
 
@@ -3217,6 +3237,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       }
       if (this.showOpportunityChecklist()) this.closeOpportunityPicker();
       this.closeMobileListingSheet();
+      // The hardcoded default above can be a giro with no recompute yet (falls back to the live,
+      // viewport-scoped percentile) — steer to an available one instead whenever there is one, so
+      // opening the layer for the first time doesn't land on a hidden-from-the-picker giro.
+      const available = this.oportunidadGiroOptions();
+      if (available.length && !available.some((option) => option.key === this.selectedOportunidadGiro())) {
+        this.selectedOportunidadGiro.set(available[0].key);
+      }
       this.notification.info('map.oportunidadDisclaimer');
       this.oportunidadZoomRetries = 0;
       this.resetSheetCollapse();

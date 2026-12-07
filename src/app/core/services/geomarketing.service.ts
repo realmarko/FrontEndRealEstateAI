@@ -146,9 +146,19 @@ export class GeomarketingService {
   private readonly municipalitiesSignal = signal<MunicipalityListItem[]>([]);
   readonly municipalities = this.municipalitiesSignal.asReadonly();
 
+  // Giro keys (BusinessTypeCriteria.Key) that already have a region-wide OportunidadRecomputeService
+  // run behind them — see GeomarketingController.GetAvailableOportunidadGiros. The map's giro
+  // picker filters to only these, so a visitor never lands on a giro that would silently fall back
+  // to the live, viewport-scoped percentile (see Oportunidad.demandaPercentil's own comment).
+  private readonly availableOportunidadGirosSignal = signal<string[]>([]);
+  readonly availableOportunidadGiros = this.availableOportunidadGirosSignal.asReadonly();
+
   constructor() {
     this.listStates().subscribe((list) => this.statesSignal.set(list));
     this.listMunicipalities().subscribe((list) => this.municipalitiesSignal.set(list));
+    this.http
+      .get<string[]>(`${this.apiUrl}/oportunidad/available-giros`)
+      .subscribe((keys) => this.availableOportunidadGirosSignal.set(keys));
   }
 
   // Counts INEGI DENUE-registered businesses matching searchTerm within radiusMeters of

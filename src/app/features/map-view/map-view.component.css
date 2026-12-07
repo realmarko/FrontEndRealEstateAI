@@ -1026,6 +1026,13 @@
   gap: 0.6rem;
 }
 
+.oportunidad-giro-empty {
+  margin: 0;
+  padding: 0.4rem 0.1rem;
+  font-size: 0.9rem;
+  color: var(--ink-muted, var(--ink));
+}
+
 /* The category "chip" — a tinted gold pill (the app's own accent, not a neutral grey) with an
    icon, a label, and the real checkbox/radio redrawn as a plain outlined box on the trailing
    edge, matching a native settings row instead of a bare HTML form control. */

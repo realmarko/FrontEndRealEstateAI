@@ -688,20 +688,24 @@
             (pointerdown)="onSheetPointerDown($event)"
             (pointermove)="onSheetBodyPointerMove($event)"
           >
-            <div class="map-sheet-grid">
-              @for (giro of businessTypeOptions(); track giro.key) {
-                <label class="map-sheet-pill oportunidad-giro-item">
-                  <span class="map-sheet-pill-label">{{ giro.displayName }}</span>
-                  <input
-                    [attr.id]="'map-oportunidad-giro-' + giro.key"
-                    type="radio"
-                    name="oportunidad-giro"
-                    [checked]="selectedOportunidadGiro() === giro.key"
-                    (change)="selectOportunidadGiro(giro.key)"
-                  />
-                </label>
-              }
-            </div>
+            @if (oportunidadGiroOptions().length) {
+              <div class="map-sheet-grid">
+                @for (giro of oportunidadGiroOptions(); track giro.key) {
+                  <label class="map-sheet-pill oportunidad-giro-item">
+                    <span class="map-sheet-pill-label">{{ giro.displayName }}</span>
+                    <input
+                      [attr.id]="'map-oportunidad-giro-' + giro.key"
+                      type="radio"
+                      name="oportunidad-giro"
+                      [checked]="selectedOportunidadGiro() === giro.key"
+                      (change)="selectOportunidadGiro(giro.key)"
+                    />
+                  </label>
+                }
+              </div>
+            } @else {
+              <p class="oportunidad-giro-empty">{{ 'map.oportunidadGiroEmpty' | translate }}</p>
+            }
           </div>
         </div>
       }
