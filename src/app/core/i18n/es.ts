@@ -325,6 +325,7 @@ export const es: Record<string, string> = {
   'viabilityPage.mapCardTitle': 'Ubicación y mapa',
   'viabilityPage.strengthsLabel': 'Puntos a favor',
   'viabilityPage.nearbyCompetitorsLabel': 'Competidores cercanos',
+  'viabilityPage.oportunidadLabel': 'Oportunidad (demanda de mercado)',
   'viabilityPage.tabPassed': 'Criterios Cumplidos ✓',
   'viabilityPage.tabPending': 'Faltantes / Pendientes ⚠',
   'viabilityPage.noPassedChecks': 'Ningún criterio cumplido para este giro.',

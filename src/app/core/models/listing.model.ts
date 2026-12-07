@@ -438,6 +438,13 @@ export interface BusinessViability {
   // "google_places" when nearbyCompetitors came from the Places fallback (DENUE had nothing
   // registered for this giro/point) instead of DENUE itself; null otherwise.
   competitorsDataSource: string | null;
+  // "Mapa de oportunidad"'s region-wide Puntaje/Confianza for this business type at this point —
+  // null together when an admin hasn't run the recompute for this giro yet (see
+  // GeomarketingController's own recompute endpoint), not when it genuinely scores low. Never a
+  // live, single-point estimate — see the backend's own comment on why.
+  oportunidadPuntaje: number | null;
+  oportunidadConfianza: number | null;
+  oportunidadExplanation: string | null;
 }
 
 export interface ViabilityAnalysis {

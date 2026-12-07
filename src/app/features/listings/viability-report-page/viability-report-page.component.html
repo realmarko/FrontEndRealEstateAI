@@ -317,6 +317,20 @@
                     <p class="score-cap-reason">{{ business.scoreCapReason }}</p>
                   }
 
+                  @if (business.oportunidadPuntaje !== null) {
+                    <p
+                      class="oportunidad-line"
+                      [class.good]="business.oportunidadPuntaje > 70"
+                      [class.medium]="business.oportunidadPuntaje >= 40 && business.oportunidadPuntaje <= 70"
+                      [class.low]="business.oportunidadPuntaje < 40"
+                    >
+                      {{ 'viabilityPage.oportunidadLabel' | translate }}: {{ business.oportunidadPuntaje | number: '1.0-0' }}/100
+                    </p>
+                    @if (business.oportunidadExplanation) {
+                      <p class="oportunidad-explanation">{{ business.oportunidadExplanation }}</p>
+                    }
+                  }
+
                   <p class="checks-section-label good">{{ 'viabilityPage.tabPassed' | translate }} ({{ strengths(business).length }})</p>
                   <ul class="checks">
                     @for (check of strengths(business); track check.label) {

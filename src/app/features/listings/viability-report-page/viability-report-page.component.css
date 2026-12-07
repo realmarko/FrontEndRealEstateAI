@@ -523,6 +523,30 @@ h1 {
 /* The single strongest "why" when a hard blocker or a size disqualifier caps this giro's score —
    same amber language as .data-source-warning, since it's a reader-facing caveat on the score
    itself, not just another pass/fail line item. */
+.oportunidad-line {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.oportunidad-line.good {
+  color: #15803d;
+}
+
+.oportunidad-line.medium {
+  color: #b45309;
+}
+
+.oportunidad-line.low {
+  color: #b91c1c;
+}
+
+.oportunidad-explanation {
+  margin: 0 0 var(--space-3);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
 .score-cap-reason {
   margin: 0 0 var(--space-3);
   padding: var(--space-2) var(--space-3);
