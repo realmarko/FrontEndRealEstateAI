@@ -95,6 +95,11 @@ export interface Oportunidad {
   confianza: number | null;
   poblacionVecindad: number | null;
   ofertaVecindad: number | null;
+  // Huff (1964) gravity-model estimate of how many of poblacionVecindad would realistically pick a
+  // NEW store here over the real competitors ofertaVecindad only counts — distance-weighted, not a
+  // flat per-competitor split. demandaPercentil is this value ranked into a percentile; this is the
+  // raw number behind it. Same nullability as demandaPercentil.
+  huffCapturedDemand: number | null;
   // 0/50/100 — real vialidad principal and/or transporte público nearby (OSM/Overpass). Null
   // means the check failed/timed out, not "no vialidad" (see backend's own comment).
   vialidadScore: number | null;
