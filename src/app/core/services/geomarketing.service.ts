@@ -78,11 +78,12 @@ export interface AppreciationPotential {
   explanations: string[];
 }
 
-// "Mapa de oportunidad" v1 — see GeomarketingController.GetOportunidad. puntaje is a percentile
-// (0-100) WITHIN the current viewport only, not city-wide (no precomputed table in v1 — see the
-// backend's own comment on OportunidadService); confianza is 0-100, lower when few neighbor AGEBs
-// had population data or the DENUE lookup for this AGEB failed. Both null together means this
-// AGEB had no neighbor population to rank with at all.
+// "Mapa de oportunidad" v1 — see GeomarketingController.GetOportunidad. puntaje blends a 75%
+// within-viewport "habitantes por tienda" percentile (not city-wide — no precomputed table in v1,
+// see the backend's own comment on OportunidadService) with vialidadScore's 25% weight when both
+// are available, falling back to the demand percentile alone otherwise; confianza is 0-100, lower
+// when few neighbor AGEBs had population data or the DENUE lookup for this AGEB failed. puntaje
+// and confianza both null together means this AGEB had no neighbor population to rank with at all.
 export interface Oportunidad {
   cvegeo: string;
   boundary: GeoJsonGeometry;
@@ -90,6 +91,9 @@ export interface Oportunidad {
   confianza: number | null;
   poblacionVecindad: number | null;
   ofertaVecindad: number | null;
+  // 0/50/100 — real vialidad principal and/or transporte público nearby (OSM/Overpass). Null
+  // means the check failed/timed out, not "no vialidad" (see backend's own comment).
+  vialidadScore: number | null;
   explanation: string;
 }
 
