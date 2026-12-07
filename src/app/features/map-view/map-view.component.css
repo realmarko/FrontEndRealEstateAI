@@ -1036,6 +1036,17 @@
   width: 100%;
 }
 
+/* Every other icon-bearing button in this file sizes its own svg explicitly (see .locate-btn svg,
+   .oportunidad-toggle-btn svg, etc.) — without it, an inline svg with no width/height attribute
+   falls back to the SVG spec's own default intrinsic size (300x150), which a width:100% button
+   then stretches even further to fill the sheet, ballooning the icon to fill the whole button. */
+.oportunidad-prospeccion-btn svg,
+.oportunidad-export-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
 .oportunidad-giro-empty {
   margin: 0;
   padding: 0.4rem 0.1rem;
