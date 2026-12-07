@@ -3292,17 +3292,29 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.oportunidadDataLayer.addGeoJson({
         type: 'Feature',
         geometry: ageb.boundary,
-        properties: { cvegeo: ageb.cvegeo, puntaje: ageb.puntaje, confianza: ageb.confianza, explanation: ageb.explanation }
+        properties: {
+          cvegeo: ageb.cvegeo,
+          puntaje: ageb.puntaje,
+          demandaPercentil: ageb.demandaPercentil,
+          vialidadScore: ageb.vialidadScore,
+          confianza: ageb.confianza,
+          explanation: ageb.explanation
+        }
       });
     }
   }
 
-  // Shows the percentile + the raw población/oferta behind it (never just the bare number) — same
-  // "never a black box" reasoning as openAppreciationInfo above.
+  // Shows the combined puntaje, its demanda/vialidad breakdown, and the raw población/oferta
+  // behind it (never just the bare number) — same "never a black box" reasoning as
+  // openAppreciationInfo above. The breakdown is why puntaje alone — even with the explanation
+  // sentence — wasn't enough: a visitor asked to see demanda and vialidad as separate numbers
+  // instead of only the already-blended result (2026-12-07).
   private openOportunidadInfo(event: google.maps.Data.MouseEvent): void {
     if (!this.infoWindow || !event.latLng) return;
 
     const puntaje = event.feature.getProperty('puntaje') as number | null;
+    const demandaPercentil = event.feature.getProperty('demandaPercentil') as number | null;
+    const vialidadScore = event.feature.getProperty('vialidadScore') as number | null;
     const confianza = event.feature.getProperty('confianza') as number | null;
     const explanation = (event.feature.getProperty('explanation') as string | null) ?? '';
 
@@ -3313,8 +3325,19 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     const confidenceLine =
       confianza === null ? '' : `<small>${this.translation.t('map.oportunidadConfidence', { confidence: String(Math.round(confianza)) })}</small>`;
 
+    const breakdownLines =
+      demandaPercentil === null
+        ? ''
+        : `<li>${escapeHtml(this.translation.t('map.oportunidadDemandaBreakdown', { score: String(Math.round(demandaPercentil)) }))}</li>` +
+          `<li>${escapeHtml(
+            vialidadScore === null
+              ? this.translation.t('map.oportunidadVialidadUnavailable')
+              : this.translation.t('map.oportunidadVialidadBreakdown', { score: String(Math.round(vialidadScore)) })
+          )}</li>`;
+
     this.infoWindow.setContent(
-      `<div class="appreciation-info"><strong>${scoreLine}</strong>${confidenceLine}<p>${escapeHtml(explanation)}</p></div>`
+      `<div class="appreciation-info"><strong>${scoreLine}</strong>${confidenceLine}` +
+        `${breakdownLines ? `<ul>${breakdownLines}</ul>` : ''}<p>${escapeHtml(explanation)}</p></div>`
     );
     this.infoWindow.setPosition(event.latLng);
     this.infoWindow.open(this.map);

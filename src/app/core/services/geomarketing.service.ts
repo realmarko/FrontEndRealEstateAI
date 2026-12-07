@@ -88,6 +88,10 @@ export interface Oportunidad {
   cvegeo: string;
   boundary: GeoJsonGeometry;
   puntaje: number | null;
+  // The 75%-weighted demand percentile on its own (pre-blend) — same nullability as puntaje
+  // (both come from the same within-viewport ranking). Lets a caller show demand/vialidad as
+  // separate numbers instead of only the combined puntaje.
+  demandaPercentil: number | null;
   confianza: number | null;
   poblacionVecindad: number | null;
   ofertaVecindad: number | null;
