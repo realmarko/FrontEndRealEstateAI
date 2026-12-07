@@ -803,6 +803,7 @@ export const es: Record<string, string> = {
   'map.oportunidadAnalyzing': 'Analizando mapa de oportunidad…',
   'map.oportunidadGiroLabel': 'Giro a analizar',
   'map.oportunidadGiroEmpty': 'Aún no hay giros con datos completos para analizar.',
+  'map.oportunidadExportCsv': 'Exportar lista (CSV)',
   'map.bathsAny': 'Baños (todos)',
   'map.baths1': '1+ baños',
   'map.baths2': '2+ baños',

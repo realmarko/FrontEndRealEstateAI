@@ -3266,6 +3266,12 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  // Direct, ungated download — a plain GET the browser can navigate to on its own, same pattern
+  // viability-report-page's downloadViabilityReportPdf already uses.
+  exportOportunidadCsv(): void {
+    window.open(this.geomarketingService.oportunidadExportUrl(this.selectedOportunidadGiro()), '_blank');
+  }
+
   private loadOportunidadForCurrentBounds(): void {
     const bounds = this.map?.getBounds();
     if (!bounds) return;

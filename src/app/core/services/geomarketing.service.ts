@@ -103,6 +103,15 @@ export interface Oportunidad {
   confianza: number | null;
   poblacionVecindad: number | null;
   ofertaVecindad: number | null;
+  // Informational only — how many of ofertaVecindad's own competitors fall inside the exact
+  // neighborhood polygon rather than just within the radius. Never drives puntaje/confianza/huff.
+  // Already folded into the server-built explanation text when it differs from ofertaVecindad, so
+  // this exists for completeness, not a UI it currently drives on its own.
+  ofertaEnPoligono: number | null;
+  // "google_places" when DENUE had nothing registered and Google Places is what actually found
+  // ofertaVecindad; null when DENUE itself answered. Already folded into the server-built
+  // explanation text, so this exists for completeness, not a UI it currently drives.
+  ofertaDataSource: string | null;
   // Huff (1964) gravity-model estimate of how many of poblacionVecindad would realistically pick a
   // NEW store here over the real competitors ofertaVecindad only counts — distance-weighted, not a
   // flat per-competitor split. demandaPercentil is this value ranked into a percentile; this is the
@@ -275,6 +284,13 @@ export class GeomarketingService {
   // (no UpdatedAt field) already makes clear on the backend.
   updateOportunidadSettings(settings: Omit<OportunidadSettings, 'updatedAt'>): Observable<OportunidadSettings> {
     return this.http.put<OportunidadSettings>(`${this.apiUrl}/oportunidad/settings`, settings);
+  }
+
+  // A plain GET URL (not an Observable/Blob) — the caller just navigates the browser to it (same
+  // pattern viability-report-page's own PDF download already uses), since this is a public,
+  // ungated file download, not something that needs an HttpClient round trip through this service.
+  oportunidadExportUrl(giro: string): string {
+    return `${this.apiUrl}/oportunidad/export?giro=${encodeURIComponent(giro)}`;
   }
 
   // Population + DENUE business-count estimate for a freehand-drawn shape — see
