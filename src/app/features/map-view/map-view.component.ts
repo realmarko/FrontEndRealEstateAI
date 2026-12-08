@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, PLATFORM_ID, Signal, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, PLATFORM_ID, Signal, ViewChild, WritableSignal, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { timeout } from 'rxjs/operators';
 import { ActiveToast } from 'ngx-toastr';
@@ -752,6 +752,18 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // "both paint AGEB polygons over the same area" reason.
   readonly showOportunidadLayer = signal(false);
   readonly loadingOportunidad = signal(false);
+  // Unlike every other picker-panel pair on this toolbar, POI checklist and the oportunidad giro
+  // sheet don't paint over the same map area and don't share a toolbar corner conflict either
+  // (explicit user request, 2026-12-08: both stay open independently, each closed only by its own
+  // toggle button) — so when both happen to be open, split the shared bottom-sheet strip 50/50
+  // instead of stacking/overlapping (see .map-sheet.split-left/.split-right in the stylesheet).
+  readonly bothPickerPanelsOpen = computed(() => this.showPoiChecklist() && this.showOportunidadLayer());
+  // Its own collapse state, separate from sheetCollapsed below — now that it can be open at the
+  // same time as the POI checklist, sharing one signal meant dragging/collapsing either sheet
+  // collapsed both of them (found in review 2026-12-08). The other two sheets (opportunity
+  // checklist, mobile listing) remain mutually exclusive with everything else, so they're
+  // unaffected and keep sharing sheetCollapsed.
+  readonly oportunidadSheetCollapsed = signal(false);
   // The full business-type-criteria catalog (same source/order as the "Viable para" filter's own
   // dropdown, listing-list.component.ts) — not a hand-picked subset. Was hardcoded to 3 giros
   // (convenience_store/pharmacy/gas_station) in Fase 1; the user explicitly asked for every giro
@@ -1715,8 +1727,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     // and friends to know they no longer own it.
     this.infoWindowGeneration++;
     this.infoWindowShowsOpportunity = false;
-    // Same "one picker panel at a time" convention poi/opportunity/oportunidad already enforce on
-    // each other (see toggleOportunidadLayer's own comment) — this sheet now shares their corner.
+    // This sheet shares the same corner as poi/opportunity/oportunidad, so opening it always
+    // closes all three outright — unlike poi/oportunidad's own pair, which can stay open together
+    // (see bothPickerPanelsOpen), a mobile listing sheet replaces them entirely either way.
     if (this.showPoiChecklist()) this.showPoiChecklist.set(false);
     if (this.showOpportunityChecklist()) this.closeOpportunityPicker();
     if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
@@ -2259,10 +2272,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.showPoiChecklist.update((visible) => !visible);
     if (this.showPoiChecklist()) {
       // Both picker panels are positioned near the same corner of the toolbar — having both open
-      // at once visually overlaps them, so opening one closes the other. Same reasoning extends
-      // to the oportunidad giro sheet now that it's a full .map-sheet too.
+      // at once visually overlaps them, so opening one closes the other. The oportunidad giro
+      // sheet is the explicit exception (see bothPickerPanelsOpen) — it stays open and the two
+      // split the strip 50/50 instead.
       this.closeOpportunityPicker();
-      if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
       this.closeMobileListingSheet();
       this.resetSheetCollapse();
     } else {
@@ -2273,9 +2286,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  // Split out of resetPoiChecklist so toggleOportunidadLayer's open path can reuse the
-  // category/ageb/appreciation clearing without also calling back into toggleOportunidadLayer
-  // (false) on itself — showOportunidadLayer is already true by the time that path runs.
+  // Clears every POI category plus the AGEB/appreciation layers — resetPoiChecklist's own
+  // worker, split out so it reads as one step rather than inlined there.
   private clearPoiLayers(): void {
     for (const key of Array.from(this.checkedPoiCategories())) {
       this.togglePoiCategory(key, false);
@@ -2289,13 +2301,14 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // turned on still active underneath.
   resetPoiChecklist(): void {
     this.clearPoiLayers();
-    if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
   }
 
   // Resets the collapse state whenever a panel (re)opens, so it always starts expanded rather
-  // than carrying over whatever drag collapsed the previous panel.
-  private resetSheetCollapse(): void {
-    this.sheetCollapsed.set(false);
+  // than carrying over whatever drag collapsed the previous panel. Defaults to the shared signal
+  // every sheet but the oportunidad one uses — pass oportunidadSheetCollapsed explicitly for that
+  // one (see its own comment).
+  private resetSheetCollapse(target: WritableSignal<boolean> = this.sheetCollapsed): void {
+    target.set(false);
   }
 
   // Drag-based, matching how a native bottom sheet actually behaves: the finger's own direction
@@ -2318,8 +2331,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // cleared by the next click it suppresses (or the next pointerdown, if no click follows).
   private sheetDragged = false;
 
-  onSheetHeaderWheel(event: WheelEvent): void {
-    this.applySheetDragDelta(event.deltaY);
+  onSheetHeaderWheel(event: WheelEvent, target: WritableSignal<boolean> = this.sheetCollapsed): void {
+    this.applySheetDragDelta(event.deltaY, target);
   }
 
   // Belt-and-suspenders alongside the drag gesture above: tapping anywhere on the header other
@@ -2327,7 +2340,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // universally reliable interaction there is — this guarantees the sheet is never stuck
   // collapsed (or impossible to collapse) on a device/browser combination where the drag tracking
   // above doesn't behave the way it does here.
-  onSheetHeaderClick(event: MouseEvent): void {
+  onSheetHeaderClick(event: MouseEvent, target: WritableSignal<boolean> = this.sheetCollapsed): void {
     if (this.sheetDragged) {
       this.sheetDragged = false;
       return;
@@ -2338,7 +2351,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     if ((event.target as HTMLElement).closest('.map-sheet-close, .map-sheet-minimize')) {
       return;
     }
-    this.toggleSheetCollapse();
+    this.toggleSheetCollapse(target);
   }
 
   // Explicit minimize/maximize button in the header — belt-and-suspenders alongside the
@@ -2346,8 +2359,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // those is discoverable without already knowing the sheet collapses, especially with a mouse on
   // desktop/tablet where there's no native "this is a draggable sheet" convention the way there is
   // on a phone.
-  toggleSheetCollapse(): void {
-    this.sheetCollapsed.update((collapsed) => !collapsed);
+  toggleSheetCollapse(target: WritableSignal<boolean> = this.sheetCollapsed): void {
+    target.update((collapsed) => !collapsed);
   }
 
   onSheetPointerDown(event: PointerEvent): void {
@@ -2355,34 +2368,34 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.sheetDragged = false;
   }
 
-  onSheetHeaderPointerMove(event: PointerEvent): void {
+  onSheetHeaderPointerMove(event: PointerEvent, target: WritableSignal<boolean> = this.sheetCollapsed): void {
     if (event.buttons === 0 && event.pointerType === 'mouse') {
       return;
     }
-    this.applySheetDragDelta(event.clientY - this.pointerY);
+    this.applySheetDragDelta(event.clientY - this.pointerY, target);
     this.pointerY = event.clientY;
   }
 
-  onSheetBodyPointerMove(event: PointerEvent): void {
+  onSheetBodyPointerMove(event: PointerEvent, target: WritableSignal<boolean> = this.sheetCollapsed): void {
     if (event.buttons === 0 && event.pointerType === 'mouse') {
       return;
     }
     const scrollTop = (event.currentTarget as HTMLElement).scrollTop;
     if (scrollTop <= 0) {
-      this.applySheetDragDelta(event.clientY - this.pointerY);
+      this.applySheetDragDelta(event.clientY - this.pointerY, target);
     }
     this.pointerY = event.clientY;
   }
 
   // delta > 0: finger moved down since the last sample (collapse). delta < 0: moved up (expand).
-  private applySheetDragDelta(delta: number): void {
+  private applySheetDragDelta(delta: number, target: WritableSignal<boolean> = this.sheetCollapsed): void {
     const threshold = 6;
     if (delta > threshold) {
       this.sheetDragged = true;
-      this.sheetCollapsed.set(true);
+      target.set(true);
     } else if (delta < -threshold) {
       this.sheetDragged = true;
-      this.sheetCollapsed.set(false);
+      target.set(false);
     }
   }
 
@@ -2575,6 +2588,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.showPoiChecklist.set(false);
       this.resetPoiChecklist();
     }
+    // resetPoiChecklist no longer closes this on its own (see bothPickerPanelsOpen) — freehand
+    // drawing still needs every other click-driven tool off, oportunidad included.
+    if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
     this.setFreehandMode(true);
     // Same toast treatment as selectOpportunityCategory's own hint — was a persistent toolbar
     // paragraph before, which (like that hint) only ever needed to say it once.
@@ -3240,13 +3256,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       if (this.showAppreciationLayer()) this.toggleAppreciationLayer(false);
       // Now a full .map-sheet (the giro picker, with every business-type-criteria giro instead of
       // 3 fixed buttons) — same "both sheets occupy the same corner" overlap poi/opportunity
-      // already guard against each other for, so this one closes them too, the same full way
-      // (clearPoiLayers, not just hiding the sheet — see its own comment for why not
-      // resetPoiChecklist directly).
-      if (this.showPoiChecklist()) {
-        this.showPoiChecklist.set(false);
-        this.clearPoiLayers();
-      }
+      // already guard against each other for, EXCEPT the POI checklist itself: explicit user
+      // request (2026-12-08) to let both stay open side by side (see bothPickerPanelsOpen).
       if (this.showOpportunityChecklist()) this.closeOpportunityPicker();
       this.closeMobileListingSheet();
       // The hardcoded default above can be a giro with no recompute yet (falls back to the live,
@@ -3258,7 +3269,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       }
       this.notification.info('map.oportunidadDisclaimer');
       this.oportunidadZoomRetries = 0;
-      this.resetSheetCollapse();
+      this.resetSheetCollapse(this.oportunidadSheetCollapsed);
       this.loadOportunidadForCurrentBounds();
       return;
     }

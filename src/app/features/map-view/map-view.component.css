@@ -874,6 +874,36 @@
   pointer-events: none;
 }
 
+/* Applied only while both the POI checklist and the oportunidad giro sheet are open at once (see
+   bothPickerPanelsOpen) — splits the shared bottom strip 50/50 instead of one stacking/overlapping
+   the other, so both stay visible and usable side by side. */
+.map-sheet.split-left {
+  inset: auto 50% 0 0;
+  border-radius: 20px 0 0 0;
+}
+
+.map-sheet.split-right {
+  inset: auto 0 0 50%;
+  border-radius: 0 20px 0 0;
+}
+
+/* Same breakpoint as .map-sheet-minimize's own mobile override below — a 50/50 LEFT/RIGHT split
+   squeezes each sheet's existing 2-column pill grid (.map-sheet-grid) into ~half a phone's width,
+   cramped enough to be unusable (found in review 2026-12-08). Below it, split top/bottom instead:
+   each sheet keeps the full width its pill grid already needs, at the cost of less vertical room —
+   the better trade on a narrow screen. */
+@media (max-width: 860px) {
+  .map-sheet.split-left {
+    inset: auto 0 50% 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .map-sheet.split-right {
+    inset: 50% 0 0 0;
+    border-radius: 0;
+  }
+}
+
 @keyframes map-sheet-slide-up {
   from {
     transform: translateY(100%);
