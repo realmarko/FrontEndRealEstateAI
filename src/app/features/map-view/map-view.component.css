@@ -846,6 +846,15 @@
   flex-direction: column;
   inset: auto 0 0 0;
   width: auto;
+  /* Explicit request, 2026-12-08: every menu over the map is always 40% of the map's own height
+     (not the viewport's — see .map-pane, its positioned ancestor), even with little/no content —
+     a fixed height, not just a cap. .map-sheet-body below fills it via flex and scrolls internally
+     once a sheet's content doesn't fit. Collapsed is the one exception (see .sheet-collapsed
+     below): minimizing still shrinks the whole sheet to just its header. */
+  height: 40%;
+  /* Lets collapse/expand (below) actually animate — the collapsed height is a concrete value too
+     (not auto), since browsers don't reliably interpolate a transition to/from auto. */
+  transition: height 0.2s ease;
   /* Same frosted-glass idea as .map-legend below, but visibly more translucent — this panel is a
      large surface, not a small badge, so .map-legend's 0.95 opacity (already barely translucent on
      a compact chip) would read as a flat opaque card here, not glass. Pushed lower than a first
@@ -864,7 +873,14 @@
 
 /* Scrolling a panel's body down (onSheetScroll) adds this class, shrinking the sheet to just its
    header so more of the map is visible underneath; scrolling back up removes it. Applies at every
-   breakpoint — see .map-sheet above. */
+   breakpoint — see .map-sheet above. Overrides its fixed height: 40% down to exactly the header's
+   own rendered height (0.75rem padding + the 1.9rem close/clear/minimize buttons + 0.75rem padding
+   — see .map-sheet-header/.map-sheet-close below) — the one case where the sheet isn't 40%. A
+   concrete value rather than auto so the transition above actually animates both directions. */
+.map-sheet.sheet-collapsed {
+  height: 3.4rem;
+}
+
 .map-sheet.sheet-collapsed .map-sheet-body {
   max-height: 0;
   opacity: 0;
@@ -875,11 +891,7 @@
 }
 
 /* Both POI checklist + oportunidad sheet open at once (bothPickerPanelsOpen): split 50/50
-   left/right instead of overlapping. Below 860px (same breakpoint as .map-sheet-minimize's own
-   override), split top/bottom instead — left/right would squeeze .map-sheet-grid too narrow. */
-/* Both POI checklist + oportunidad sheet open at once (bothPickerPanelsOpen): split 50/50
-   left/right instead of overlapping. Below 860px (same breakpoint as .map-sheet-minimize's own
-   override), split top/bottom instead — left/right would squeeze .map-sheet-grid too narrow. */
+   left/right, always — explicit request, 2026-12-08 — instead of overlapping. */
 .map-sheet.split-left {
   right: 50%;
   border-radius: 20px 0 0 0;
@@ -888,20 +900,6 @@
 .map-sheet.split-right {
   left: 50%;
   border-radius: 0 20px 0 0;
-}
-
-@media (max-width: 860px) {
-  .map-sheet.split-left {
-    right: 0;
-    bottom: 50%;
-    border-radius: 20px 20px 0 0;
-  }
-
-  .map-sheet.split-right {
-    left: 0;
-    top: 50%;
-    border-radius: 0;
-  }
 }
 
 @keyframes map-sheet-slide-up {
@@ -1008,21 +1006,21 @@
   }
 }
 
+/* flex: 1 + min-height: 0 lets this shrink to fit whatever's left after the header inside
+   .map-sheet's own fixed height: 40% above — overflow-y: auto scrolls internally once a sheet's
+   content doesn't fit that 40%, on every sheet uniformly (used to apply only via the now-removed
+   .map-sheet-body-scroll modifier, on the panels whose content was already known to run long; a
+   fixed 40%-of-map height can now be tighter than that modifier ever was, so every sheet needs the
+   same scroll-on-overflow behavior, not just those). */
 .map-sheet-body {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
   gap: 0.4rem;
   padding: 0.9rem 1rem 1rem;
-  transition: max-height 0.2s ease, opacity 0.15s ease, padding 0.2s ease;
-}
-
-/* The POI panel groups 16 categories into 4 sections — too tall to fit the viewport on a phone,
-   so the body scrolls internally instead of pushing the sheet (and the switch row below it) past
-   the bottom of the screen. The opportunity panel's own 4-category body stays short enough that
-   this scroll area is simply never triggered there. */
-.map-sheet-body-scroll {
   overflow-y: auto;
-  max-height: min(60vh, 26rem);
+  transition: max-height 0.2s ease, opacity 0.15s ease, padding 0.2s ease;
 }
 
 .map-sheet-group {
