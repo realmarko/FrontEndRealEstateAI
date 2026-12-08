@@ -109,6 +109,12 @@ export interface Oportunidad {
   // Already folded into the server-built explanation text when it differs from ofertaVecindad, so
   // this exists for completeness, not a UI it currently drives on its own.
   ofertaEnPoligono: number | null;
+  // Informational only — how many of ofertaVecindad's own competitors are this giro's own chain
+  // (cannibalization, not real competition). Only ever non-null for the handful of giros tied to
+  // one specific brand (Oxxo, Tiendas 3B, Neto, Bara, Waldo's). Already folded into the
+  // server-built explanation text when greater than 0, so this exists for completeness, not a UI
+  // it currently drives on its own.
+  sameBrandNearby: number | null;
   // "google_places" when DENUE had nothing registered and Google Places is what actually found
   // ofertaVecindad; null when DENUE itself answered. Already folded into the server-built
   // explanation text, so this exists for completeness, not a UI it currently drives.
@@ -139,6 +145,7 @@ export interface OportunidadProspeccionRow {
   poblacionVecindad: number | null;
   ofertaVecindad: number | null;
   ofertaEnPoligono: number | null;
+  sameBrandNearby: number | null;
   huffCapturedDemand: number | null;
   explanation: string;
 }
