@@ -11,6 +11,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { TranslationService } from '../../../core/services/translation.service';
 import { LandUseCategoryService } from '../../../core/services/land-use-category.service';
 import { PipelineService } from '../../../core/services/pipeline.service';
+import { GeomarketingService } from '../../../core/services/geomarketing.service';
 import { Listing, PriceHistoryEntry } from '../../../core/models/listing.model';
 import { User } from '../../../core/models/user.model';
 
@@ -111,6 +112,11 @@ describe('ListingDetailComponent', () => {
       stages: signal([]),
       processes: signal([])
     });
+    // Never actually called in these tests (see makeListing's own comment — no lat/lng means the
+    // nearby-schools lookup never fires), but the component still injects GeomarketingService
+    // eagerly as a field initializer, so TestBed needs a provider for it regardless.
+    const geomarketingServiceSpy = jasmine.createSpyObj('GeomarketingService', ['nearbySchools']);
+    geomarketingServiceSpy.nearbySchools.and.returnValue(of([]));
 
     TestBed.configureTestingModule({
       imports: [ListingDetailComponent],
@@ -120,6 +126,7 @@ describe('ListingDetailComponent', () => {
         { provide: FavoritesService, useValue: favoritesServiceSpy },
         { provide: LandUseCategoryService, useValue: landUseCategoryServiceSpy },
         { provide: PipelineService, useValue: pipelineServiceSpy },
+        { provide: GeomarketingService, useValue: geomarketingServiceSpy },
         { provide: AuthService, useValue: authServiceSpy },
         { provide: InquiryService, useValue: inquiryServiceSpy },
         { provide: NotificationService, useValue: notificationSpy },
