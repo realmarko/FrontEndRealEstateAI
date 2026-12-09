@@ -8,6 +8,13 @@ export interface BusinessDensity {
   count: number;
 }
 
+export interface NearbySchool {
+  name: string;
+  vicinity?: string;
+  rating?: number;
+  distanceKm: number;
+}
+
 // Mirrors the backend's SocioeconomicLevel enum by name — named and exported (rather than left
 // inline) so a Record built over it, like SOCIOECONOMIC_LEVEL_LABEL_KEYS in map-view.component.ts,
 // gets compile-time exhaustiveness checking if a level is ever added or renamed, the same way
@@ -222,6 +229,16 @@ export class GeomarketingService {
   // Real 2020-census population of the INEGI AGEB containing (lat, lng) — see
   // GeomarketingController.PopulationDensity. 404s where no AGEB has been imported yet (today,
   // outside Puebla state); callers should treat that as "unavailable", not an error.
+  // Nearby schools for a listing's own location — see GeomarketingController.NearbySchools.
+  // Proxied through our own backend (not called directly from here via the client-side
+  // google.maps.places.PlacesService) so the lookup can be cached in Postgres instead of paying
+  // for the same search again on every single listing-detail page view.
+  nearbySchools(lat: number, lng: number): Observable<NearbySchool[]> {
+    return this.http.get<NearbySchool[]>(`${this.apiUrl}/nearby-schools`, {
+      params: { lat: String(lat), lng: String(lng) }
+    });
+  }
+
   populationDensity(lat: number, lng: number): Observable<PopulationDensity> {
     return this.http.get<PopulationDensity>(`${this.apiUrl}/population-density`, {
       params: { lat: String(lat), lng: String(lng) }

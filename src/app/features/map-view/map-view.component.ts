@@ -1115,6 +1115,37 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  // Stopgap for the raw google.maps.places.PlacesService calls below (searchPlacesCount,
+  // searchPoiCategory) — found 2026-12-09: those run uncached, re-querying Places (billed per
+  // request) on every click/pan/zoom even for a spot just searched seconds ago. sessionStorage
+  // (not localStorage, matching this data's short real-world shelf life and keeping it out of
+  // long-term storage) with an embedded expiry, same TTL-field pattern the backend's own
+  // IPersistentCacheService uses. A full move to a backend-cached endpoint (matching what
+  // GeomarketingService.nearbySchools now does) would be the complete fix — scoped as a follow-up,
+  // not rolled into this same change.
+  private static readonly PoiCacheDuration = 60 * 60 * 1000;
+
+  private getCachedPoiResult<T>(cacheKey: string): T | null {
+    if (!this.isBrowser) return null;
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      if (!raw) return null;
+      const { value, expiresAt } = JSON.parse(raw) as { value: T; expiresAt: number };
+      return Date.now() < expiresAt ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private setCachedPoiResult<T>(cacheKey: string, value: T): void {
+    if (!this.isBrowser) return;
+    try {
+      sessionStorage.setItem(cacheKey, JSON.stringify({ value, expiresAt: Date.now() + MapViewComponent.PoiCacheDuration }));
+    } catch {
+      // Storage full or disabled — caching is a nice-to-have, never fatal.
+    }
+  }
+
   // Network Information API (Chrome/Android; unsupported in Safari/Firefox, where `connection`
   // is simply undefined and this silently no-ops) — a one-time heads-up, not a persistent
   // banner, since "slow" here is a snapshot at load time, not something this page keeps
@@ -2136,6 +2167,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // source unavailable" as normal, not exceptional, since DENUE in particular is expected to
   // fail until a real token replaces the placeholder in DenueOptions.
   private searchPlacesCount(position: google.maps.LatLngLiteral, radiusMeters: number, placeType: string): Promise<number | null> {
+    const cacheKey = `poi-count:${placeType}:${position.lat.toFixed(3)}:${position.lng.toFixed(3)}:${radiusMeters}`;
+    const cached = this.getCachedPoiResult<number | null>(cacheKey);
+    if (cached !== null) return Promise.resolve(cached);
+
     return new Promise((resolve) => {
       if (!this.map) {
         resolve(null);
@@ -2144,7 +2179,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       const service = new google.maps.places.PlacesService(this.map);
       service.nearbySearch({ location: position, radius: radiusMeters, type: placeType }, (results, status) => {
         const ok = status === google.maps.places.PlacesServiceStatus.OK || status === google.maps.places.PlacesServiceStatus.ZERO_RESULTS;
-        resolve(ok ? results?.length ?? 0 : null);
+        const count = ok ? results?.length ?? 0 : null;
+        if (count !== null) this.setCachedPoiResult(cacheKey, count);
+        resolve(count);
       });
     });
   }
@@ -2465,36 +2502,62 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     const requestId = (this.poiRequestIds.get(key) ?? 0) + 1;
     this.poiRequestIds.set(key, requestId);
 
+    const ne = bounds.getNorthEast();
+    const sw = bounds.getSouthWest();
+    const cacheKey = `poi-category:${config.placeType}:${config.keyword ?? ''}:${ne.lat().toFixed(3)},${ne.lng().toFixed(3)}:${sw.lat().toFixed(3)},${sw.lng().toFixed(3)}`;
+
+    const applyResults = (places: { name: string; lat: number; lng: number }[]) => {
+      // Ignore responses to superseded searches (e.g. the user unchecked/rechecked, or
+      // panned and re-triggered a search, before this one came back) — otherwise a slower
+      // request can overwrite fresher markers with results from a stale viewport.
+      if (requestId !== this.poiRequestIds.get(key)) return;
+
+      this.loadingPoiCategories.update((set) => {
+        const next = new Set(set);
+        next.delete(key);
+        return next;
+      });
+      this.clearPoiCategoryMarkers(key);
+
+      const markers: google.maps.Marker[] = [];
+      for (const place of places) {
+        const marker = new google.maps.Marker({
+          position: { lat: place.lat, lng: place.lng },
+          title: place.name,
+          icon: config.icon
+        });
+        marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(place.name, marker)));
+        markers.push(marker);
+      }
+      this.getPoiClusterer(key).addMarkers(markers);
+    };
+
+    const cached = this.getCachedPoiResult<{ name: string; lat: number; lng: number }[]>(cacheKey);
+    if (cached !== null) {
+      this.zone.run(() => applyResults(cached));
+      return;
+    }
+
     const service = new google.maps.places.PlacesService(this.map);
     service.nearbySearch({ bounds, type: config.placeType, keyword: config.keyword }, (results, status) => {
       this.zone.run(() => {
-        // Ignore responses to superseded searches (e.g. the user unchecked/rechecked, or
-        // panned and re-triggered a search, before this one came back) — otherwise a slower
-        // request can overwrite fresher markers with results from a stale viewport.
-        if (requestId !== this.poiRequestIds.get(key)) return;
-
-        this.loadingPoiCategories.update((set) => {
-          const next = new Set(set);
-          next.delete(key);
-          return next;
-        });
-        this.clearPoiCategoryMarkers(key);
-
-        if (status !== google.maps.places.PlacesServiceStatus.OK || !results) return;
-
-        const markers: google.maps.Marker[] = [];
-        for (const place of results) {
-          if (!place.geometry?.location) continue;
-          const name = place.name ?? '';
-          const marker = new google.maps.Marker({
-            position: place.geometry.location,
-            title: name,
-            icon: config.icon
-          });
-          marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(name, marker)));
-          markers.push(marker);
+        if (status !== google.maps.places.PlacesServiceStatus.OK || !results) {
+          if (requestId === this.poiRequestIds.get(key)) {
+            this.loadingPoiCategories.update((set) => {
+              const next = new Set(set);
+              next.delete(key);
+              return next;
+            });
+            this.clearPoiCategoryMarkers(key);
+          }
+          return;
         }
-        this.getPoiClusterer(key).addMarkers(markers);
+
+        const places = results
+          .filter((place) => place.geometry?.location)
+          .map((place) => ({ name: place.name ?? '', lat: place.geometry!.location!.lat(), lng: place.geometry!.location!.lng() }));
+        this.setCachedPoiResult(cacheKey, places);
+        applyResults(places);
       });
     });
   }

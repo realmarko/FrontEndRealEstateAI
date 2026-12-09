@@ -48,25 +48,7 @@ import { SaleProcessCreateInput } from '../../../core/models/pipeline.model';
 import { NewDealModalComponent } from '../../pipeline/new-deal-modal/new-deal-modal.component';
 import { shouldRecordView } from '../../../core/utils/view-dedup';
 import { environment } from '../../../../environments/environment';
-
-export interface NearbySchool {
-  name: string;
-  vicinity?: string;
-  rating?: number;
-  distanceKm: number;
-}
-
-// Straight-line distance only — no need to pull in the Maps "geometry" library (a separate
-// script param not currently loaded) just for this.
-function haversineDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
+import { GeomarketingService, NearbySchool } from '../../../core/services/geomarketing.service';
 
 // Tallies a TrafficGenerator[]-shaped list (viability's trafficGenerators, residential's
 // nearbyAmenities — both carry a free-text `category` from the backend's own per-report search
@@ -143,6 +125,7 @@ export class ListingDetailComponent {
   private readonly seo = inject(SeoService);
   private readonly landUseCategoryService = inject(LandUseCategoryService);
   protected readonly pipeline = inject(PipelineService);
+  private readonly geomarketing = inject(GeomarketingService);
 
   // A signal (not a plain field read once from route.snapshot) because this component instance
   // is reused by Angular's default route-reuse strategy when navigating between two listings on
@@ -569,7 +552,7 @@ export class ListingDetailComponent {
 
     new google.maps.Marker({ position, map });
 
-    this.searchNearbySchools(map, lat, lng);
+    this.searchNearbySchools(lat, lng);
     this.initStreetView(position);
   }
 
@@ -602,34 +585,24 @@ export class ListingDetailComponent {
     });
   }
 
-  // Reuses the location map instance (PlacesService needs either a Map or a plain div) and
-  // the Places library already loaded alongside the base Maps script — no separate API key
-  // or account needed. The "rating" shown is Google's own place rating (like any other
-  // business), not an academic-quality score (e.g. GreatSchools) — we have no access to that
-  // kind of data, so the template must not imply otherwise.
-  private searchNearbySchools(map: google.maps.Map, lat: number, lng: number): void {
-    const service = new google.maps.places.PlacesService(map);
-    service.nearbySearch({ location: { lat, lng }, radius: 2000, type: 'school' }, (results, status) => {
-      this.zone.run(() => {
+  // Proxied through our own backend (GeomarketingService.nearbySchools) instead of calling
+  // google.maps.places.PlacesService directly from here — found 2026-12-09: that client-side call
+  // ran uncached, in every visitor's own browser, on every single listing-detail page view, which
+  // is a billed Google Places API request. The backend caches this in Postgres (24h), so the same
+  // listing location only pays for it once a day no matter how many visitors view it. The "rating"
+  // shown is Google's own place rating (like any other business), not an academic-quality score
+  // (e.g. GreatSchools) — we have no access to that kind of data, so the template must not imply
+  // otherwise.
+  private searchNearbySchools(lat: number, lng: number): void {
+    this.geomarketing.nearbySchools(lat, lng).subscribe({
+      next: (schools) => {
         this.schoolsLoaded.set(true);
-        if (status !== google.maps.places.PlacesServiceStatus.OK || !results) {
-          this.nearbySchools.set([]);
-          return;
-        }
-
-        const schools = results
-          .filter((place) => place.geometry?.location)
-          .map((place): NearbySchool => ({
-            name: place.name ?? '',
-            vicinity: place.vicinity,
-            rating: place.rating,
-            distanceKm: haversineDistanceKm(lat, lng, place.geometry!.location!.lat(), place.geometry!.location!.lng())
-          }))
-          .sort((a, b) => a.distanceKm - b.distanceKm)
-          .slice(0, 5);
-
         this.nearbySchools.set(schools);
-      });
+      },
+      error: () => {
+        this.schoolsLoaded.set(true);
+        this.nearbySchools.set([]);
+      }
     });
   }
 
