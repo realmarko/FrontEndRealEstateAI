@@ -29,6 +29,9 @@ export class AgencyDetailComponent {
   protected readonly auth = inject(AuthService);
 
   readonly agency = signal<Agency | null>(null);
+  // Same reasoning as AgencyCardComponent.logoFailed — a truthy logoUrl doesn't mean the image
+  // still resolves (seen live: a 403 from S3, not just an empty URL).
+  readonly logoFailed = signal(false);
   readonly notFound = signal(false);
   private readonly agencyListings = signal<Listing[]>([]);
 

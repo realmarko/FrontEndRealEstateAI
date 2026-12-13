@@ -40,6 +40,8 @@ export class AgentDetailComponent {
   private agentId!: number;
 
   readonly agent = signal<Agent | undefined>(undefined);
+  // See AgencyCardComponent.logoFailed — a truthy photoUrl doesn't mean the image still resolves.
+  readonly photoFailed = signal(false);
   readonly loading = signal(true);
   readonly isOwnProfile = computed(() => this.agent()?.isOwnProfile ?? false);
   readonly isAdmin = computed(() => this.auth.currentUser()?.roles.includes('Admin') ?? false);
@@ -187,7 +189,10 @@ export class AgentDetailComponent {
         this.reviewComment.set('');
         this.submittingReview.set(false);
         this.notification.success('agentDetail.reviewSuccess');
-        this.agentService.fetchById(this.agentId).subscribe((agent) => this.agent.set(agent));
+        this.agentService.fetchById(this.agentId).subscribe((agent) => {
+          this.photoFailed.set(false);
+          this.agent.set(agent);
+        });
       },
       error: (err) => {
         this.submittingReview.set(false);
@@ -207,7 +212,10 @@ export class AgentDetailComponent {
       next: () => {
         this.reviews.update((list) => list.filter((r) => r.id !== reviewId));
         this.notification.success('agentDetail.reviewDeleted');
-        this.agentService.fetchById(this.agentId).subscribe((agent) => this.agent.set(agent));
+        this.agentService.fetchById(this.agentId).subscribe((agent) => {
+          this.photoFailed.set(false);
+          this.agent.set(agent);
+        });
         this.agentService.refresh();
       },
       error: () => this.notification.error('agentDetail.reviewDeleteError')

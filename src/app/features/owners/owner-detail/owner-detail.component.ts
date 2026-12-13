@@ -37,6 +37,8 @@ export class OwnerDetailComponent {
   private ownerId!: number;
 
   readonly owner = signal<Owner | undefined>(undefined);
+  // See AgencyCardComponent.logoFailed — a truthy photoUrl doesn't mean the image still resolves.
+  readonly photoFailed = signal(false);
   readonly loading = signal(true);
   readonly isOwnProfile = computed(() => this.owner()?.isOwnProfile ?? false);
   readonly isAdmin = computed(() => this.auth.currentUser()?.roles.includes('Admin') ?? false);

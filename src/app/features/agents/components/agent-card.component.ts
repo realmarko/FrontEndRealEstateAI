@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Agent } from '../../../core/models/agent.model';
 import { toSlug } from '../../../core/services/agent-api.adapter';
@@ -20,6 +20,9 @@ export class AgentCardComponent {
 
   protected readonly auth = inject(AuthService);
   protected readonly translation = inject(TranslationService);
+  // A truthy photoUrl only means the agent has one on file, not that it still resolves — see
+  // AgencyCardComponent.logoFailed for the S3-403 case this guards against.
+  protected readonly photoFailed = signal(false);
 
   get slug(): string {
     return toSlug(this.agent.name);

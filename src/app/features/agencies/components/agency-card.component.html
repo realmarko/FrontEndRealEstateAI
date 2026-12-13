@@ -1,7 +1,7 @@
 <a class="card" [routerLink]="translation.path('agencies', slug)">
   <div class="photo">
-    @if (agency.logoUrl) {
-      <img [src]="agency.logoUrl" [alt]="agency.name" />
+    @if (agency.logoUrl && !logoFailed()) {
+      <img [src]="agency.logoUrl" [alt]="agency.name" (error)="logoFailed.set(true)" />
     } @else {
       <div class="avatar">{{ initials }}</div>
     }

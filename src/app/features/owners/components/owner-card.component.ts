@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Owner } from '../../../core/models/owner.model';
 import { toSlug } from '../../../core/services/owner-api.adapter';
@@ -18,6 +18,8 @@ export class OwnerCardComponent {
 
   protected readonly auth = inject(AuthService);
   protected readonly translation = inject(TranslationService);
+  // See AgencyCardComponent.logoFailed — a truthy photoUrl doesn't mean the image still resolves.
+  protected readonly photoFailed = signal(false);
 
   get slug(): string {
     return toSlug(this.owner.name);

@@ -10,8 +10,8 @@
 
     <article class="id-card">
       <div class="id-card-photo">
-        @if (owner.photoUrl) {
-          <img [src]="owner.photoUrl" [alt]="owner.name" />
+        @if (owner.photoUrl && !photoFailed()) {
+          <img [src]="owner.photoUrl" [alt]="owner.name" (error)="photoFailed.set(true)" />
         } @else {
           <div class="id-card-photo-fallback">{{ initials }}</div>
         }

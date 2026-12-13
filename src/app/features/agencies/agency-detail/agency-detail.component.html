@@ -6,8 +6,8 @@
          address, then the practical particulars beneath a rule. -->
     <header class="masthead">
       <div class="masthead-mark">
-        @if (a.logoUrl) {
-          <img [src]="a.logoUrl" [alt]="a.name" />
+        @if (a.logoUrl && !logoFailed()) {
+          <img [src]="a.logoUrl" [alt]="a.name" (error)="logoFailed.set(true)" />
         } @else {
           <span class="masthead-mark-fallback">{{ a.name.charAt(0) }}</span>
         }
