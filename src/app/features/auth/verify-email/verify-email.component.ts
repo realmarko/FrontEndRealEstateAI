@@ -31,6 +31,16 @@ export class VerifyEmailComponent {
   readonly resending = signal(false);
   readonly verifying = signal(false);
 
+  // Carried from RegisterComponent (or LoginComponent's 403-unverified branch) when a flow
+  // detoured here for auth mid-task (e.g. the anonymous "publicar propiedad" draft) — overrides
+  // the usual role-based destination below once verification succeeds. Only accepted when it's a
+  // relative, in-app path, never an absolute/external URL a crafted link could point elsewhere.
+  private readonly returnTo = this.sanitizeReturnTo(this.route.snapshot.queryParamMap.get('returnTo'));
+
+  private sanitizeReturnTo(value: string | null): string | null {
+    return value && value.startsWith('/') && !value.startsWith('//') ? value : null;
+  }
+
   readonly form = this.fb.nonNullable.group({
     code: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]]
   });
@@ -63,11 +73,14 @@ export class VerifyEmailComponent {
         // Agent implies Owner (see AuthController.RolesFor), so an Agent registrant takes the
         // agent-profile path — a plain Owner registrant (and only that) goes to the Propietarios
         // profile form instead, same reasoning as navbar.component.ts's self-service upgrade.
-        const destination = user.roles.includes('Agent')
-          ? this.translation.path('agents', 'new')
-          : user.roles.includes('Owner')
-            ? this.translation.path('owners', 'new')
-            : this.translation.path('listings');
+        // returnTo (e.g. back to the "publicar propiedad" draft) overrides this role-based default.
+        const destination =
+          this.returnTo ??
+          (user.roles.includes('Agent')
+            ? this.translation.path('agents', 'new')
+            : user.roles.includes('Owner')
+              ? this.translation.path('owners', 'new')
+              : this.translation.path('listings'));
         this.router.navigateByUrl(destination);
       },
       error: (err: HttpErrorResponse) => {
@@ -81,7 +94,9 @@ export class VerifyEmailComponent {
         // code that can never succeed anymore.
         if (typeof err.error?.message === 'string' && err.error.message.includes('already verified')) {
           this.notification.success('verifyEmail.alreadyVerified');
-          this.router.navigateByUrl(this.translation.path('login'));
+          this.router.navigate([this.translation.path('login')], {
+            queryParams: this.returnTo ? { returnTo: this.returnTo } : {}
+          });
           return;
         }
         this.notification.error('verifyEmail.invalidCode');

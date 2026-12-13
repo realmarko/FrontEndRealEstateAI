@@ -42,6 +42,16 @@ export class RegisterComponent implements AfterViewInit {
     acceptTerms: [false, Validators.requiredTrue]
   });
 
+  // Lets a flow that detoured here for auth (e.g. the anonymous "publicar propiedad" draft) land
+  // back where it started once the account is confirmed, instead of the usual role-based
+  // destination — only accepted when it's a relative, in-app path, never an absolute/external URL
+  // a crafted link could point elsewhere.
+  protected readonly returnTo = this.sanitizeReturnTo(inject(ActivatedRoute).snapshot.queryParamMap.get('returnTo'));
+
+  private sanitizeReturnTo(value: string | null): string | null {
+    return value && value.startsWith('/') && !value.startsWith('//') ? value : null;
+  }
+
   constructor() {
     inject(SeoService).set({
       title: 'Crear cuenta',
@@ -83,7 +93,7 @@ export class RegisterComponent implements AfterViewInit {
 
     const role = this.form.controls.role.value;
     this.auth.loginWithGoogle(idToken, role).subscribe({
-      next: () => this.router.navigateByUrl(this.translation.path('listings')),
+      next: () => this.router.navigateByUrl(this.returnTo ?? this.translation.path('listings')),
       error: () => this.notification.error('auth.errors.googleSignInFailed')
     });
   }
@@ -98,7 +108,7 @@ export class RegisterComponent implements AfterViewInit {
       const accessToken = await loginWithFacebookSdk();
       const role = this.form.controls.role.value;
       this.auth.loginWithFacebook(accessToken, role).subscribe({
-        next: () => this.router.navigateByUrl(this.translation.path('listings')),
+        next: () => this.router.navigateByUrl(this.returnTo ?? this.translation.path('listings')),
         error: () => this.notification.error('auth.errors.facebookSignInFailed')
       });
     } catch {
@@ -129,8 +139,11 @@ export class RegisterComponent implements AfterViewInit {
       next: () => {
         // No session yet — Register() no longer logs the visitor in (see AuthService.register).
         // The verify-email screen is where role-based routing (agents/new vs listings) actually
-        // happens, once VerifyEmailComponent has a real logged-in user to read roles from.
-        this.router.navigate([this.translation.path('verifyEmail')], { queryParams: { email: payload.email } });
+        // happens, once VerifyEmailComponent has a real logged-in user to read roles from —
+        // returnTo rides along so it can override that once verification succeeds.
+        const queryParams: Record<string, string> = { email: payload.email };
+        if (this.returnTo) queryParams['returnTo'] = this.returnTo;
+        this.router.navigate([this.translation.path('verifyEmail')], { queryParams });
       },
       error: (err) => {
         // Identity validation failures (result.Errors.Select(e => e.Description) in

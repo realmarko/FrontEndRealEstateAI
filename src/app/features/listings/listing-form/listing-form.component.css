@@ -342,6 +342,25 @@ select.ng-invalid.ng-touched {
   text-decoration: none;
 }
 
+/* The "Ya tengo cuenta" action next to "Crear cuenta para continuar" — a real <button> (not an
+   <a>) since it calls continueWithAccount() directly rather than navigating via routerLink, but
+   styled to match .actions a's plain-link look so it doesn't compete visually with .primary. */
+.actions .link-action {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #4b5563;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+.anonymous-step-hint {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
 /* .grid-2/.grid-3 had no responsive fallback at all — a fixed 2 or 3-equal-column grid squeezed
    into a ~327px-wide mobile viewport (375px minus the form's own 1.5rem side padding) forced
    selects like Moneda ("MXN - Peso mexicano") to overflow past the card and off-screen instead

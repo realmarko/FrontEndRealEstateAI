@@ -2,7 +2,7 @@
   <h1>{{ (isEditMode ? 'listingForm.editTitle' : 'listingForm.addTitle') | translate }}</h1>
 
   @if (!isEditMode) {
-    @if (!isAdmin()) {
+    @if (!isAdmin() && showDetailsSection()) {
       <app-listing-quota />
     }
 
@@ -14,6 +14,10 @@
         {{ (parsingDraft() ? 'listingForm.pasteAdLoading' : 'listingForm.pasteAdButton') | translate }}
       </button>
     </div>
+
+    @if (!showDetailsSection()) {
+      <p class="anonymous-step-hint">{{ 'listingForm.anonymousStepHint' | translate }}</p>
+    }
   }
 
   @if (showMainForm()) {
@@ -64,7 +68,7 @@
       </label>
     </div>
 
-    @if (myAgencies().length > 1) {
+    @if (showDetailsSection() && myAgencies().length > 1) {
       <label>
         {{ 'listingForm.publishUnder' | translate }}
         <select id="brokerageId" formControlName="brokerageId" name="brokerageId">
@@ -74,7 +78,7 @@
           }
         </select>
       </label>
-    } @else if (myAgencies().length === 1) {
+    } @else if (showDetailsSection() && myAgencies().length === 1) {
       <p class="publish-under-single">{{ 'listingForm.publishUnderSingle' | translate:{ name: myAgencies()[0].name } }}</p>
     }
 
@@ -120,7 +124,7 @@
       </select>
     </label>
 
-    @if (isLandOrCommercial()) {
+    @if (showDetailsSection() && isLandOrCommercial()) {
       <div class="land-commercial-section">
         <h2 class="section-title">{{ 'listingForm.landCommercialTitle' | translate }}</h2>
 
@@ -286,50 +290,52 @@
       </label>
     </div>
 
-    <!-- Not gated by isLandOrCommercial() like the rest of that section — a corner lot and a
-         paved street are just as relevant for a house or apartment building as for raw land or a
-         commercial parcel. -->
-    <label class="checkbox-label">
-      <input type="checkbox" id="isCornerLot" formControlName="isCornerLot" name="isCornerLot" />
-      {{ 'listingForm.isCornerLot' | translate }}
-    </label>
-
-    <label class="checkbox-label">
-      <input type="checkbox" id="hasPavedStreet" formControlName="hasPavedStreet" name="hasPavedStreet" />
-      {{ 'listingForm.hasPavedStreet' | translate }}
-    </label>
-
-    <!-- Not gated by isLandOrCommercial()/isPureLand() either — the facade faces some direction
-         and a gas hookup is just as relevant question for a house as for a commercial unit. -->
-    <div class="grid-3">
-      <label>
-        {{ 'listingForm.facadeOrientation' | translate }}
-        <select id="facadeOrientation" formControlName="facadeOrientation" name="facadeOrientation">
-          <option [ngValue]="null">{{ 'listingForm.notSpecified' | translate }}</option>
-          <option value="norte">{{ 'listingForm.orientationNorte' | translate }}</option>
-          <option value="sur">{{ 'listingForm.orientationSur' | translate }}</option>
-          <option value="este">{{ 'listingForm.orientationEste' | translate }}</option>
-          <option value="oeste">{{ 'listingForm.orientationOeste' | translate }}</option>
-          <option value="noreste">{{ 'listingForm.orientationNoreste' | translate }}</option>
-          <option value="noroeste">{{ 'listingForm.orientationNoroeste' | translate }}</option>
-          <option value="sureste">{{ 'listingForm.orientationSureste' | translate }}</option>
-          <option value="suroeste">{{ 'listingForm.orientationSuroeste' | translate }}</option>
-        </select>
+    @if (showDetailsSection()) {
+      <!-- Not gated by isLandOrCommercial() like the rest of that section — a corner lot and a
+           paved street are just as relevant for a house or apartment building as for raw land or
+           a commercial parcel. -->
+      <label class="checkbox-label">
+        <input type="checkbox" id="isCornerLot" formControlName="isCornerLot" name="isCornerLot" />
+        {{ 'listingForm.isCornerLot' | translate }}
       </label>
-      <label class="checkbox-label"><input type="checkbox" id="hasNaturalGas" formControlName="hasNaturalGas" name="hasNaturalGas" />{{ 'listingForm.hasNaturalGas' | translate }}</label>
-      <label class="checkbox-label"><input type="checkbox" id="hasLpGas" formControlName="hasLpGas" name="hasLpGas" />{{ 'listingForm.hasLpGas' | translate }}</label>
-      <label class="checkbox-label"><input type="checkbox" id="hasCistern" formControlName="hasCistern" name="hasCistern" />{{ 'listingForm.hasCistern' | translate }}</label>
-      @if (isWellAvailable()) {
-        <label class="checkbox-label"><input type="checkbox" id="hasWell" formControlName="hasWell" name="hasWell" />{{ 'listingForm.hasWell' | translate }}</label>
+
+      <label class="checkbox-label">
+        <input type="checkbox" id="hasPavedStreet" formControlName="hasPavedStreet" name="hasPavedStreet" />
+        {{ 'listingForm.hasPavedStreet' | translate }}
+      </label>
+
+      <!-- Not gated by isLandOrCommercial()/isPureLand() either — the facade faces some direction
+           and a gas hookup is just as relevant question for a house as for a commercial unit. -->
+      <div class="grid-3">
+        <label>
+          {{ 'listingForm.facadeOrientation' | translate }}
+          <select id="facadeOrientation" formControlName="facadeOrientation" name="facadeOrientation">
+            <option [ngValue]="null">{{ 'listingForm.notSpecified' | translate }}</option>
+            <option value="norte">{{ 'listingForm.orientationNorte' | translate }}</option>
+            <option value="sur">{{ 'listingForm.orientationSur' | translate }}</option>
+            <option value="este">{{ 'listingForm.orientationEste' | translate }}</option>
+            <option value="oeste">{{ 'listingForm.orientationOeste' | translate }}</option>
+            <option value="noreste">{{ 'listingForm.orientationNoreste' | translate }}</option>
+            <option value="noroeste">{{ 'listingForm.orientationNoroeste' | translate }}</option>
+            <option value="sureste">{{ 'listingForm.orientationSureste' | translate }}</option>
+            <option value="suroeste">{{ 'listingForm.orientationSuroeste' | translate }}</option>
+          </select>
+        </label>
+        <label class="checkbox-label"><input type="checkbox" id="hasNaturalGas" formControlName="hasNaturalGas" name="hasNaturalGas" />{{ 'listingForm.hasNaturalGas' | translate }}</label>
+        <label class="checkbox-label"><input type="checkbox" id="hasLpGas" formControlName="hasLpGas" name="hasLpGas" />{{ 'listingForm.hasLpGas' | translate }}</label>
+        <label class="checkbox-label"><input type="checkbox" id="hasCistern" formControlName="hasCistern" name="hasCistern" />{{ 'listingForm.hasCistern' | translate }}</label>
+        @if (isWellAvailable()) {
+          <label class="checkbox-label"><input type="checkbox" id="hasWell" formControlName="hasWell" name="hasWell" />{{ 'listingForm.hasWell' | translate }}</label>
+        }
+      </div>
+
+      @if (form.value.hasCistern) {
+        <label>
+          {{ 'listingForm.cisternCapacityLiters' | translate }}
+          <input type="number" id="cisternCapacityLiters" formControlName="cisternCapacityLiters" name="cisternCapacityLiters" min="0" />
+          <app-form-error [control]="form.controls.cisternCapacityLiters" />
+        </label>
       }
-    </div>
-
-    @if (form.value.hasCistern) {
-      <label>
-        {{ 'listingForm.cisternCapacityLiters' | translate }}
-        <input type="number" id="cisternCapacityLiters" formControlName="cisternCapacityLiters" name="cisternCapacityLiters" min="0" />
-        <app-form-error [control]="form.controls.cisternCapacityLiters" />
-      </label>
     }
 
     @if (!isLandOrCommercial() || (isShoppingPlaza() && form.value.hasApartmentUnit)) {
@@ -354,7 +360,7 @@
       <app-form-error [control]="form.controls.areaSqm" />
     </label>
 
-    @if (!isPureLand()) {
+    @if (showDetailsSection() && !isPureLand()) {
       <div class="grid-3">
         <label>
           {{ 'listingForm.parkingSpaces' | translate }}
@@ -396,7 +402,7 @@
       </div>
     }
 
-    @if (!isPureLand()) {
+    @if (showDetailsSection() && !isPureLand()) {
       <div class="grid-2">
         <label>
           {{ 'listingForm.yearBuilt' | translate }}
@@ -416,7 +422,7 @@
       </div>
     }
 
-    @if (!isLandOrCommercial()) {
+    @if (showDetailsSection() && !isLandOrCommercial()) {
       <label>
         {{ 'listingForm.hoaFee' | translate }}
         <input type="text" id="hoaFee" inputmode="numeric" formControlName="hoaFee" name="hoaFee" appCurrencyInput />
@@ -424,7 +430,7 @@
       </label>
     }
 
-    @if (!isPureLand()) {
+    @if (showDetailsSection() && !isPureLand()) {
       <label class="checkbox-label">
         <input type="checkbox" id="hasHeatingCooling" formControlName="hasHeatingCooling" name="hasHeatingCooling" />
         {{ 'listingForm.hasHeatingCooling' | translate }}
@@ -435,7 +441,7 @@
       </label>
     }
 
-    @if (isHouseOrApartment()) {
+    @if (showDetailsSection() && isHouseOrApartment()) {
       <div class="land-commercial-section">
         <h3 class="section-title">{{ 'listingForm.roomsTitle' | translate }}</h3>
         <div class="grid-3">
@@ -463,62 +469,77 @@
       </div>
     }
 
-    <label>
-      {{ 'listingForm.videoTourUrl' | translate }}
-      <input type="url" id="videoTourUrl" formControlName="videoTourUrl" name="videoTourUrl" placeholder="https://..." maxlength="2048" />
-      <app-form-error [control]="form.controls.videoTourUrl" />
-    </label>
-
-    <p class="field-label">{{ 'listingForm.photos' | translate }}</p>
-    <!-- Two separate inputs, not one: capture="environment" reliably skips straight to the
-         camera on mobile (confirmed, especially on Android) instead of falling back to the
-         gallery/file chooser the way the old single-input comment here assumed — there was no
-         way to pick an existing photo without this split. "Elegir de la galería" comes first
-         since it's the only option on desktop; "Tomar foto" is hidden there entirely (see
-         .take-photo-field in the CSS) instead of shown as a second, functionally-identical file
-         dialog with a misleading camera label. -->
-    <div class="photo-inputs">
+    @if (showDetailsSection()) {
       <label>
-        {{ 'listingForm.choosePhotos' | translate }}
-        <input type="file" accept="image/*" multiple (change)="onFilesSelected($event)" />
+        {{ 'listingForm.videoTourUrl' | translate }}
+        <input type="url" id="videoTourUrl" formControlName="videoTourUrl" name="videoTourUrl" placeholder="https://..." maxlength="2048" />
+        <app-form-error [control]="form.controls.videoTourUrl" />
       </label>
-      <label class="take-photo-field">
-        {{ 'listingForm.takePhoto' | translate }}
-        <input type="file" accept="image/*" capture="environment" (change)="onFilesSelected($event)" />
-      </label>
-    </div>
 
-    @if (displayImages().length) {
-      <p class="photo-reorder-hint">{{ 'listingForm.photoReorderHint' | translate }}</p>
-      <div class="photo-list">
-        @for (url of displayImages(); track $index) {
-          <div
-            class="photo-thumb"
-            draggable="true"
-            [class.dragging]="draggedPhotoIndex() === $index"
-            (dragstart)="onPhotoDragStart($event, $index)"
-            (dragover)="onPhotoDragOver($event)"
-            (drop)="onPhotoDrop($event, $index)"
-            (dragend)="onPhotoDragEnd()"
-          >
-            <img [src]="url" [alt]="'Photo ' + ($index + 1)" />
-            <button type="button" class="remove-photo" (click)="removeImage($index)" [attr.aria-label]="'listingForm.removePhoto' | translate">
-              <svg class="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
-            </button>
-            @if ($index === 0) {
-              <span class="primary-badge">{{ 'listingForm.primaryPhoto' | translate }}</span>
-            } @else if (canBePrimary($index)) {
-              <button type="button" class="make-primary-btn" (click)="makePrimary($index)">{{ 'listingForm.makePrimaryPhoto' | translate }}</button>
-            }
-          </div>
-        }
+      <p class="field-label">{{ 'listingForm.photos' | translate }}</p>
+      <!-- Two separate inputs, not one: capture="environment" reliably skips straight to the
+           camera on mobile (confirmed, especially on Android) instead of falling back to the
+           gallery/file chooser the way the old single-input comment here assumed — there was no
+           way to pick an existing photo without this split. "Elegir de la galería" comes first
+           since it's the only option on desktop; "Tomar foto" is hidden there entirely (see
+           .take-photo-field in the CSS) instead of shown as a second, functionally-identical file
+           dialog with a misleading camera label. -->
+      <div class="photo-inputs">
+        <label>
+          {{ 'listingForm.choosePhotos' | translate }}
+          <input type="file" accept="image/*" multiple (change)="onFilesSelected($event)" />
+        </label>
+        <label class="take-photo-field">
+          {{ 'listingForm.takePhoto' | translate }}
+          <input type="file" accept="image/*" capture="environment" (change)="onFilesSelected($event)" />
+        </label>
       </div>
+
+      @if (displayImages().length) {
+        <p class="photo-reorder-hint">{{ 'listingForm.photoReorderHint' | translate }}</p>
+        <div class="photo-list">
+          @for (url of displayImages(); track $index) {
+            <div
+              class="photo-thumb"
+              draggable="true"
+              [class.dragging]="draggedPhotoIndex() === $index"
+              (dragstart)="onPhotoDragStart($event, $index)"
+              (dragover)="onPhotoDragOver($event)"
+              (drop)="onPhotoDrop($event, $index)"
+              (dragend)="onPhotoDragEnd()"
+            >
+              <img [src]="url" [alt]="'Photo ' + ($index + 1)" />
+              <button type="button" class="remove-photo" (click)="removeImage($index)" [attr.aria-label]="'listingForm.removePhoto' | translate">
+                <svg class="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+              </button>
+              @if ($index === 0) {
+                <span class="primary-badge">{{ 'listingForm.primaryPhoto' | translate }}</span>
+              } @else if (canBePrimary($index)) {
+                <button type="button" class="make-primary-btn" (click)="makePrimary($index)">{{ 'listingForm.makePrimaryPhoto' | translate }}</button>
+              }
+            </div>
+          }
+        </div>
+      }
     }
 
     <div class="actions">
-      <button type="submit" class="primary" [disabled]="isSubmitting()" [class.loading]="isSubmitting()">
-        {{ (isSubmitting() ? (isEditMode ? 'listingForm.saving' : 'listingForm.creating') : (isEditMode ? 'listingForm.saveSubmit' : 'listingForm.createSubmit')) | translate }}
-      </button>
+      @if (showDetailsSection()) {
+        <button type="submit" class="primary" [disabled]="isSubmitting()" [class.loading]="isSubmitting()">
+          {{ (isSubmitting() ? (isEditMode ? 'listingForm.saving' : 'listingForm.creating') : (isEditMode ? 'listingForm.saveSubmit' : 'listingForm.createSubmit')) | translate }}
+        </button>
+      } @else {
+        <!-- type="button" on purpose — never triggers ngSubmit/submit(), so the anonymous "paso
+             1" can never publish anything incomplete even if this markup is ever reached by
+             mistake (submit() also independently refuses to save with zero photos, as a second,
+             redundant safety net). -->
+        <button type="button" class="primary" (click)="continueWithAccount('register')">
+          {{ 'listingForm.continueCreateAccount' | translate }}
+        </button>
+        <button type="button" class="link-action" (click)="continueWithAccount('login')">
+          {{ 'listingForm.continueHaveAccount' | translate }}
+        </button>
+      }
       <!-- Creating a listing only ever gets here from the map's "add property" flow (see
            hasCoordinatesGuard) — cancelling should return there, not to the unrelated /listings
            index. Editing isn't guarded that way, so /listings stays the right fallback there. -->

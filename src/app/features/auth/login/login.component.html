@@ -29,5 +29,5 @@
   </div>
 
   <p class="switch"><a [routerLink]="translation.path('forgotPassword')">{{ 'login.forgotPassword' | translate }}</a></p>
-  <p class="switch">{{ 'login.noAccount' | translate }} <a [routerLink]="translation.path('register')">{{ 'login.registerLink' | translate }}</a></p>
+  <p class="switch">{{ 'login.noAccount' | translate }} <a [routerLink]="translation.path('register')" [queryParams]="returnTo ? { returnTo } : {}">{{ 'login.registerLink' | translate }}</a></p>
 </div>

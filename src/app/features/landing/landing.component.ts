@@ -14,7 +14,6 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { ListingGridComponent } from '../../shared/components/listing-grid/listing-grid.component';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { AuthService } from '../../core/services/auth.service';
 import { SeoService } from '../../core/services/seo.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ListingService } from '../../core/services/listing.service';
@@ -51,7 +50,7 @@ export class LandingComponent {
   // fallback a real visitor needs; this widget is a teaser, not the site's actual map tool.
   readonly mapPreviewFailed = signal(false);
 
-  constructor(protected readonly auth: AuthService, protected readonly translation: TranslationService, seo: SeoService) {
+  constructor(protected readonly translation: TranslationService, seo: SeoService) {
     seo.set({
       title: 'Casas, departamentos y terrenos en venta y renta',
       description: 'Encuentra tu próxima propiedad en México: casas, departamentos y terrenos en venta y renta, con agentes e inmobiliarias verificadas.',
@@ -62,11 +61,10 @@ export class LandingComponent {
 
     // afterNextRender (not AfterViewInit) because this view is server-rendered: AfterViewInit
     // can fire before hydration finishes repairing the DOM. A @ViewChild captured at that
-    // point can still go stale moments later: this page's hero reads auth.isAuthenticated(),
-    // which the server can't answer the same way the client can (no localStorage), so the
-    // mismatch makes Angular redo this component's DOM ~25-60ms after the first render. The
-    // 150ms delay — comfortably past that window — plus re-reading the ViewChild at that later
-    // point rather than closing over an earlier value, is what actually dodges it.
+    // point can still go stale moments later if Angular redoes this component's DOM shortly
+    // after the first render (hydration-mismatch re-render). The 150ms delay — comfortably past
+    // that window — plus re-reading the ViewChild at that later point rather than closing over
+    // an earlier value, is what actually dodges it.
     afterNextRender(() => {
       setTimeout(() => {
         this.revealOnScroll(this.corridorRef?.nativeElement);
@@ -95,9 +93,9 @@ export class LandingComponent {
   // The hero's map container is static markup (always in the DOM, unlike the old approach where
   // it only appeared once the featured section's own @if flipped to its success branch), but
   // this still waits a frame before touching it: this component's own hero can still get
-  // destroyed and rebuilt ~25-60ms after first paint (see the hydration-mismatch comment on
-  // afterNextRender above) because the hero also reads auth.isAuthenticated(). Building the map
-  // into a container that then gets thrown away would silently orphan it.
+  // destroyed and rebuilt shortly after first paint (see the hydration-mismatch comment on
+  // afterNextRender above). Building the map into a container that then gets thrown away would
+  // silently orphan it.
   private initPreviewMapOnceReady(): void {
     requestAnimationFrame(() => this.buildPreviewMap());
   }

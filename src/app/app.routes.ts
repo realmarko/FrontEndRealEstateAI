@@ -64,8 +64,13 @@ export const routes: Routes = [
         (m) => m.ListingListComponent
       )
   }),
+  // No authGuard here on purpose: an anonymous visitor can fill in basic data + location first
+  // (ListingFormComponent's own showDetailsSection gate decides what's visible/submittable while
+  // signed out) and only gets asked to create an account right before finishing with photos — see
+  // the "Quitar el registro como primer paso" plan. hasCoordinatesGuard still applies: a listing
+  // can only be started from the map's "confirmar ubicación" flow either way.
   ...pairRoutes('listings', 'new', {
-    canActivate: [authGuard, hasCoordinatesGuard],
+    canActivate: [hasCoordinatesGuard],
     loadComponent: () =>
       import('./features/listings/listing-form/listing-form.component').then(
         (m) => m.ListingFormComponent

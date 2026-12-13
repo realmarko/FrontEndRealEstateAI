@@ -52,7 +52,7 @@
         <p class="hero-body">{{ 'landing.heroBody' | translate }}</p>
         <div class="hero-ctas">
           <a class="btn btn-primary" [routerLink]="translation.path('listings')">{{ 'landing.heroSearchCta' | translate }}</a>
-          <a class="btn btn-ghost" [routerLink]="auth.isAuthenticated() ? translation.path('map') : translation.path('login')">
+          <a class="btn btn-ghost" [routerLink]="translation.path('map')">
             {{ 'landing.heroListCta' | translate }}
           </a>
         </div>
@@ -199,7 +199,7 @@
         </div>
         <div class="footer-col">
           <h4>{{ 'landing.footerAccount' | translate }}</h4>
-          <a [routerLink]="auth.isAuthenticated() ? translation.path('map') : translation.path('login')">{{ 'landing.footerList' | translate }}</a>
+          <a [routerLink]="translation.path('map')">{{ 'landing.footerList' | translate }}</a>
           <a [routerLink]="translation.path('login')">{{ 'landing.footerLogin' | translate }}</a>
           <a [routerLink]="translation.path('forAgents')">{{ 'landing.footerForAgents' | translate }}</a>
           <a [routerLink]="translation.path('sellLand')">{{ 'landing.footerSellLand' | translate }}</a>

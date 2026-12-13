@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -32,6 +32,19 @@ export class LoginComponent implements AfterViewInit {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
+
+  // Lets a flow that detoured here for auth (e.g. the anonymous "publicar propiedad" draft) land
+  // back where it started instead of always falling through to /map — only accepted when it's a
+  // relative, in-app path, never an absolute/external URL a crafted link could point elsewhere.
+  protected readonly returnTo = this.sanitizeReturnTo(inject(ActivatedRoute).snapshot.queryParamMap.get('returnTo'));
+
+  private sanitizeReturnTo(value: string | null): string | null {
+    return value && value.startsWith('/') && !value.startsWith('//') ? value : null;
+  }
+
+  private postLoginDestination(): string {
+    return this.returnTo ?? this.translation.path('map');
+  }
 
   constructor() {
     inject(SeoService).set({
@@ -65,7 +78,7 @@ export class LoginComponent implements AfterViewInit {
 
   private onGoogleCredential(idToken: string): void {
     this.auth.loginWithGoogle(idToken).subscribe({
-      next: () => this.router.navigateByUrl(this.translation.path('map')),
+      next: () => this.router.navigateByUrl(this.postLoginDestination()),
       error: () => this.notification.error('auth.errors.googleSignInFailed')
     });
   }
@@ -79,7 +92,7 @@ export class LoginComponent implements AfterViewInit {
       const accessToken = await loginWithFacebookSdk();
       // No role sent here — same reasoning as the Google button above.
       this.auth.loginWithFacebook(accessToken).subscribe({
-        next: () => this.router.navigateByUrl(this.translation.path('map')),
+        next: () => this.router.navigateByUrl(this.postLoginDestination()),
         error: () => this.notification.error('auth.errors.facebookSignInFailed')
       });
     } catch {
@@ -95,14 +108,17 @@ export class LoginComponent implements AfterViewInit {
     }
 
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigateByUrl(this.translation.path('map')),
+      next: () => this.router.navigateByUrl(this.postLoginDestination()),
       // A 403 here means AuthController.Login found valid credentials but the account's email
       // isn't confirmed yet — route straight to the verify-email screen (with the email
       // pre-filled and a resend option) instead of the dead-end "invalid credentials" message.
+      // returnTo (when present) carries through so the detour still lands back where it started.
       error: (err: HttpErrorResponse) => {
         if (err.status === 403 && err.error?.requiresVerification) {
           this.notification.error('auth.errors.emailNotVerified');
-          this.router.navigate([this.translation.path('verifyEmail')], { queryParams: { email: err.error.email } });
+          const queryParams: Record<string, string> = { email: err.error.email };
+          if (this.returnTo) queryParams['returnTo'] = this.returnTo;
+          this.router.navigate([this.translation.path('verifyEmail')], { queryParams });
           return;
         }
         this.notification.error('auth.errors.invalidCredentials');

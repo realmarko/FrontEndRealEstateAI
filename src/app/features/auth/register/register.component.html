@@ -61,5 +61,5 @@
     </button>
   </div>
 
-  <p class="switch">{{ 'register.haveAccount' | translate }} <a [routerLink]="translation.path('login')">{{ 'register.loginLink' | translate }}</a></p>
+  <p class="switch">{{ 'register.haveAccount' | translate }} <a [routerLink]="translation.path('login')" [queryParams]="returnTo ? { returnTo } : {}">{{ 'register.loginLink' | translate }}</a></p>
 </div>

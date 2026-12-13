@@ -44,6 +44,13 @@ const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS_PER_LISTING = 20;
 
+// Holds the "paso 1" basic fields + location while an anonymous visitor detours through
+// register/login — sessionStorage (not localStorage) on purpose: this is a single-visit, same-tab
+// continuation, not a cross-session saved draft (see the plan's own "fuera de alcance" note on a
+// real persisted draft entity). Never holds photos (Files aren't serializable, and this step never
+// collects them anyway — see showDetailsSection's own comment).
+const ANONYMOUS_DRAFT_STORAGE_KEY = 'listingForm.anonymousDraft';
+
 // Returns a new array with the item at fromIndex relocated to toIndex — used by the photo
 // gallery's drag-to-reorder and "Hacer principal" button (see reorderImages).
 function moveItem<T>(array: T[], fromIndex: number, toIndex: number): T[] {
@@ -253,6 +260,12 @@ export class ListingFormComponent {
   readonly showMainForm = computed(() => !this.isEditMode || this.isOwnListing());
   readonly showOwnerContactSection = computed(() => this.isEditMode && this.isAdmin());
 
+  // Gates the detail/amenity sections, photos and the real "Publicar" submit — an anonymous
+  // visitor creating a listing only fills basic data + location (see the "Quitar el registro como
+  // primer paso" plan); editing is always the full form (an edit can only be reached by an
+  // authenticated owner/admin already, via authGuard on 'listings/:id/edit').
+  readonly showDetailsSection = computed(() => this.isEditMode || this.auth.isAuthenticated());
+
   readonly ownerContactForm = this.fb.nonNullable.group({
     hideAgentContact: [false],
     ownerContactName: [''],
@@ -345,12 +358,19 @@ export class ListingFormComponent {
     // (possibly null, e.g. published before the agent joined this agency), and these two HTTP
     // calls have no ordering guarantee — auto-selecting here too could silently overwrite that
     // value with this agency's id if this response happens to land after patchValue().
-    this.brokerageService.fetchMine().subscribe((agencies) => {
-      this.myAgencies.set(agencies);
-      if (!this.isEditMode && agencies.length === 1 && !this.form.controls.brokerageId.value) {
-        this.form.controls.brokerageId.setValue(agencies[0].id);
-      }
-    });
+    // Agent-only data the anonymous "paso 1" never shows (see showDetailsSection) — skipping the
+    // call while signed out avoids a pointless 401 round-trip (the global auth interceptor only
+    // forces a logout/redirect for an already-expired SESSION, i.e. when auth.token is set, so
+    // this wouldn't hijack navigation either way, but there's nothing for an anonymous visitor to
+    // do with their own agencies before they even have an account).
+    if (this.auth.isAuthenticated()) {
+      this.brokerageService.fetchMine().subscribe((agencies) => {
+        this.myAgencies.set(agencies);
+        if (!this.isEditMode && agencies.length === 1 && !this.form.controls.brokerageId.value) {
+          this.form.controls.brokerageId.setValue(agencies[0].id);
+        }
+      });
+    }
 
     // The other direction: typing a price-per-m² computes and writes the total price. emitEvent
     // defaults to true here so the template (which reads form.value.price directly, not via an
@@ -384,12 +404,68 @@ export class ListingFormComponent {
         });
       });
     } else if (this.lat !== null && this.lng !== null) {
+      // Back from the register/login detour (see continueWithAccount below) with a "paso 1"
+      // draft waiting — restore it instead of the plain reverse-geocode autofill below, which
+      // would otherwise overwrite the address fields the visitor already typed/confirmed.
+      const draft = this.auth.isAuthenticated() ? this.consumeAnonymousDraft() : null;
+      if (draft) {
+        // Cast: the draft is untyped JSON round-tripped through sessionStorage, not a real
+        // ListingInput — same trust level as any other externally-sourced data patched into this
+        // form (the visitor can freely edit every field afterward either way).
+        this.form.patchValue(draft as any);
+        this.syncPricePerSqmFromPrice();
+        return;
+      }
+
       // Arriving here from the map's "Continue with this location" — best-effort autofill so
       // the owner doesn't have to retype an address the map already knows the coordinates of.
       // Never blocks or fails the form: every address field stays freely editable regardless of
       // whether (or how much of) this succeeds.
       this.reverseGeocodeAddress(this.lat, this.lng);
     }
+  }
+
+  // sessionStorage, not localStorage (see ANONYMOUS_DRAFT_STORAGE_KEY's own comment) — wrapped in
+  // try/catch for the same reason as consumeAnonymousDraft below: unavailable in a server-rendered
+  // context, and failing to save a draft should never block the actual navigation to register/login.
+  // Tags the draft with the lat/lng it was written for so a later, unrelated "add listing" visit in
+  // the same browser tab (e.g. this visitor abandoned the register/login detour, or someone else
+  // reuses the tab afterward) can never have it silently applied to a different listing.
+  private saveAnonymousDraft(): void {
+    try {
+      const payload = { lat: this.lat, lng: this.lng, value: this.form.getRawValue() };
+      sessionStorage.setItem(ANONYMOUS_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Privacy mode / storage disabled / no `sessionStorage` global (SSR) — the visitor just
+      // retypes the basic fields after registering; not worth failing continueWithAccount over.
+    }
+  }
+
+  // Reads and clears the draft in one step — it's only ever meant to be consumed once, right
+  // after the register/login detour lands back on this same route. Only returns it when its
+  // stored lat/lng matches the current one (see saveAnonymousDraft) — otherwise it's a stale
+  // leftover from a different, unrelated listing and must not be applied here.
+  private consumeAnonymousDraft(): Record<string, unknown> | null {
+    try {
+      const raw = sessionStorage.getItem(ANONYMOUS_DRAFT_STORAGE_KEY);
+      if (!raw) return null;
+      sessionStorage.removeItem(ANONYMOUS_DRAFT_STORAGE_KEY);
+      const parsed = JSON.parse(raw) as { lat: number | null; lng: number | null; value: Record<string, unknown> };
+      if (parsed.lat !== this.lat || parsed.lng !== this.lng) return null;
+      return parsed.value;
+    } catch {
+      return null;
+    }
+  }
+
+  // The "paso 1" CTA (shown instead of the real submit button while showDetailsSection() is
+  // false, see the template): saves what's been typed so far, then sends the visitor to create an
+  // account or log in, with returnTo pointing right back at this same lat/lng so they land on
+  // "paso 2" (photos + remaining details) instead of starting over.
+  continueWithAccount(destination: 'register' | 'login'): void {
+    this.saveAnonymousDraft();
+    const returnTo = `${this.translation.path('listings', 'new')}?lat=${this.lat}&lng=${this.lng}`;
+    this.router.navigate([this.translation.path(destination)], { queryParams: { returnTo } });
   }
 
   private syncPricePerSqmFromPrice(): void {
