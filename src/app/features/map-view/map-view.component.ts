@@ -654,6 +654,20 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // type to start "in analyze mode" for before they've chosen one.
   readonly selectedOpportunityCategory = signal<OpportunityCategoryKey | null>(null);
 
+  // The toolbar's icon-only toggles (POI/freehand/fraccionamientos/appreciation/oportunidad/
+  // opportunity) collapsed into one dropdown, opened from a single button below "Agregar
+  // propiedad" — explicit user request, 2026-12-13: that row of bare icons wasn't self-explanatory,
+  // so the dropdown's own items show each one's former tooltip text next to its icon instead.
+  readonly showToolsMenu = signal(false);
+
+  toggleToolsMenu(): void {
+    this.showToolsMenu.update((open) => !open);
+  }
+
+  closeToolsMenu(): void {
+    this.showToolsMenu.set(false);
+  }
+
   readonly poiCategories = POI_CATEGORIES;
   readonly poiGroups = POI_GROUPS;
   readonly showPoiChecklist = signal(false);

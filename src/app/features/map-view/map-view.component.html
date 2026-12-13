@@ -246,115 +246,128 @@
             >
               {{ (addBrokerageMode ? 'map.clickToPlace' : 'map.addBrokerage') | translate }}
             </button>
-            <!-- Unlike the two buttons above (which stay put and relabel themselves while their
-                 own mode is active), poi/freehand fully leave the DOM during addMode/
-                 addBrokerageMode — they'd conflict with placing a pin, and nothing sits after
-                 them inside this wrapper for their removal to shift out of place. -->
-            <ng-container *ngIf="!addMode && !addBrokerageMode">
-              <div class="picker-anchor">
+          </div>
+        </div>
+        <!-- Below "Agregar propiedad" (not inside .map-toolbar's own row) so it reads as a
+             second-level menu: a single trigger collapses the poi/freehand/fraccionamientos/
+             appreciation/oportunidad/opportunity icon toggles that used to sit in a bare row —
+             explicit user request, 2026-12-13, since an icon-only row wasn't self-explanatory.
+             Hides during addMode/addBrokerageMode for the same reason the icons themselves used
+             to: everything here conflicts with placing a pin. -->
+        <ng-container *ngIf="!addMode && !addBrokerageMode">
+          <div class="picker-anchor tools-menu-anchor">
+            <button
+              id="map-tools-menu-btn"
+              type="button"
+              class="tools-menu-btn"
+              [class.active]="showToolsMenu()"
+              [attr.aria-label]="'map.toolsMenu' | translate"
+              [attr.aria-expanded]="showToolsMenu()"
+              (click)="toggleToolsMenu()"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M3 12h18" />
+              </svg>
+              <span>{{ 'map.toolsMenu' | translate }}</span>
+            </button>
+            @if (showToolsMenu()) {
+              <div class="tools-menu-dropdown" role="menu">
                 <button
                   id="map-poi-toggle-btn"
                   type="button"
-                  class="poi-toggle-btn"
-                  appTooltip="map.togglePoi"
+                  class="tools-menu-item"
+                  role="menuitem"
                   [class.active]="showPoiChecklist()"
-                  [attr.aria-label]="'map.togglePoi' | translate"
-                  [attr.aria-expanded]="showPoiChecklist()"
-                  (click)="togglePoiChecklist()"
+                  [attr.aria-pressed]="showPoiChecklist()"
+                  (click)="togglePoiChecklist(); closeToolsMenu()"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 3 2 8l10 5 10-5-10-5z" />
                     <path d="M2 12l10 5 10-5" />
                     <path d="M2 16l10 5 10-5" />
                   </svg>
+                  <span>{{ 'map.togglePoi' | translate }}</span>
+                </button>
+                <button
+                  id="map-freehand-btn"
+                  type="button"
+                  class="tools-menu-item"
+                  role="menuitem"
+                  [class.active]="freehandMode"
+                  [attr.aria-pressed]="freehandMode"
+                  (click)="toggleFreehandMode(); closeToolsMenu()"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" />
+                  </svg>
+                  <span>{{ 'map.freehandDraw' | translate }}</span>
+                </button>
+                <button
+                  id="map-fraccionamientos-toggle-btn"
+                  type="button"
+                  class="tools-menu-item"
+                  role="menuitem"
+                  [class.active]="showFraccionamientos()"
+                  [attr.aria-pressed]="showFraccionamientos()"
+                  (click)="toggleFraccionamientos(); closeToolsMenu()"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9v11h14V9" /><path d="M9 20v-6h6v6" />
+                  </svg>
+                  <span>{{ 'map.toggleFraccionamientos' | translate }}</span>
+                </button>
+                <button
+                  id="map-appreciation-toggle-btn"
+                  type="button"
+                  class="tools-menu-item"
+                  role="menuitem"
+                  [class.active]="showAppreciationLayer()"
+                  [attr.aria-pressed]="showAppreciationLayer()"
+                  (click)="toggleAppreciationLayer(!showAppreciationLayer()); closeToolsMenu()"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 17l6-6 4 4 7-7" /><path d="M14 8h7v7" />
+                  </svg>
+                  <span>{{ 'map.appreciationLayer' | translate }}</span>
+                </button>
+                <button
+                  id="map-oportunidad-toggle-btn"
+                  type="button"
+                  class="tools-menu-item"
+                  role="menuitem"
+                  [class.active]="showOportunidadLayer()"
+                  [attr.aria-pressed]="showOportunidadLayer()"
+                  (click)="toggleOportunidadLayer(!showOportunidadLayer()); closeToolsMenu()"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
+                  </svg>
+                  <span>{{ 'map.oportunidadLayer' | translate }}</span>
+                </button>
+                <!-- No persistent "armed" banner or loading text here (unlike add-property/
+                     add-brokerage's in-place button text) — selectOpportunityCategory and
+                     analyzeOpportunity fire toasts with the same messages instead, via
+                     NotificationService.info/loading. The checklist panel staying open with the
+                     picked category checked already shows the mode is armed, and a toast can
+                     never shift this menu's position the way these inline messages used to. -->
+                <button
+                  id="map-opportunity-btn"
+                  type="button"
+                  class="tools-menu-item"
+                  role="menuitem"
+                  [class.active]="showOpportunityChecklist()"
+                  [attr.aria-pressed]="showOpportunityChecklist()"
+                  (click)="toggleOpportunityChecklist(); closeToolsMenu()"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 3v18h18" /><path d="M18 9l-5 5-4-4-4 4" />
+                  </svg>
+                  <span>{{ 'map.analyzeOpportunity' | translate }}</span>
                 </button>
               </div>
-              <button
-                id="map-freehand-btn"
-                type="button"
-                class="freehand-btn"
-                appTooltip="map.freehandDraw"
-                [class.active]="freehandMode"
-                [attr.aria-label]="'map.freehandDraw' | translate"
-                [attr.aria-pressed]="freehandMode"
-                (click)="toggleFreehandMode()"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" />
-                </svg>
-              </button>
-              <button
-                id="map-fraccionamientos-toggle-btn"
-                type="button"
-                class="fraccionamiento-toggle-btn"
-                appTooltip="map.toggleFraccionamientos"
-                [class.active]="showFraccionamientos()"
-                [attr.aria-label]="'map.toggleFraccionamientos' | translate"
-                [attr.aria-pressed]="showFraccionamientos()"
-                (click)="toggleFraccionamientos()"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9v11h14V9" /><path d="M9 20v-6h6v6" />
-                </svg>
-              </button>
-              <button
-                id="map-appreciation-toggle-btn"
-                type="button"
-                class="appreciation-toggle-btn"
-                appTooltip="map.appreciationLayer"
-                [class.active]="showAppreciationLayer()"
-                [attr.aria-label]="'map.appreciationLayer' | translate"
-                [attr.aria-pressed]="showAppreciationLayer()"
-                (click)="toggleAppreciationLayer(!showAppreciationLayer())"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 17l6-6 4 4 7-7" /><path d="M14 8h7v7" />
-                </svg>
-              </button>
-              <button
-                id="map-oportunidad-toggle-btn"
-                type="button"
-                class="oportunidad-toggle-btn"
-                appTooltip="map.oportunidadLayer"
-                [class.active]="showOportunidadLayer()"
-                [attr.aria-label]="'map.oportunidadLayer' | translate"
-                [attr.aria-pressed]="showOportunidadLayer()"
-                (click)="toggleOportunidadLayer(!showOportunidadLayer())"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
-                </svg>
-              </button>
-            </ng-container>
+            }
           </div>
-          <!-- Everything else in the toolbar competes for attention with placing/confirming a
-               pin, so it hides as soon as add-mode turns on (not just once a pin is placed) —
-               matching how the confirm card itself only appears once a pin is placed. -->
-          <ng-container *ngIf="!addMode && !addBrokerageMode">
-            <div class="picker-anchor">
-              <button
-                id="map-opportunity-btn"
-                type="button"
-                class="opportunity-btn"
-                appTooltip="map.analyzeOpportunity"
-                [class.active]="showOpportunityChecklist()"
-                [attr.aria-label]="'map.analyzeOpportunity' | translate"
-                [attr.aria-expanded]="showOpportunityChecklist()"
-                (click)="toggleOpportunityChecklist()"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 3v18h18" /><path d="M18 9l-5 5-4-4-4 4" />
-                </svg>
-              </button>
-            </div>
-            <!-- No persistent "armed" banner or loading text here (unlike add-property/
-                 add-brokerage's in-place button text) — selectOpportunityCategory and
-                 analyzeOpportunity fire toasts with the same messages instead, via
-                 NotificationService.info/loading. The checklist panel staying open with the
-                 picked category checked already shows the mode is armed, and a toast can never
-                 shift another button's position the way these inline messages used to. -->
-          </ng-container>
-        </div>
+        </ng-container>
       </div>
       }
 

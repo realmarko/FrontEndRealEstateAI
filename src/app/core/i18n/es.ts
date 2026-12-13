@@ -705,6 +705,7 @@ export const es: Record<string, string> = {
   'map.cancelLocation': 'Cancelar',
   'map.viewDetails': 'Ver detalles',
   'map.myListings': 'Mis propiedades',
+  'map.toolsMenu': 'Más herramientas',
   'map.togglePoi': 'Mostrar capas del mapa',
   'map.poiLayersTitle': 'Capas de interés',
   'map.poiGroupEducation': 'Educación',

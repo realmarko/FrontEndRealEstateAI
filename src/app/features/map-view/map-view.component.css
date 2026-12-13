@@ -821,6 +821,97 @@
 }
 
 
+/* Single trigger replacing the former bare row of icon toggles (poi/freehand/fraccionamientos/
+   appreciation/oportunidad/opportunity) — sits below .map-toolbar (see .map-toolbar-wrap's own
+   column layout in map-view.component.html) so it reads as "Agregar propiedad"'s own secondary
+   menu. Same pill shape as .add-property-btn, not the small square icon buttons it replaces,
+   since it now carries a label too. */
+.tools-menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: none;
+  border-radius: 4px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  background: #fff;
+  color: #000000;
+}
+
+.tools-menu-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.tools-menu-btn.active {
+  background: #000000;
+  color: #fff;
+}
+
+/* Anchors the dropdown panel directly under the trigger button — .picker-anchor already supplies
+   position: relative, this just adds the column stacking the trigger/panel need (.picker-anchor
+   itself is a row flex, used elsewhere for a button sitting beside its own anchor point). */
+.tools-menu-anchor {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.tools-menu-dropdown {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 15rem;
+  max-width: calc(100vw - 2rem);
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.4rem;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.2);
+}
+
+/* Each item shows the icon + label the former icon-only button carried only as a tooltip — the
+   whole point of this redesign (explicit user request, 2026-12-13). */
+.tools-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: none;
+  border-radius: 6px;
+  padding: 0.55rem 0.7rem;
+  background: none;
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tools-menu-item:hover {
+  background: #f3f4f6;
+}
+
+.tools-menu-item svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: #000000;
+}
+
+.tools-menu-item.active {
+  background: #f3f4f6;
+  font-weight: 600;
+}
+
+.tools-menu-item.active svg {
+  color: var(--gold);
+}
+
 /* Historically anchored the panel under its own toggle button (position: relative + the panel's
    own position: absolute against THIS element) — the panel is now a direct child of .map-pane
    instead (see map-view.component.html), positioned against the map's own box so it can span the
