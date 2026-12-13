@@ -209,6 +209,7 @@ body {
 .auth-card input,
 .auth-card textarea,
 .auth-card select {
+  min-height: 44px;
   padding: 0.5rem 0.6rem;
   border: 1px solid #d1d5db;
   border-radius: 4px;
@@ -216,6 +217,7 @@ body {
 }
 
 .auth-card button {
+  min-height: 44px;
   padding: 0.6rem 1rem;
   background: var(--gold);
   color: var(--on-gold);

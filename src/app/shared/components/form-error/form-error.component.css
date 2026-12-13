@@ -1,4 +1,13 @@
+/* Always rendered (even with no message, as empty text) and height is reserved via line-height +
+   min-height, so a field flipping between valid/invalid never pushes the rest of the form up or
+   down. Deliberately not a visibility:hidden/visible toggle on top of this: this span carries
+   role="alert" (an implicit assertive live region), and a live region that starts out
+   visibility:hidden can go unannounced by a screen reader even once unhidden — keeping it always
+   visible (empty text already renders nothing) is simpler and doesn't risk that. */
 .form-error {
+  display: block;
+  min-height: 1rem;
+  line-height: 1rem;
   color: #dc2626;
   font-size: 0.8rem;
 }
