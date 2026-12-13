@@ -1,10 +1,10 @@
 <div class="modal-backdrop" (click)="close()">
-  <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal" #modalEl tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="deal-detail-modal-title" (click)="$event.stopPropagation()" (keydown.escape)="close()">
     <header class="modal-head">
       <div>
         <span class="stage-badge">{{ deal.currentStageName }}</span>
         <span class="deal-code">#{{ deal.id.slice(0, 8) }}</span>
-        <h2>{{ deal.propertyAddress }}</h2>
+        <h2 id="deal-detail-modal-title">{{ deal.propertyAddress }}</h2>
         <p class="client">{{ deal.clientName }}</p>
       </div>
       <button type="button" class="modal-close" [attr.aria-label]="'pipeline.detail.close' | translate" (click)="close()">

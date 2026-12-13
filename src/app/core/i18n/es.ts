@@ -673,6 +673,7 @@ export const es: Record<string, string> = {
   'listingForm.continueCreateAccount': 'Crear cuenta para continuar',
   'listingForm.continueHaveAccount': 'Ya tengo cuenta, iniciar sesión',
   'listingForm.continueAccountHint': 'Es gratis y toma menos de 1 minuto.',
+  'listingForm.photoAlt': 'Foto',
   'listingForm.ownerContactTitle': 'Contacto del propietario',
   'listingForm.ownerContactHint': 'Solo para administradores: reemplaza la tarjeta de contacto del agente en la página de la propiedad por la información del propietario real, escrita aquí como texto libre.',
   'listingForm.hideAgentContact': 'Ocultar el contacto del agente y mostrar el del propietario',

@@ -29,6 +29,9 @@
 
 .compare-clear {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   background: none;
   border: none;
   color: #cbd5e1;
@@ -40,6 +43,9 @@
 
 .compare-go {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   background: #c6a15b;
   color: #000000;
   border: none;
@@ -55,10 +61,15 @@
   background: #d4b273;
 }
 
+/* Below this width the WhatsApp FAB (fixed bottom-right, 48px, 16px margin — see
+   whatsapp-fab.component.css) sits in the same bottom-right corner this bar spans edge-to-edge
+   into: both are vertically within a few px of each other, so without the reserved gap the bar
+   visually collided with/covered the FAB whenever 2+ listings were selected for comparison
+   (2026-12-12 mobile-ux audit). */
 @media (max-width: 480px) {
   .compare-bar {
     left: 1rem;
-    right: 1rem;
+    right: calc(1rem + 56px);
     max-width: none;
     transform: none;
     gap: 0.6rem;

@@ -101,7 +101,9 @@
 .sl-form-card textarea:focus {
   outline: none;
   border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.2);
+  /* 0.2 opacity read as too faint next to the site's usual solid 2px focus ring — bumped to 0.45
+     for visibility without changing the glow look. */
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.45);
 }
 
 .sl-form-row {

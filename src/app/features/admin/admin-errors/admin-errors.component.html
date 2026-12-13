@@ -19,7 +19,7 @@
     <div class="error-list">
       @for (error of errors(); track groupKey(error)) {
         <div class="error-card" [class.resolved]="error.resolved">
-          <div class="error-summary" (click)="toggleExpanded(error)">
+          <div class="error-summary" role="button" tabindex="0" [attr.aria-expanded]="expandedKey() === groupKey(error)" (click)="toggleExpanded(error)" (keydown.enter)="toggleExpanded(error)" (keydown.space)="$event.preventDefault(); toggleExpanded(error)">
             <span class="badge" [class]="'source-' + error.source.toLowerCase()">{{ error.source }}</span>
             <span class="badge" [class]="'severity-' + error.severity.toLowerCase()">{{ error.severity }}</span>
             @if (error.count > 1) {

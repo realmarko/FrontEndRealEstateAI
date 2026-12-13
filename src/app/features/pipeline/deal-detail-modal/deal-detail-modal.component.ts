@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild, computed, signal } from '@angular/core';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { PipelineStage, SaleProcessDetail } from '../../../core/models/pipeline.model';
 
@@ -10,7 +10,9 @@ import { PipelineStage, SaleProcessDetail } from '../../../core/models/pipeline.
   templateUrl: './deal-detail-modal.component.html',
   styleUrl: './deal-detail-modal.component.css'
 })
-export class DealDetailModalComponent {
+export class DealDetailModalComponent implements AfterViewInit {
+  @ViewChild('modalEl') private readonly modalEl?: ElementRef<HTMLElement>;
+
   private readonly dealSignal = signal<SaleProcessDetail | null>(null);
 
   // A setter, not a plain field: the stage <select> needs to reset to the deal's current stage
@@ -73,5 +75,11 @@ export class DealDetailModalComponent {
 
   deleteDeal(): void {
     this.deleted.emit();
+  }
+
+  // Moves focus into the dialog on open — without this, a screen reader never announces that a
+  // modal appeared, and a keyboard user's focus stays wherever it was on the page behind it.
+  ngAfterViewInit(): void {
+    this.modalEl?.nativeElement.focus();
   }
 }

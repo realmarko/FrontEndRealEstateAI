@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
 import { AgentService } from '../../../core/services/agent.service';
 import { Agent } from '../../../core/models/agent.model';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -15,7 +15,9 @@ const SEARCH_DEBOUNCE_MS = 300;
   templateUrl: './transfer-listing-modal.component.html',
   styleUrl: './transfer-listing-modal.component.css'
 })
-export class TransferListingModalComponent {
+export class TransferListingModalComponent implements AfterViewInit {
+  @ViewChild('modalEl') private readonly modalEl?: ElementRef<HTMLElement>;
+
   private readonly agentService = inject(AgentService);
 
   @Input() sending = false;
@@ -72,5 +74,11 @@ export class TransferListingModalComponent {
     const agent = this.selectedAgent();
     if (!agent || this.sending) return;
     this.transfer.emit(agent);
+  }
+
+  // Moves focus into the dialog on open — without this, a screen reader never announces that a
+  // modal appeared, and a keyboard user's focus stays wherever it was on the page behind it.
+  ngAfterViewInit(): void {
+    this.modalEl?.nativeElement.focus();
   }
 }

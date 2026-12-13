@@ -68,7 +68,7 @@
     <div class="lead-list">
       @for (lead of leads(); track lead.id) {
         <div class="lead-card" [class.discarded]="lead.status === 'Descartado'" [class.closed]="lead.status === 'Cerrado'">
-          <div class="lead-summary" (click)="toggleExpanded(lead)">
+          <div class="lead-summary" role="button" tabindex="0" [attr.aria-expanded]="expandedId() === lead.id" (click)="toggleExpanded(lead)" (keydown.enter)="toggleExpanded(lead)" (keydown.space)="$event.preventDefault(); toggleExpanded(lead)">
             <span class="badge" [class]="'status-' + lead.status">{{ statusLabelKey(lead.status) | translate }}</span>
             <span class="name">{{ lead.name }}</span>
             <span class="location">{{ lead.location }}</span>

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { FormErrorComponent } from '../form-error/form-error.component';
@@ -22,7 +22,9 @@ export interface ViabilityReportRequestValue {
   templateUrl: './viability-report-modal.component.html',
   styleUrl: './viability-report-modal.component.css'
 })
-export class ViabilityReportModalComponent {
+export class ViabilityReportModalComponent implements AfterViewInit {
+  @ViewChild('modalEl') private readonly modalEl?: ElementRef<HTMLElement>;
+
   @Input() sending = false;
   @Input() sent = false;
   // Object URL for the just-generated PDF (see listing-detail's viabilityReportUrl) — only
@@ -53,5 +55,11 @@ export class ViabilityReportModalComponent {
 
     const { name, email, phone } = this.form.getRawValue();
     this.requested.emit({ name: name.trim(), email: email.trim(), phone: phone.trim() || undefined });
+  }
+
+  // Moves focus into the dialog on open — without this, a screen reader never announces that a
+  // modal appeared, and a keyboard user's focus stays wherever it was on the page behind it.
+  ngAfterViewInit(): void {
+    this.modalEl?.nativeElement.focus();
   }
 }

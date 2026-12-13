@@ -117,31 +117,44 @@
 
 /* Hidden until the card is hovered/focused (desktop) so they don't visually compete with the
    photo on every card at once; always shown on touch devices (no hover state to reveal them),
-   via the (any-hover: none) fallback below. */
+   via the (any-hover: none) fallback below. The button itself is a 44x44px touch target (mobile-ux
+   minimum) with the painted 28px circle centered inside it via ::before, so the visible size
+   doesn't change even though the tappable area now reaches past it in every direction
+   (2026-12-12 — this and .fav-overlay/.compare-overlay below were measured under 44px). */
 .photo-nav {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
   border: none;
-  background: rgba(17, 24, 39, 0.55);
+  background: transparent;
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition: opacity 0.15s ease;
+}
+
+.photo-nav::before {
+  content: '';
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.55);
+  transition: background 0.15s ease;
 }
 
 .photo-nav svg {
+  position: relative;
   width: 18px;
   height: 18px;
 }
 
-.photo-nav:hover {
+.photo-nav:hover::before {
   background: rgba(17, 24, 39, 0.8);
 }
 
@@ -170,29 +183,42 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  /* Each dot's own -7px margin (below) already cancels its padding's effect on layout, so this
+     stays the original 0.35rem — the visual gap between the painted 6px circles is unchanged;
+     only their (overlapping) invisible tap areas grow. */
   gap: 0.35rem;
 }
 
+/* The painted dot stays 6px (a jump-to-photo strip can't each be 44px without consuming the
+   whole card width), but padding + background-clip extends its real tap area to 20px — a visitor
+   landing a few px off the dot was previously missing the strip and tapping the photo/card
+   underneath instead (2026-12-12 mobile-ux audit). Still short of the 44px ideal, flagged as a
+   known tradeoff rather than silently left at the original 6px. */
 .photo-dot {
   width: 6px;
   height: 6px;
+  padding: 7px;
+  margin: -7px;
   border-radius: 50%;
+  background-clip: content-box;
   border: none;
-  padding: 0;
-  background: rgba(255, 255, 255, 0.55);
+  background-color: rgba(255, 255, 255, 0.55);
   cursor: pointer;
 }
 
 .photo-dot.active {
-  background: #fff;
+  /* background-color, not the background shorthand — the shorthand resets every sub-property it
+     doesn't mention, including background-clip, back to its initial border-box: that would paint
+     white across the whole 20px invisible hit area instead of just the 6px dot. */
+  background-color: #fff;
 }
 
 .fav-overlay {
   position: absolute;
   top: 0.6rem;
   right: 0.6rem;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.9);
@@ -219,6 +245,8 @@
   right: 0.6rem;
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-height: 44px;
   gap: 0.3rem;
   border: none;
   border-radius: 999px;

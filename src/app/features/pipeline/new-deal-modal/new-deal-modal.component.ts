@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, signal } from '@angular/core';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { PipelineStage, SaleProcessCreateInput } from '../../../core/models/pipeline.model';
 
@@ -12,7 +12,9 @@ import { PipelineStage, SaleProcessCreateInput } from '../../../core/models/pipe
   templateUrl: './new-deal-modal.component.html',
   styleUrl: './new-deal-modal.component.css'
 })
-export class NewDealModalComponent implements OnInit {
+export class NewDealModalComponent implements OnInit, AfterViewInit {
+  @ViewChild('modalEl') private readonly modalEl?: ElementRef<HTMLElement>;
+
   @Input({ required: true }) stages: PipelineStage[] = [];
   @Input() saving = false;
   // Set when opened from a listing's own "Add to pipeline" button (listing-detail) so the
@@ -62,5 +64,11 @@ export class NewDealModalComponent implements OnInit {
       stageId: this.stageId() ?? this.stages[0]?.id,
       listingId: this.listingId
     });
+  }
+
+  // Moves focus into the dialog on open — without this, a screen reader never announces that a
+  // modal appeared, and a keyboard user's focus stays wherever it was on the page behind it.
+  ngAfterViewInit(): void {
+    this.modalEl?.nativeElement.focus();
   }
 }

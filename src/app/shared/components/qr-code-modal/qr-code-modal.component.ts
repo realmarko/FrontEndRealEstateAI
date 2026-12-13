@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, Output, EventEmitter, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, OnChanges, Output, EventEmitter, ViewChild, signal } from '@angular/core';
 import * as QRCode from 'qrcode';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -14,7 +14,9 @@ import { NotificationService } from '../../../core/services/notification.service
   templateUrl: './qr-code-modal.component.html',
   styleUrl: './qr-code-modal.component.css'
 })
-export class QrCodeModalComponent implements OnChanges {
+export class QrCodeModalComponent implements OnChanges, AfterViewInit {
+  @ViewChild('modalEl') private readonly modalEl?: ElementRef<HTMLElement>;
+
   @Input({ required: true }) title!: string;
   @Input({ required: true }) hint!: string;
   @Input({ required: true }) url!: string;
@@ -59,5 +61,11 @@ export class QrCodeModalComponent implements OnChanges {
 
   close(): void {
     this.closed.emit();
+  }
+
+  // Moves focus into the dialog on open — without this, a screen reader never announces that a
+  // modal appeared, and a keyboard user's focus stays wherever it was on the page behind it.
+  ngAfterViewInit(): void {
+    this.modalEl?.nativeElement.focus();
   }
 }

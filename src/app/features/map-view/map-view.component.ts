@@ -3458,7 +3458,15 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     closeBtn.setAttribute('aria-label', this.translation.t('map.close'));
     closeBtn.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>';
-    closeBtn.addEventListener('click', () => this.infoWindow?.close());
+    // stopPropagation defends against the map's own 'click' listener (map-view.component.ts's
+    // initMap, which also runs this.infoWindow?.close() on every map click) double-handling the
+    // same event — harmless today since that listener's own opportunityMode branch doesn't apply
+    // to this AGEB layer, but it's cheap insurance against two click handlers racing to react to
+    // the same tap on an element this small.
+    closeBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.infoWindow?.close();
+    });
     container.appendChild(closeBtn);
 
     const scoreEl = document.createElement('strong');

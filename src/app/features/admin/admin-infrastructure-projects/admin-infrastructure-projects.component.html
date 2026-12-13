@@ -70,7 +70,7 @@
     <div class="item-list">
       @for (item of items(); track item.id) {
         <div class="item-card">
-          <div class="item-summary" (click)="toggleExpanded(item)">
+          <div class="item-summary" role="button" tabindex="0" [attr.aria-expanded]="expandedId() === item.id" (click)="toggleExpanded(item)" (keydown.enter)="toggleExpanded(item)" (keydown.space)="$event.preventDefault(); toggleExpanded(item)">
             <span class="badge" [class]="'status-' + item.status.toLowerCase()">
               {{ translationKey('status', item.status) | translate }}
             </span>

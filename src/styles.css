@@ -9,6 +9,20 @@
   --gold: #c6a15b;
   --gold-hover: #d4b273;
   --on-gold: #000000;
+  /* --gold on a light/white background is ~2.4:1, well under WCAG AA's 4.5:1 for text — only
+     safe as a background (with --on-gold/black text) or on a dark panel. This darker variant is
+     for gold used AS text/icon color on a light background (~4.6:1 on white) — landing.component
+     already had its own identical --gold-dim scoped to that page; this is the same color made
+     available globally instead of leaving every other page to invent its own copy. */
+  --gold-dim: #8a723f;
+  /* #15803d — ~5.0:1 with white text, unlike the #16a34a .approve-btn used before (~3.3:1, fails
+     AA). #991b1b/#fecaca are .reject-btn's existing colors, promoted to tokens rather than left as
+     one-off hex so any future success/error UI (toasts, badges) reuses the same pair instead of
+     picking its own green/red (2026-12-12 button/color-system audit). */
+  --color-success: #15803d;
+  --color-success-contrast: #ffffff;
+  --color-danger: #991b1b;
+  --color-danger-bg: #fecaca;
   /* Kept as --navy for now (renaming would mean touching every file below instead of just this
      token) but the brand's dark color is pure black, not navy blue — --navy-deep is a slightly
      lighter near-black so a hover/pressed state still reads as visually distinct from #000. */
@@ -51,6 +65,26 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Without this, every real <button>/<input>/<select>/<textarea> renders with the browser's own
+   default form-control font (confirmed live: Arial), not the site's system-ui stack set on body —
+   <a> elements don't have this problem, they inherit normally, which is why it went unnoticed
+   (2026-12-12 button/color-system audit). */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* appearance: none only on <button> — every button already paints its own background/border, so
+   this is free cross-browser insurance. NOT applied to input/select/textarea: a <select> relies
+   on its native chevron (no custom one exists in this codebase), and this exact global rule
+   stripped it site-wide with nothing to replace it, confirmed live on /propiedades's filter
+   dropdowns, before being scoped down to button alone. */
+button {
+  appearance: none;
 }
 
 /* Visually hides content while keeping it in the accessibility tree — for headings/labels that
@@ -398,48 +432,61 @@ body {
   position: relative;
   background: #fff;
   color: var(--ink);
-  padding: 0.75rem 2.1rem 0.85rem 0.85rem;
-  max-width: 260px;
-  font-size: 0.875rem;
+  padding: 0.75rem 3.25rem 0.85rem 0.85rem;
+  max-width: 280px;
+  font-size: 1rem;
   line-height: 1.45;
 }
 
+/* 44x44px hit area (WCAG/mobile-ux minimum) — was 1.6rem (25.6px), easy to miss with a finger or
+   an imprecise click next to the dense score text right below it, which read to a visitor as "the
+   close button doesn't work" even though the click handler itself was always correct (2026-12-12).
+   The visible circle stays small via a transparent padding ring instead of a bigger painted dot. */
 .oportunidad-info-close {
   position: absolute;
-  top: 0.4rem;
-  right: 0.4rem;
+  top: 0;
+  right: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: none;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.06);
+  background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
   padding: 0;
+}
+
+.oportunidad-info-close::before {
+  content: '';
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.06);
   transition: background-color 0.12s ease;
 }
 
-.oportunidad-info-close:hover {
+.oportunidad-info-close:hover::before {
   background: rgba(0, 0, 0, 0.12);
 }
 
 .oportunidad-info-close svg {
+  position: absolute;
   width: 14px;
   height: 14px;
 }
 
 .oportunidad-info-score {
   display: block;
-  font-size: 1rem;
+  font-size: 1.05rem;
   color: #1e3a5f;
   margin-bottom: 0.15rem;
 }
 
 .oportunidad-info-confidence {
   display: block;
+  font-size: 1rem;
   color: var(--ink-soft);
   margin-bottom: 0.5rem;
 }
@@ -627,28 +674,48 @@ body {
    moderation queue where an admin scans many rows and acts on each at a glance, so both actions
    stay visible rather than adding a click to get to them. */
 .approve-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 0.45rem 1rem;
-  background: #16a34a;
-  color: #fff;
+  background: var(--color-success);
+  color: var(--color-success-contrast);
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 600;
+  transition: background-color 0.12s ease;
+}
+
+.approve-btn:hover:not(:disabled) {
+  background: #166534;
 }
 
 .reject-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 0.45rem 1rem;
   background: #fff;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  border-radius: 4px;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-bg);
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.reject-btn:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: var(--color-danger);
 }
 
 .approve-btn:disabled,
 .reject-btn:disabled {
   opacity: 0.6;
-  cursor: default;
+  cursor: not-allowed;
 }

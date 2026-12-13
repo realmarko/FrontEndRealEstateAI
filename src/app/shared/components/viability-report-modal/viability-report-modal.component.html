@@ -1,5 +1,5 @@
 <div class="modal-backdrop" (click)="close()">
-  <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal" #modalEl tabindex="-1" role="dialog" aria-modal="true" [attr.aria-label]="(sent ? 'viabilityModal.successTitle' : 'viabilityModal.title') | translate" (click)="$event.stopPropagation()" (keydown.escape)="close()">
     <button type="button" class="modal-close" [attr.aria-label]="'viabilityModal.close' | translate" (click)="close()">
       <svg class="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
     </button>

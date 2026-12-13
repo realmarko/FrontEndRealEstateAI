@@ -121,7 +121,9 @@ a.contact-line:hover {
 
 .edit-link {
   display: inline-block;
-  color: var(--gold);
+  /* --gold itself is ~2.4:1 on this card's white background, under WCAG AA's 4.5:1 for text —
+     --gold-dim is the same brand color darkened for use as text/icon on a light background. */
+  color: var(--gold-dim);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -220,6 +222,14 @@ a.contact-line:hover {
 
 .search-field input:focus-visible {
   outline: none;
+}
+
+/* Replaces the ring suppressed above — without this, a keyboard user tabbing into the input had
+   no visible focus indicator at all. Same pattern as .search-row:focus-within elsewhere
+   (agents-list, owners-list): move the ring to the whole field instead of the borderless input. */
+.search-field:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
 }
 
 .type-toggle {

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { FormErrorComponent } from '../form-error/form-error.component';
@@ -30,7 +30,9 @@ export interface ContactFormValue {
   templateUrl: './contact-modal.component.html',
   styleUrl: './contact-modal.component.css'
 })
-export class ContactModalComponent implements OnInit {
+export class ContactModalComponent implements OnInit, AfterViewInit {
+  @ViewChild('modalEl') private readonly modalEl?: ElementRef<HTMLElement>;
+
   @Input({ required: true }) title!: string;
   @Input() initialName = '';
   @Input() initialEmail = '';
@@ -64,6 +66,12 @@ export class ContactModalComponent implements OnInit {
       this.form.controls.phone.addValidators(Validators.required);
       this.form.controls.phone.updateValueAndValidity();
     }
+  }
+
+  // Moves focus into the dialog on open — without this, a screen reader never announces that a
+  // modal appeared, and a keyboard user's focus stays wherever it was on the page behind it.
+  ngAfterViewInit(): void {
+    this.modalEl?.nativeElement.focus();
   }
 
   close(): void {

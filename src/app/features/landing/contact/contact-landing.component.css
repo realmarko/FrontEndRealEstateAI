@@ -56,7 +56,10 @@
 .ct-icon {
   width: 32px;
   height: 32px;
-  color: var(--gold);
+  /* --gold itself is ~2.4:1 on this card's white background, under the 3:1 WCAG needs for a
+     meaningful (non-decorative) icon — --gold-dim is the same brand color darkened for use on a
+     light background. */
+  color: var(--gold-dim);
 }
 
 .ct-card h2 {

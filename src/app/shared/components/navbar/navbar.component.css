@@ -57,13 +57,17 @@
   text-decoration: none;
 }
 
+/* 44x44px touch target (mobile-ux minimum) — was 32px, the icon itself stays the same visual size
+   via the bars' own fixed width below instead of stretching to fill the bigger button
+   (2026-12-12 mobile-ux audit). */
 .hamburger {
   display: none;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
   gap: 5px;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   margin-left: auto;
   background: transparent;
@@ -73,6 +77,7 @@
 
 .hamburger span {
   display: block;
+  width: 24px;
   height: 2px;
   border-radius: 1px;
   background: #fff;
