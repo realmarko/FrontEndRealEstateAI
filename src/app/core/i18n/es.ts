@@ -598,7 +598,7 @@ export const es: Record<string, string> = {
   'listingForm.hasElevator': 'Elevador',
   'listingForm.hasBbqArea': 'Área de asador',
   'listingForm.videoTourUrl': 'URL del tour virtual/video (opcional)',
-  'listingForm.landCommercialTitle': 'Datos de terreno / comercial',
+  'listingForm.landCommercialTitle': 'Datos de terreno, comercial y potencial de negocio',
   'listingForm.notSpecified': 'No especificado',
   'listingForm.landUseZoning': 'Clave de zonificación',
   'listingForm.landUseCategory': 'Uso de suelo',

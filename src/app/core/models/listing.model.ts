@@ -94,6 +94,24 @@ export function isPureLandPropertyType(propertyType: PropertyType | null | undef
   return propertyType != null && PURE_LAND_PROPERTY_TYPES.includes(propertyType);
 }
 
+// Houses that can ALSO qualify for the "Reporte de Viabilidad Comercial" — explicit user request,
+// 2026-12-13: a house on a corner lot / busy avenue can have real commercial potential, so it
+// shouldn't be limited to LAND_OR_COMMERCIAL_PROPERTY_TYPES's own residential-field-hiding gate
+// (a house must keep its bedrooms/bathrooms/garden/HOA). No characteristic filter — like land, the
+// report itself scores low for a house with no real commercial potential rather than hiding the
+// report preemptively. 'apartment' is deliberately excluded (a single unit in a building, not
+// something a visitor could repurpose as its own business premises the way a house's lot can be).
+export const COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES: PropertyType[] = ['house', 'condoHouse'];
+
+// Single source of truth for "does this listing get the commercial-viability report" — a superset
+// of isLandOrCommercialPropertyType, used where eligibility for that report/preview/form-section is
+// decided (listing-detail, viability-report-page, the listing form, and the backend's own mirrored
+// ViabilityEligiblePropertyTypes). isLandOrCommercialPropertyType itself is untouched: it still
+// gates the residential-field-hiding behavior, which must never apply to a house.
+export function isCommercialViabilityEligiblePropertyType(propertyType: PropertyType | null | undefined): boolean {
+  return isLandOrCommercialPropertyType(propertyType) || (propertyType != null && COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES.includes(propertyType));
+}
+
 // Maps a listing's own PropertyType to the BusinessTypeCriteria.Key it already matches, so the
 // viability report can put that giro first instead of whatever else happens to tie it on score —
 // a nave industrial being "100% apta para Bodega/nave industrial" is the obvious headline, not

@@ -10,7 +10,7 @@ import { SeoService } from '../../../core/services/seo.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { TranslationService } from '../../../core/services/translation.service';
-import { BusinessViability, Listing, NearbyRoad, ViabilityAnalysis, ViabilityCheck, isLandOrCommercialPropertyType, matchingBusinessTypeKey } from '../../../core/models/listing.model';
+import { BusinessViability, Listing, NearbyRoad, ViabilityAnalysis, ViabilityCheck, isCommercialViabilityEligiblePropertyType, matchingBusinessTypeKey } from '../../../core/models/listing.model';
 import { loadGoogleMaps } from '../../../core/utils/load-google-maps';
 import { BUS_GLYPH, GAS_STATION_GLYPH, HOSPITAL_GLYPH, MALL_GLYPH, SCHOOL_GLYPH, SHOPPING_CART_GLYPH, TEMPLE_GLYPH, createPoiIcon } from '../../../core/utils/map-icons';
 import { ScoreDonutComponent } from '../../../shared/components/score-donut/score-donut.component';
@@ -256,7 +256,7 @@ export class ViabilityReportPageComponent {
         this.listing.set(listing);
         this.loading.set(false);
 
-        if (!isLandOrCommercialPropertyType(listing.propertyType)) {
+        if (!isCommercialViabilityEligiblePropertyType(listing.propertyType)) {
           this.notEligible.set(true);
           return;
         }

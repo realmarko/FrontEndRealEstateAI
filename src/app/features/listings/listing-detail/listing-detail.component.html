@@ -336,7 +336,7 @@
           </dl>
         }
 
-        @if (isLandOrCommercial() && hasLandDetails()) {
+        @if (isCommercialViabilityEligible() && hasLandDetails()) {
           <h2 class="section-title">{{ 'listingDetail.landDetailsTitle' | translate }}</h2>
           <dl class="spec-list">
             @if (listing.commercialUnitCount != null) {
@@ -372,9 +372,13 @@
             @if (listing.cusCoefficient != null) {
               <div class="spec-row"><dt>{{ 'listingDetail.specCus' | translate }}</dt><dd>{{ listing.cusCoefficient }}</dd></div>
             }
-            <div class="spec-row"><dt>{{ 'listingForm.hasPotableWater' | translate }}</dt><dd>@if (listing.hasPotableWater == null) {{{ 'listingDetail.notAvailable' | translate }}} @else if (listing.hasPotableWater) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
-            <div class="spec-row"><dt>{{ 'listingForm.hasDrainage' | translate }}</dt><dd>@if (listing.hasDrainage == null) {{{ 'listingDetail.notAvailable' | translate }}} @else if (listing.hasDrainage) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
-            <div class="spec-row"><dt>{{ 'listingForm.hasElectricity' | translate }}</dt><dd>@if (listing.hasElectricity == null) {{{ 'listingDetail.notAvailable' | translate }}} @else if (listing.hasElectricity) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
+            <!-- Not shown for a house/apartment — already in the regular amenities list above for
+                 that property type (see hasLandDetails's own comment). -->
+            @if (!isHouseOrApartment()) {
+              <div class="spec-row"><dt>{{ 'listingForm.hasPotableWater' | translate }}</dt><dd>@if (listing.hasPotableWater == null) {{{ 'listingDetail.notAvailable' | translate }}} @else if (listing.hasPotableWater) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
+              <div class="spec-row"><dt>{{ 'listingForm.hasDrainage' | translate }}</dt><dd>@if (listing.hasDrainage == null) {{{ 'listingDetail.notAvailable' | translate }}} @else if (listing.hasDrainage) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
+              <div class="spec-row"><dt>{{ 'listingForm.hasElectricity' | translate }}</dt><dd>@if (listing.hasElectricity == null) {{{ 'listingDetail.notAvailable' | translate }}} @else if (listing.hasElectricity) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
+            }
             @if (listing.hasTelecomService != null) {
               <div class="spec-row"><dt>{{ 'listingForm.hasTelecomService' | translate }}</dt><dd>@if (listing.hasTelecomService) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
             }
@@ -494,7 +498,7 @@
              whatever comes next for that viewer — the contact card for a visitor, nothing
              further for an owner) so the markup isn't duplicated. -->
         <ng-template #viabilitySection>
-          @if (isLandOrCommercial()) {
+          @if (isCommercialViabilityEligible()) {
             <div class="viability-section">
               <h2 class="section-title">{{ 'listingDetail.viabilityTitle' | translate }}</h2>
               <p class="viability-intro">{{ 'listingDetail.viabilityIntro' | translate }}</p>
@@ -557,9 +561,12 @@
           }
         </ng-template>
 
-        <!-- Mutually exclusive with viabilitySection above (isHouseOrApartment and
-             isLandOrCommercial can never both be true for the same listing) — same shared-between-
-             owner-and-visitor placement. -->
+        <!-- No longer mutually exclusive with viabilitySection above — a house/condoHouse is now
+             eligible for both (isCommercialViabilityEligible), so it shows its residential
+             analysis AND the commercial-viability teaser one after the other. Still mutually
+             exclusive for every other property type (isHouseOrApartment and isLandOrCommercial
+             can never both be true for the same listing) — same shared-between-owner-and-visitor
+             placement. -->
         <ng-template #residentialAnalysisSection>
           @if (isHouseOrApartment()) {
             <div class="viability-section">

@@ -24,6 +24,7 @@ import {
   ResidentialAnalysis,
   TopographyType,
   ViabilityAnalysis,
+  isCommercialViabilityEligiblePropertyType,
   isHouseOrApartmentPropertyType,
   isLandOrCommercialPropertyType,
   isPureLandPropertyType,
@@ -198,6 +199,10 @@ export class ListingDetailComponent {
   private readonly isBrowser = isBrowser();
   readonly isLandOrCommercial = computed(() => isLandOrCommercialPropertyType(this.listing()?.propertyType));
   readonly isHouseOrApartment = computed(() => isHouseOrApartmentPropertyType(this.listing()?.propertyType));
+  // Superset of isLandOrCommercial — also true for a house/condoHouse (see
+  // COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES), which keeps isLandOrCommercial itself unchanged
+  // for the residential-field-hiding behavior it's also used for.
+  readonly isCommercialViabilityEligible = computed(() => isCommercialViabilityEligiblePropertyType(this.listing()?.propertyType));
 
   // Whether there's anything to show in the "Espacios y amenidades" section below — avoids
   // rendering an empty <dl> for a house/apartment listing published before these fields existed.
@@ -340,19 +345,22 @@ export class ListingDetailComponent {
   }
 
   // Same field set as FactSheetPdfService.HasLandDetails — whether the "Uso de suelo y
-  // servicios" block has anything to show at all.
+  // servicios" block has anything to show at all. hasPotableWater/hasDrainage/hasElectricity are
+  // excluded for a house/apartment (even though this section can now show for a house too — see
+  // isCommercialViabilityEligible): those three already appear in the regular amenities list just
+  // above for that property type, so counting them here would open this whole section just to
+  // repeat them a second time.
   readonly hasLandDetails = computed(() => {
     const l = this.listing();
     if (!l) return false;
+    const isHouseOrApartmentType = isHouseOrApartmentPropertyType(l.propertyType);
     return (
       l.commercialUnitCount != null ||
       l.hasApartmentUnit != null ||
       !!l.landUseZoning ||
       !!l.landTenure ||
       l.hasEjidalCertificate != null ||
-      l.hasPotableWater != null ||
-      l.hasDrainage != null ||
-      l.hasElectricity != null ||
+      (!isHouseOrApartmentType && (l.hasPotableWater != null || l.hasDrainage != null || l.hasElectricity != null)) ||
       l.frontageWidthMeters != null ||
       l.frontageDepthMeters != null ||
       !!l.lotShape ||
@@ -503,7 +511,7 @@ export class ListingDetailComponent {
         // (app.routes.server.ts), and the preview fans out to several DENUE calls per listing —
         // doing that during SSR would burn real DENUE quota (and the "viability" rate limit) on
         // every deploy, for a number the visitor never even sees until the page is interactive.
-        if (isLandOrCommercialPropertyType(listing.propertyType) && this.isBrowser) {
+        if (isCommercialViabilityEligiblePropertyType(listing.propertyType) && this.isBrowser) {
           this.loadViabilityPreview(id);
         }
 

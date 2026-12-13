@@ -20,6 +20,7 @@ import {
   PropertyType,
   TopographyType,
   VialidadType,
+  isCommercialViabilityEligiblePropertyType,
   isHouseOrApartmentPropertyType,
   isLandOrCommercialPropertyType,
   isPureLandPropertyType
@@ -711,6 +712,15 @@ export class ListingFormComponent {
 
   isLandOrCommercial(): boolean {
     return isLandOrCommercialPropertyType(this.form.value.propertyType);
+  }
+
+  // Superset of isLandOrCommercial() — also true for a house/condoHouse (see
+  // COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES), so that type's form can ALSO capture the
+  // frente/vialidad/uso de suelo/etc. fields the viability report reads, without hiding its
+  // residential fields (bedrooms/bathrooms/garden/HOA) the way isLandOrCommercial() does —
+  // explicit user request, 2026-12-13.
+  isCommercialViabilityEligible(): boolean {
+    return isCommercialViabilityEligiblePropertyType(this.form.value.propertyType);
   }
 
   // The "Uso de suelo" catalog dropdown only makes sense for the generic "Terreno" ('land')

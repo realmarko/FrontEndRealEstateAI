@@ -124,7 +124,7 @@
       </select>
     </label>
 
-    @if (showDetailsSection() && isLandOrCommercial()) {
+    @if (showDetailsSection() && isCommercialViabilityEligible()) {
       <div class="land-commercial-section">
         <h2 class="section-title">{{ 'listingForm.landCommercialTitle' | translate }}</h2>
 
@@ -230,9 +230,14 @@
           <label class="checkbox-label"><input type="checkbox" id="hasPropertyTaxDebt" formControlName="hasPropertyTaxDebt" name="hasPropertyTaxDebt" />{{ 'listingForm.hasPropertyTaxDebt' | translate }}</label>
           <label class="checkbox-label"><input type="checkbox" id="hasWaterDebt" formControlName="hasWaterDebt" name="hasWaterDebt" />{{ 'listingForm.hasWaterDebt' | translate }}</label>
           <label class="checkbox-label"><input type="checkbox" id="hasEjidalCertificate" formControlName="hasEjidalCertificate" name="hasEjidalCertificate" />{{ 'listingForm.hasEjidalCertificate' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasPotableWaterLand" formControlName="hasPotableWater" name="hasPotableWaterLand" />{{ 'listingForm.hasPotableWater' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasDrainageLand" formControlName="hasDrainage" name="hasDrainageLand" />{{ 'listingForm.hasDrainage' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasElectricityLand" formControlName="hasElectricity" name="hasElectricityLand" />{{ 'listingForm.hasElectricity' | translate }}</label>
+          <!-- Not shown for a house/condoHouse — hasPotableWater/hasDrainage/hasElectricity
+               already appear in that property type's own Rooms section below, bound to the same
+               controls; a second checkbox here would just be a confusing duplicate. -->
+          @if (!isHouseOrApartment()) {
+            <label class="checkbox-label"><input type="checkbox" id="hasPotableWaterLand" formControlName="hasPotableWater" name="hasPotableWaterLand" />{{ 'listingForm.hasPotableWater' | translate }}</label>
+            <label class="checkbox-label"><input type="checkbox" id="hasDrainageLand" formControlName="hasDrainage" name="hasDrainageLand" />{{ 'listingForm.hasDrainage' | translate }}</label>
+            <label class="checkbox-label"><input type="checkbox" id="hasElectricityLand" formControlName="hasElectricity" name="hasElectricityLand" />{{ 'listingForm.hasElectricity' | translate }}</label>
+          }
           <label class="checkbox-label"><input type="checkbox" id="hasThreePhaseElectricity" formControlName="hasThreePhaseElectricity" name="hasThreePhaseElectricity" />{{ 'listingForm.hasThreePhaseElectricity' | translate }}</label>
           <label class="checkbox-label"><input type="checkbox" id="hasTelecomService" formControlName="hasTelecomService" name="hasTelecomService" />{{ 'listingForm.hasTelecomService' | translate }}</label>
           <label class="checkbox-label"><input type="checkbox" id="hasVehicleAccess" formControlName="hasVehicleAccess" name="hasVehicleAccess" />{{ 'listingForm.hasVehicleAccess' | translate }}</label>
