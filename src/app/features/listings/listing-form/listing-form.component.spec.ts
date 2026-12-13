@@ -111,11 +111,15 @@ describe('ListingFormComponent', () => {
     errorReportingSpy = jasmine.createSpyObj('ErrorReportingService', ['report']);
     // Defaults to the same user as makeListing()'s ownerId, so showMainForm/isOwnListing behave
     // like a regular owner editing their own listing unless a test opts into something else.
-    const authServiceSpy = jasmine.createSpyObj('AuthService', [], {
-      currentUser: signal(
-        options.currentUser !== undefined ? options.currentUser : { id: 'owner-1', roles: [] }
-      )
+    const currentUserValue =
+      options.currentUser !== undefined ? options.currentUser : { id: 'owner-1', roles: [] };
+    const authServiceSpy = jasmine.createSpyObj('AuthService', ['isAuthenticated'], {
+      currentUser: signal(currentUserValue)
     });
+    // Defaults to authenticated (matches currentUser's default above) so every pre-existing test —
+    // written before the anonymous "paso 1" flow existed — keeps seeing the full form, not the
+    // anonymous step.
+    authServiceSpy.isAuthenticated.and.returnValue(currentUserValue !== null);
 
     const queryParams: Record<string, string> = {};
     if (options.lat) queryParams['lat'] = options.lat;
