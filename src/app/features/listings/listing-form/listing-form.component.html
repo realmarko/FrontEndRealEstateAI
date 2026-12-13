@@ -545,6 +545,9 @@
            index. Editing isn't guarded that way, so /listings stays the right fallback there. -->
       <a [routerLink]="isEditMode ? translation.path('listings') : translation.path('map')">{{ 'listingForm.cancel' | translate }}</a>
     </div>
+    @if (!showDetailsSection()) {
+      <p class="anonymous-step-hint">{{ 'listingForm.continueAccountHint' | translate }}</p>
+    }
   </form>
   }
 
