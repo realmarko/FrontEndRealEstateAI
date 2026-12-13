@@ -230,7 +230,10 @@
                hide them meanwhile; a visitor can freely switch tools without hunting for a way
                back to the toolbar first. -->
           <div class="toolbar-collapsible">
-            <button id="map-add-property-btn" type="button" class="add-property-btn" *ngIf="auth.isAuthenticated()" [class.active]="addMode" (click)="toggleAddMode()">
+            <!-- No auth gate on purpose — an anonymous visitor can place a pin and fill in basic
+                 data too (see listing-form's showDetailsSection/continueWithAccount); account
+                 creation is only asked for right before photos. -->
+            <button id="map-add-property-btn" type="button" class="add-property-btn" [class.active]="addMode" (click)="toggleAddMode()">
               {{ (addMode ? 'map.clickToPlace' : 'map.addProperty') | translate }}
             </button>
             <button
