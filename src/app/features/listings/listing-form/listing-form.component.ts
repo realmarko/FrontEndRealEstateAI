@@ -310,6 +310,22 @@ export class ListingFormComponent {
     this.currentStep.update((i) => Math.max(i - 1, 0));
   }
 
+  // Backs the −/+ stepper controls (bedrooms, bathrooms) — clamps at 0 itself so the buttons can
+  // never produce an out-of-range value, unlike a free numeric input a visitor could type into.
+  incrementField(name: string, step = 1): void {
+    const control = this.form.get(name);
+    const current = Number(control?.value ?? 0);
+    control?.setValue(Math.round((current + step) * 100) / 100);
+    control?.markAsTouched();
+  }
+
+  decrementField(name: string, step = 1): void {
+    const control = this.form.get(name);
+    const current = Number(control?.value ?? 0);
+    control?.setValue(Math.max(0, Math.round((current - step) * 100) / 100));
+    control?.markAsTouched();
+  }
+
   readonly ownerContactForm = this.fb.nonNullable.group({
     hideAgentContact: [false],
     ownerContactName: [''],

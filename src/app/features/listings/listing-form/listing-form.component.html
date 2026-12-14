@@ -71,21 +71,21 @@
         <app-form-error [control]="form.controls.price" />
       </label>
 
-      <label>
-        {{ 'listingForm.currency' | translate }}
-        <select id="currency" formControlName="currency" name="currency">
-          <option value="MXN">{{ 'listingForm.mxn' | translate }}</option>
-          <option value="USD">{{ 'listingForm.usd' | translate }}</option>
-        </select>
-      </label>
+      <div class="field-group">
+        <p class="field-label">{{ 'listingForm.currency' | translate }}</p>
+        <div class="segmented-control" role="group" [attr.aria-label]="'listingForm.currency' | translate">
+          <button type="button" class="segmented-option" [class.active]="form.value.currency === 'MXN'" [attr.aria-pressed]="form.value.currency === 'MXN'" (click)="form.controls.currency.setValue('MXN')">{{ 'listingForm.mxn' | translate }}</button>
+          <button type="button" class="segmented-option" [class.active]="form.value.currency === 'USD'" [attr.aria-pressed]="form.value.currency === 'USD'" (click)="form.controls.currency.setValue('USD')">{{ 'listingForm.usd' | translate }}</button>
+        </div>
+      </div>
 
-      <label>
-        {{ 'listingForm.operation' | translate }}
-        <select id="type" formControlName="type" name="type">
-          <option value="rent">{{ 'listingForm.forRent' | translate }}</option>
-          <option value="sale">{{ 'listingForm.forSale' | translate }}</option>
-        </select>
-      </label>
+      <div class="field-group">
+        <p class="field-label">{{ 'listingForm.operation' | translate }}</p>
+        <div class="segmented-control" role="group" [attr.aria-label]="'listingForm.operation' | translate">
+          <button type="button" class="segmented-option" [class.active]="form.value.type === 'rent'" [attr.aria-pressed]="form.value.type === 'rent'" (click)="form.controls.type.setValue('rent')">{{ 'listingForm.forRent' | translate }}</button>
+          <button type="button" class="segmented-option" [class.active]="form.value.type === 'sale'" [attr.aria-pressed]="form.value.type === 'sale'" (click)="form.controls.type.setValue('sale')">{{ 'listingForm.forSale' | translate }}</button>
+        </div>
+      </div>
     </div>
 
     @if (showDetailsSection() && myAgencies().length > 1) {
@@ -102,8 +102,9 @@
       <p class="publish-under-single">{{ 'listingForm.publishUnderSingle' | translate:{ name: myAgencies()[0].name } }}</p>
     }
 
-    <label class="checkbox-label">
+    <label class="toggle-switch">
       <input type="checkbox" id="priceOnRequest" formControlName="priceOnRequest" name="priceOnRequest" />
+      <span class="toggle-track"></span>
       {{ 'listingForm.priceOnRequest' | translate }}
     </label>
 
@@ -377,17 +378,25 @@
 
     @if ((!isLandOrCommercial() || (isShoppingPlaza() && form.value.hasApartmentUnit)) && (!showDetailsSection() || currentStep() === 2)) {
       <div class="grid-2">
-        <label>
-          {{ (isShoppingPlaza() ? 'listingForm.apartmentUnitBedrooms' : 'listingForm.bedrooms') | translate }}
-          <input type="number" id="bedrooms" formControlName="bedrooms" name="bedrooms" min="0" />
+        <div class="field-group">
+          <p class="field-label">{{ (isShoppingPlaza() ? 'listingForm.apartmentUnitBedrooms' : 'listingForm.bedrooms') | translate }}</p>
+          <div class="stepper-control">
+            <button type="button" class="stepper-btn" [disabled]="(form.value.bedrooms ?? 0) <= 0" (click)="decrementField('bedrooms')" [attr.aria-label]="'listingForm.stepperDecrease' | translate">−</button>
+            <span class="stepper-value" aria-live="polite">{{ form.value.bedrooms ?? 0 }}</span>
+            <button type="button" class="stepper-btn" (click)="incrementField('bedrooms')" [attr.aria-label]="'listingForm.stepperIncrease' | translate">+</button>
+          </div>
           <app-form-error [control]="form.controls.bedrooms" />
-        </label>
+        </div>
 
-        <label>
-          {{ (isShoppingPlaza() ? 'listingForm.apartmentUnitBathrooms' : 'listingForm.bathrooms') | translate }}
-          <input type="number" id="bathrooms" formControlName="bathrooms" name="bathrooms" min="0" step="0.5" />
+        <div class="field-group">
+          <p class="field-label">{{ (isShoppingPlaza() ? 'listingForm.apartmentUnitBathrooms' : 'listingForm.bathrooms') | translate }}</p>
+          <div class="stepper-control">
+            <button type="button" class="stepper-btn" [disabled]="(form.value.bathrooms ?? 0) <= 0" (click)="decrementField('bathrooms', 0.5)" [attr.aria-label]="'listingForm.stepperDecrease' | translate">−</button>
+            <span class="stepper-value" aria-live="polite">{{ form.value.bathrooms ?? 0 }}</span>
+            <button type="button" class="stepper-btn" (click)="incrementField('bathrooms', 0.5)" [attr.aria-label]="'listingForm.stepperIncrease' | translate">+</button>
+          </div>
           <app-form-error [control]="form.controls.bathrooms" />
-        </label>
+        </div>
       </div>
     }
 
@@ -450,16 +459,16 @@
           <input type="number" id="yearBuilt" formControlName="yearBuilt" name="yearBuilt" min="1800" [max]="currentYear" />
           <app-form-error [control]="form.controls.yearBuilt" />
         </label>
-        <label>
-          {{ 'listingForm.constructionCondition' | translate }}
-          <select id="constructionCondition" formControlName="constructionCondition" name="constructionCondition">
-            <option [ngValue]="null">{{ 'listingForm.notSpecified' | translate }}</option>
-            <option value="nueva">{{ 'listingForm.conditionNueva' | translate }}</option>
-            <option value="usada">{{ 'listingForm.conditionUsada' | translate }}</option>
-            <option value="remodelada">{{ 'listingForm.conditionRemodelada' | translate }}</option>
-            <option value="enObra">{{ 'listingForm.conditionEnObra' | translate }}</option>
-          </select>
-        </label>
+        <div class="field-group">
+          <p class="field-label">{{ 'listingForm.constructionCondition' | translate }}</p>
+          <div class="segmented-control" role="group" [attr.aria-label]="'listingForm.constructionCondition' | translate">
+            <button type="button" class="segmented-option" [class.active]="form.value.constructionCondition == null" [attr.aria-pressed]="form.value.constructionCondition == null" (click)="form.controls.constructionCondition.setValue(null)">{{ 'listingForm.notSpecified' | translate }}</button>
+            <button type="button" class="segmented-option" [class.active]="form.value.constructionCondition === 'nueva'" [attr.aria-pressed]="form.value.constructionCondition === 'nueva'" (click)="form.controls.constructionCondition.setValue('nueva')">{{ 'listingForm.conditionNueva' | translate }}</button>
+            <button type="button" class="segmented-option" [class.active]="form.value.constructionCondition === 'usada'" [attr.aria-pressed]="form.value.constructionCondition === 'usada'" (click)="form.controls.constructionCondition.setValue('usada')">{{ 'listingForm.conditionUsada' | translate }}</button>
+            <button type="button" class="segmented-option" [class.active]="form.value.constructionCondition === 'remodelada'" [attr.aria-pressed]="form.value.constructionCondition === 'remodelada'" (click)="form.controls.constructionCondition.setValue('remodelada')">{{ 'listingForm.conditionRemodelada' | translate }}</button>
+            <button type="button" class="segmented-option" [class.active]="form.value.constructionCondition === 'enObra'" [attr.aria-pressed]="form.value.constructionCondition === 'enObra'" (click)="form.controls.constructionCondition.setValue('enObra')">{{ 'listingForm.conditionEnObra' | translate }}</button>
+          </div>
+        </div>
       </div>
     }
 
@@ -485,27 +494,27 @@
     @if (showDetailsSection() && isHouseOrApartment() && currentStep() === 2) {
       <div class="land-commercial-section">
         <h3 class="section-title">{{ 'listingForm.roomsTitle' | translate }}</h3>
-        <div class="grid-3">
-          <label class="checkbox-label"><input type="checkbox" id="hasKitchen" formControlName="hasKitchen" name="hasKitchen" />{{ 'listingForm.hasKitchen' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasLivingRoom" formControlName="hasLivingRoom" name="hasLivingRoom" />{{ 'listingForm.hasLivingRoom' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasDiningRoom" formControlName="hasDiningRoom" name="hasDiningRoom" />{{ 'listingForm.hasDiningRoom' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasPotableWater" formControlName="hasPotableWater" name="hasPotableWater" />{{ 'listingForm.hasPotableWater' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasDrainage" formControlName="hasDrainage" name="hasDrainage" />{{ 'listingForm.hasDrainage' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasElectricity" formControlName="hasElectricity" name="hasElectricity" />{{ 'listingForm.hasElectricity' | translate }}</label>
+        <div class="chip-group" role="group" [attr.aria-label]="'listingForm.roomsTitle' | translate">
+          <label class="chip-option"><input type="checkbox" id="hasKitchen" formControlName="hasKitchen" name="hasKitchen" />{{ 'listingForm.hasKitchen' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasLivingRoom" formControlName="hasLivingRoom" name="hasLivingRoom" />{{ 'listingForm.hasLivingRoom' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasDiningRoom" formControlName="hasDiningRoom" name="hasDiningRoom" />{{ 'listingForm.hasDiningRoom' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasPotableWater" formControlName="hasPotableWater" name="hasPotableWater" />{{ 'listingForm.hasPotableWater' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasDrainage" formControlName="hasDrainage" name="hasDrainage" />{{ 'listingForm.hasDrainage' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasElectricity" formControlName="hasElectricity" name="hasElectricity" />{{ 'listingForm.hasElectricity' | translate }}</label>
         </div>
 
         <h3 class="section-title">{{ 'listingForm.amenitiesTitle' | translate }}</h3>
-        <div class="grid-3">
-          <label class="checkbox-label"><input type="checkbox" id="hasPool" formControlName="hasPool" name="hasPool" />{{ 'listingForm.hasPool' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasTerrace" formControlName="hasTerrace" name="hasTerrace" />{{ 'listingForm.hasTerrace' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasBalcony" formControlName="hasBalcony" name="hasBalcony" />{{ 'listingForm.hasBalcony' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasServiceRoom" formControlName="hasServiceRoom" name="hasServiceRoom" />{{ 'listingForm.hasServiceRoom' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasLaundryArea" formControlName="hasLaundryArea" name="hasLaundryArea" />{{ 'listingForm.hasLaundryArea' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasStorageRoom" formControlName="hasStorageRoom" name="hasStorageRoom" />{{ 'listingForm.hasStorageRoom' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasGym" formControlName="hasGym" name="hasGym" />{{ 'listingForm.hasGym' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasSecurity" formControlName="hasSecurity" name="hasSecurity" />{{ 'listingForm.hasSecurity' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasElevator" formControlName="hasElevator" name="hasElevator" />{{ 'listingForm.hasElevator' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasBbqArea" formControlName="hasBbqArea" name="hasBbqArea" />{{ 'listingForm.hasBbqArea' | translate }}</label>
+        <div class="chip-group" role="group" [attr.aria-label]="'listingForm.amenitiesTitle' | translate">
+          <label class="chip-option"><input type="checkbox" id="hasPool" formControlName="hasPool" name="hasPool" />{{ 'listingForm.hasPool' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasTerrace" formControlName="hasTerrace" name="hasTerrace" />{{ 'listingForm.hasTerrace' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasBalcony" formControlName="hasBalcony" name="hasBalcony" />{{ 'listingForm.hasBalcony' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasServiceRoom" formControlName="hasServiceRoom" name="hasServiceRoom" />{{ 'listingForm.hasServiceRoom' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasLaundryArea" formControlName="hasLaundryArea" name="hasLaundryArea" />{{ 'listingForm.hasLaundryArea' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasStorageRoom" formControlName="hasStorageRoom" name="hasStorageRoom" />{{ 'listingForm.hasStorageRoom' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasGym" formControlName="hasGym" name="hasGym" />{{ 'listingForm.hasGym' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasSecurity" formControlName="hasSecurity" name="hasSecurity" />{{ 'listingForm.hasSecurity' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasElevator" formControlName="hasElevator" name="hasElevator" />{{ 'listingForm.hasElevator' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasBbqArea" formControlName="hasBbqArea" name="hasBbqArea" />{{ 'listingForm.hasBbqArea' | translate }}</label>
         </div>
       </div>
     }

@@ -684,6 +684,8 @@ export const es: Record<string, string> = {
   'listingForm.stepFotos': 'Fotos',
   'listingForm.stepBack': 'Atrás',
   'listingForm.stepNext': 'Siguiente',
+  'listingForm.stepperDecrease': 'Disminuir',
+  'listingForm.stepperIncrease': 'Aumentar',
   'listingForm.anonymousStepHint': 'Llena los datos básicos y la ubicación — te pediremos crear una cuenta (gratis) solo al final, para agregar fotos y publicar.',
   'listingForm.continueCreateAccount': 'Crear cuenta para continuar',
   'listingForm.continueHaveAccount': 'Ya tengo cuenta, iniciar sesión',
