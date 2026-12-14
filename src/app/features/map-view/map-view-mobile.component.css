@@ -35,6 +35,29 @@
     min-width: 0;
   }
 
+  /* Between the input and "Filtros" — some mobile browsers/keyboards don't show a search/go key
+     on a type="search" input (or the keyboard doesn't appear at all, e.g. with a hardware
+     keyboard), so (keyup.enter) alone left no way to run the search (found live 2026-12-14). 44px
+     touch target per the project's own minimum. */
+  .mobile-search-btn {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--navy);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--navy);
+    cursor: pointer;
+  }
+
+  .mobile-search-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
   .mobile-filters-btn {
     position: relative;
     flex: none;

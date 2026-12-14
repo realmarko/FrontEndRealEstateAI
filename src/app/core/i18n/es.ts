@@ -870,6 +870,7 @@ export const es: Record<string, string> = {
   'map.aiSearchError': 'No pudimos procesar esa búsqueda en este momento. Usa los filtros manualmente.',
   'map.resultsCount': '{{count}} propiedades',
   'map.filtersButton': 'Filtros',
+  'map.searchButtonLabel': 'Buscar',
   'map.filtersTitle': 'Filtros',
   'map.closeFilters': 'Cerrar filtros',
   'map.priceRangeLabel': 'Rango de precio',
