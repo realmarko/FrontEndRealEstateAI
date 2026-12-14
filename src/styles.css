@@ -97,6 +97,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
@@ -501,6 +502,41 @@ body {
 
 .oportunidad-info-breakdown li {
   padding: 0.15rem 0;
+}
+
+/* Same visual as .puntaje-bar/.puntaje-bar-fill (oportunidad-prospeccion.component.css) — this
+   popup's content lives outside Angular's view encapsulation (InfoWindow DOM is built in plain
+   JS, see map-view.component.ts), so it needs its own global rule instead of reusing that
+   component-scoped one. */
+.oportunidad-info-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--hairline);
+  overflow: hidden;
+  margin: 0.2rem 0 0.3rem;
+}
+
+.oportunidad-info-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 999px;
+}
+
+/* The score's text explanation is collapsed by default behind this native disclosure — a visitor
+   wanted the popup scannable at a glance, with the "what does this mean" text opt-in instead of
+   always shown (2026-12-14). `summary` is natively focusable/keyboard-toggleable, so this needs
+   no extra ARIA wiring. */
+.oportunidad-info-detail summary {
+  cursor: pointer;
+}
+
+.oportunidad-info-detail-explanation {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin-top: 0.2rem;
 }
 
 .oportunidad-info-explanation {

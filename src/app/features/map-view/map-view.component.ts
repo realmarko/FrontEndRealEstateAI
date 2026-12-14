@@ -3466,6 +3466,41 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // openAppreciationInfo above. The breakdown is why puntaje alone — even with the explanation
   // sentence — wasn't enough: a visitor asked to see demanda and vialidad as separate numbers
   // instead of only the already-blended result (2026-12-07).
+  // A visual fill bar reinforcing an already-visible "X/100" number — purely decorative, so it's
+  // aria-hidden to avoid a screen reader announcing the same value twice (the text right next to
+  // it already carries the meaning). Reuses the same look as `.puntaje-bar`/`.puntaje-bar-fill`
+  // in oportunidad-prospeccion.component.css, just under the global `.oportunidad-info-*` naming
+  // this popup already uses (InfoWindow content is detached from Angular's view encapsulation, so
+  // it can't reach that component's scoped styles — see styles.css for the equivalent rule).
+  private createOportunidadInfoBar(score: number): HTMLElement {
+    const bar = document.createElement('span');
+    bar.className = 'oportunidad-info-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('span');
+    fill.className = 'oportunidad-info-bar-fill';
+    fill.style.width = `${Math.max(0, Math.min(100, score))}%`;
+    bar.appendChild(fill);
+    return bar;
+  }
+
+  // Native <details>/<summary> disclosure for a score line — keyboard/screen-reader support
+  // (expand/collapse, Enter/Space, native "expanded" state announcement) comes for free, unlike a
+  // clickable <span> wired up with manual ARIA. `extraClass` lets the top-level "Oportunidad"
+  // line keep reusing its existing `.oportunidad-info-score` CSS (font-size/color); the breakdown
+  // lines don't need one, they inherit the <li>'s own styling.
+  private createOportunidadScoreDisclosure(extraClass: string | null, summaryText: string, explanationText: string): HTMLDetailsElement {
+    const details = document.createElement('details');
+    details.className = extraClass ? `oportunidad-info-detail ${extraClass}` : 'oportunidad-info-detail';
+    const summary = document.createElement('summary');
+    summary.textContent = summaryText;
+    details.appendChild(summary);
+    const explanation = document.createElement('small');
+    explanation.className = 'oportunidad-info-detail-explanation';
+    explanation.textContent = explanationText;
+    details.appendChild(explanation);
+    return details;
+  }
+
   private openOportunidadInfo(event: google.maps.Data.MouseEvent): void {
     if (!this.infoWindow || !event.latLng) return;
 
@@ -3501,13 +3536,21 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     });
     container.appendChild(closeBtn);
 
-    const scoreEl = document.createElement('strong');
-    scoreEl.className = 'oportunidad-info-score';
-    scoreEl.textContent =
-      puntaje === null
-        ? this.translation.t('map.oportunidadUnavailable')
-        : this.translation.t('map.oportunidadScore', { score: String(Math.round(puntaje)) });
-    container.appendChild(scoreEl);
+    if (puntaje === null) {
+      const scoreEl = document.createElement('strong');
+      scoreEl.className = 'oportunidad-info-score';
+      scoreEl.textContent = this.translation.t('map.oportunidadUnavailable');
+      container.appendChild(scoreEl);
+    } else {
+      container.appendChild(
+        this.createOportunidadScoreDisclosure(
+          'oportunidad-info-score',
+          this.translation.t('map.oportunidadScore', { score: String(Math.round(puntaje)) }),
+          this.translation.t('map.oportunidadScoreExplanation')
+        )
+      );
+      container.appendChild(this.createOportunidadInfoBar(puntaje));
+    }
 
     if (confianza !== null) {
       const confidenceEl = document.createElement('small');
@@ -3520,15 +3563,37 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       const list = document.createElement('ul');
       list.className = 'oportunidad-info-breakdown';
 
+      // Each breakdown's explanation sits behind a native <details>/<summary> disclosure on the
+      // percentage itself — a visitor asked for this (2026-12-14) instead of the explanation
+      // always showing, which made the popup too long to scan at a glance. The fill bar stays
+      // outside the <details> (a sibling), so it's still visible at a glance without expanding —
+      // only the TEXT explanation is what's hidden until clicked.
       const demandaLi = document.createElement('li');
-      demandaLi.textContent = this.translation.t('map.oportunidadDemandaBreakdown', { score: String(Math.round(demandaPercentil)) });
+      demandaLi.appendChild(
+        this.createOportunidadScoreDisclosure(
+          null,
+          this.translation.t('map.oportunidadDemandaBreakdown', { score: String(Math.round(demandaPercentil)) }),
+          this.translation.t('map.oportunidadDemandaExplanation')
+        )
+      );
+      demandaLi.appendChild(this.createOportunidadInfoBar(demandaPercentil));
       list.appendChild(demandaLi);
 
       const vialidadLi = document.createElement('li');
-      vialidadLi.textContent =
-        vialidadScore === null
-          ? this.translation.t('map.oportunidadVialidadUnavailable')
-          : this.translation.t('map.oportunidadVialidadBreakdown', { score: String(Math.round(vialidadScore)) });
+      if (vialidadScore === null) {
+        const vialidadUnavailable = document.createElement('span');
+        vialidadUnavailable.textContent = this.translation.t('map.oportunidadVialidadUnavailable');
+        vialidadLi.appendChild(vialidadUnavailable);
+      } else {
+        vialidadLi.appendChild(
+          this.createOportunidadScoreDisclosure(
+            null,
+            this.translation.t('map.oportunidadVialidadBreakdown', { score: String(Math.round(vialidadScore)) }),
+            this.translation.t('map.oportunidadVialidadScale')
+          )
+        );
+        vialidadLi.appendChild(this.createOportunidadInfoBar(vialidadScore));
+      }
       list.appendChild(vialidadLi);
 
       container.appendChild(list);
