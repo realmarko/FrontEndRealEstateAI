@@ -1010,6 +1010,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   private roadsRequestId = 0;
   private roadsZoomRetries = 0;
   private static readonly MaxRoadsZoomRetries = 6;
+  // Separate from roadsZoomRetries above — this one's for a 502 (all 3 free Overpass mirrors
+  // failed/rate-limited, same already-known fragility as the viability report's own road lookup),
+  // not for "viewport too wide". A short backoff instead of an immediate retry: the mirrors are
+  // most often failing from being overloaded, so hammering them again right away just adds to it.
+  private roadsFetchRetries = 0;
+  private static readonly MaxRoadsFetchRetries = 2;
+  private static readonly RoadsFetchRetryDelayMs = 2000;
   // Same auto-zoom-and-retry idea, for loadCompetitorDensity's own "too many zones" 400 — reset
   // to 0 only on a fresh (checkbox-triggered) call, not on the retries themselves.
   private competitorDensityZoomRetries = 0;
@@ -3349,6 +3356,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
     if (checked) {
       this.roadsZoomRetries = 0;
+      this.roadsFetchRetries = 0;
       this.loadRoadsForCurrentBounds();
       return;
     }
@@ -3383,6 +3391,15 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
           this.roadsZoomRetries++;
           this.map.setZoom((this.map.getZoom() ?? 12) + 1);
           this.loadRoadsForCurrentBounds();
+          return;
+        }
+
+        if (err?.status !== 400 && this.roadsFetchRetries < MapViewComponent.MaxRoadsFetchRetries) {
+          this.roadsFetchRetries++;
+          setTimeout(() => {
+            if (requestId !== this.roadsRequestId) return;
+            this.loadRoadsForCurrentBounds();
+          }, MapViewComponent.RoadsFetchRetryDelayMs);
           return;
         }
 
