@@ -22,6 +22,26 @@
 
   @if (showMainForm()) {
   <form [formGroup]="form" (ngSubmit)="submit()">
+    @if (showDetailsSection()) {
+      <nav class="form-stepper" [attr.aria-label]="'listingForm.stepperLabel' | translate">
+        @for (step of formSteps; track step.id; let i = $index) {
+          <button
+            type="button"
+            class="form-stepper-step"
+            [class.active]="currentStep() === i"
+            [class.done]="currentStep() > i"
+            [disabled]="i > currentStep() && !isEditMode"
+            [attr.aria-current]="currentStep() === i ? 'step' : null"
+            (click)="goToStep(i)"
+          >
+            <span class="form-stepper-dot">{{ i + 1 }}</span>
+            <span class="form-stepper-label">{{ step.labelKey | translate }}</span>
+          </button>
+        }
+      </nav>
+    }
+
+    @if (!showDetailsSection() || currentStep() === 0) {
     <label>
       {{ 'listingForm.titleLabel' | translate }}
       <input type="text" id="title" formControlName="title" name="title" maxlength="200" />
@@ -107,7 +127,7 @@
       </div>
     }
 
-    @if (isFundingSectionVisible()) {
+    @if (isFundingSectionVisible() && (!showDetailsSection() || currentStep() === 0)) {
       <div class="land-commercial-section">
         <h2 class="section-title">{{ 'listingForm.fundingTitle' | translate }}</h2>
         <label class="checkbox-label"><input type="checkbox" id="acceptsCashPayment" formControlName="acceptsCashPayment" name="acceptsCashPayment" />{{ 'listingForm.acceptsCashPayment' | translate }}</label>
@@ -132,8 +152,9 @@
         }
       </select>
     </label>
+    }
 
-    @if (showDetailsSection() && isCommercialViabilityEligible()) {
+    @if (showDetailsSection() && isCommercialViabilityEligible() && currentStep() === 2) {
       <div class="land-commercial-section">
         <h2 class="section-title">{{ 'listingForm.landCommercialTitle' | translate }}</h2>
 
@@ -256,6 +277,7 @@
       </div>
     }
 
+    @if (!showDetailsSection() || currentStep() === 1) {
     <label>
       {{ 'listingForm.street' | translate }}
       <input type="text" id="street" formControlName="street" name="street" maxlength="300" />
@@ -303,8 +325,9 @@
         <input type="text" id="country" formControlName="country" name="country" maxlength="100" />
       </label>
     </div>
+    }
 
-    @if (showDetailsSection()) {
+    @if (showDetailsSection() && currentStep() === 2) {
       <!-- Not gated by isLandOrCommercial() like the rest of that section — a corner lot and a
            paved street are just as relevant for a house or apartment building as for raw land or
            a commercial parcel. -->
@@ -352,7 +375,7 @@
       }
     }
 
-    @if (!isLandOrCommercial() || (isShoppingPlaza() && form.value.hasApartmentUnit)) {
+    @if ((!isLandOrCommercial() || (isShoppingPlaza() && form.value.hasApartmentUnit)) && (!showDetailsSection() || currentStep() === 2)) {
       <div class="grid-2">
         <label>
           {{ (isShoppingPlaza() ? 'listingForm.apartmentUnitBedrooms' : 'listingForm.bedrooms') | translate }}
@@ -368,13 +391,15 @@
       </div>
     }
 
+    @if (!showDetailsSection() || currentStep() === 2) {
     <label>
       {{ 'listingForm.area' | translate }}
       <input type="number" id="areaSqm" formControlName="areaSqm" name="areaSqm" min="0" />
       <app-form-error [control]="form.controls.areaSqm" />
     </label>
+    }
 
-    @if (showDetailsSection() && !isPureLand()) {
+    @if (showDetailsSection() && !isPureLand() && currentStep() === 2) {
       <div class="grid-3">
         <label>
           {{ 'listingForm.parkingSpaces' | translate }}
@@ -395,28 +420,30 @@
       </div>
     }
 
-    @if (isLandOrCommercial()) {
-      <label>
-        {{ 'listingForm.lotSize' | translate }}
-        <input type="number" id="lotSizeSqm-land" formControlName="lotSizeSqm" name="lotSizeSqm" min="0" />
-        <app-form-error [control]="form.controls.lotSizeSqm" />
-      </label>
-    } @else {
-      <div class="grid-2">
+    @if (!showDetailsSection() || currentStep() === 2) {
+      @if (isLandOrCommercial()) {
         <label>
           {{ 'listingForm.lotSize' | translate }}
-          <input type="number" id="lotSizeSqm" formControlName="lotSizeSqm" name="lotSizeSqm" min="0" />
+          <input type="number" id="lotSizeSqm-land" formControlName="lotSizeSqm" name="lotSizeSqm" min="0" />
           <app-form-error [control]="form.controls.lotSizeSqm" />
         </label>
-        <label>
-          {{ 'listingForm.gardenSize' | translate }}
-          <input type="number" id="gardenSizeSqm" formControlName="gardenSizeSqm" name="gardenSizeSqm" min="0" />
-          <app-form-error [control]="form.controls.gardenSizeSqm" />
-        </label>
-      </div>
+      } @else {
+        <div class="grid-2">
+          <label>
+            {{ 'listingForm.lotSize' | translate }}
+            <input type="number" id="lotSizeSqm" formControlName="lotSizeSqm" name="lotSizeSqm" min="0" />
+            <app-form-error [control]="form.controls.lotSizeSqm" />
+          </label>
+          <label>
+            {{ 'listingForm.gardenSize' | translate }}
+            <input type="number" id="gardenSizeSqm" formControlName="gardenSizeSqm" name="gardenSizeSqm" min="0" />
+            <app-form-error [control]="form.controls.gardenSizeSqm" />
+          </label>
+        </div>
+      }
     }
 
-    @if (showDetailsSection() && !isPureLand()) {
+    @if (showDetailsSection() && !isPureLand() && currentStep() === 2) {
       <div class="grid-2">
         <label>
           {{ 'listingForm.yearBuilt' | translate }}
@@ -436,7 +463,7 @@
       </div>
     }
 
-    @if (showDetailsSection() && !isLandOrCommercial()) {
+    @if (showDetailsSection() && !isLandOrCommercial() && currentStep() === 2) {
       <label>
         {{ 'listingForm.hoaFee' | translate }}
         <input type="text" id="hoaFee" inputmode="numeric" formControlName="hoaFee" name="hoaFee" appCurrencyInput />
@@ -444,7 +471,7 @@
       </label>
     }
 
-    @if (showDetailsSection() && !isPureLand()) {
+    @if (showDetailsSection() && !isPureLand() && currentStep() === 2) {
       <label class="checkbox-label">
         <input type="checkbox" id="hasHeatingCooling" formControlName="hasHeatingCooling" name="hasHeatingCooling" />
         {{ 'listingForm.hasHeatingCooling' | translate }}
@@ -455,7 +482,7 @@
       </label>
     }
 
-    @if (showDetailsSection() && isHouseOrApartment()) {
+    @if (showDetailsSection() && isHouseOrApartment() && currentStep() === 2) {
       <div class="land-commercial-section">
         <h3 class="section-title">{{ 'listingForm.roomsTitle' | translate }}</h3>
         <div class="grid-3">
@@ -483,7 +510,7 @@
       </div>
     }
 
-    @if (showDetailsSection()) {
+    @if (showDetailsSection() && currentStep() === 3) {
       <label>
         {{ 'listingForm.videoTourUrl' | translate }}
         <input type="url" id="videoTourUrl" formControlName="videoTourUrl" name="videoTourUrl" placeholder="https://..." maxlength="2048" />
@@ -539,9 +566,16 @@
 
     <div class="actions">
       @if (showDetailsSection()) {
-        <button type="submit" class="primary" [disabled]="isSubmitting()" [class.loading]="isSubmitting()">
-          {{ (isSubmitting() ? (isEditMode ? 'listingForm.saving' : 'listingForm.creating') : (isEditMode ? 'listingForm.saveSubmit' : 'listingForm.createSubmit')) | translate }}
-        </button>
+        @if (currentStep() > 0) {
+          <button type="button" class="btn-secondary" (click)="prevStep()">{{ 'listingForm.stepBack' | translate }}</button>
+        }
+        @if (currentStep() < formSteps.length - 1) {
+          <button type="button" class="primary" (click)="nextStep()">{{ 'listingForm.stepNext' | translate }}</button>
+        } @else {
+          <button type="submit" class="primary" [disabled]="isSubmitting()" [class.loading]="isSubmitting()">
+            {{ (isSubmitting() ? (isEditMode ? 'listingForm.saving' : 'listingForm.creating') : (isEditMode ? 'listingForm.saveSubmit' : 'listingForm.createSubmit')) | translate }}
+          </button>
+        }
       } @else {
         <!-- type="button" on purpose — never triggers ngSubmit/submit(), so the anonymous "paso
              1" can never publish anything incomplete even if this markup is ever reached by

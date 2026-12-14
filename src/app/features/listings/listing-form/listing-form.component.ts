@@ -270,6 +270,46 @@ export class ListingFormComponent {
   // authenticated owner/admin already, via authGuard on 'listings/:id/edit').
   readonly showDetailsSection = computed(() => this.isEditMode || this.auth.isAuthenticated());
 
+  // Groups the full form's ~90 controls into named steps with their own progress UI (see
+  // FORM_STEPS below) once showDetailsSection() is true — the anonymous "paso 1" (title/
+  // description/price/type/propertyType/address, roughly a dozen fields) stays a single page,
+  // unchanged: it was already short enough, and pagination there would just add friction to the
+  // one flow this form is tuned to make as frictionless as possible. controlNames lists what
+  // nextStep() below validates before letting the visitor move on — intentionally only the
+  // fields with real validators (required/min/max/format); 'detalles' has none because nothing
+  // in it is actually required, same as the template's own gating already assumes.
+  private static readonly FORM_STEPS: { id: string; labelKey: string; controlNames: string[] }[] = [
+    { id: 'basico', labelKey: 'listingForm.stepBasico', controlNames: ['title', 'description', 'price', 'currency', 'type', 'propertyType'] },
+    { id: 'ubicacion', labelKey: 'listingForm.stepUbicacion', controlNames: ['street', 'city', 'state', 'zipCode'] },
+    { id: 'detalles', labelKey: 'listingForm.stepDetalles', controlNames: [] },
+    { id: 'fotos', labelKey: 'listingForm.stepFotos', controlNames: ['videoTourUrl'] }
+  ];
+  readonly formSteps = ListingFormComponent.FORM_STEPS;
+  readonly currentStep = signal(0);
+
+  // Create mode only advances forward through nextStep()'s validation; edit mode already has
+  // valid data for every step (it got here by being saved once already), so jumping straight to
+  // any tab from the progress bar is just a convenience, not a validation bypass.
+  goToStep(index: number): void {
+    if (index <= this.currentStep() || this.isEditMode) {
+      this.currentStep.set(index);
+    }
+  }
+
+  nextStep(): void {
+    const step = ListingFormComponent.FORM_STEPS[this.currentStep()];
+    for (const name of step.controlNames) {
+      this.form.get(name)?.markAsTouched();
+    }
+    const stepIsValid = step.controlNames.every((name) => this.form.get(name)?.valid ?? true);
+    if (!stepIsValid) return;
+    this.currentStep.update((i) => Math.min(i + 1, ListingFormComponent.FORM_STEPS.length - 1));
+  }
+
+  prevStep(): void {
+    this.currentStep.update((i) => Math.max(i - 1, 0));
+  }
+
   readonly ownerContactForm = this.fb.nonNullable.group({
     hideAgentContact: [false],
     ownerContactName: [''],
@@ -950,6 +990,18 @@ export class ListingFormComponent {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.notification.error('listingForm.formHasErrors');
+      // With the stepper active, the invalid control might live on a step that isn't the one
+      // currently rendered (its @if removed it from the DOM) — scrollToFirstInvalid() would
+      // then silently find nothing to scroll to. Jump to its step first; the setTimeout gives
+      // Angular a tick to render that step before querying the DOM for it.
+      if (this.showDetailsSection()) {
+        const stepIndex = this.firstInvalidStepIndex();
+        if (stepIndex !== this.currentStep()) {
+          this.currentStep.set(stepIndex);
+          setTimeout(() => this.scrollToFirstInvalid(), 0);
+          return;
+        }
+      }
       this.scrollToFirstInvalid();
       return;
     }
@@ -1109,6 +1161,19 @@ export class ListingFormComponent {
         }
       }
     });
+  }
+
+  // Which FORM_STEPS index holds the first control the FormGroup considers invalid. Steps 'basico'/
+  // 'ubicacion'/'fotos' only ever have their own required/format-validated fields go invalid (their
+  // controlNames list is already exhaustive for that), so anything else invalid has to be one of
+  // 'detalles' many optional-but-bounded fields (min/max, etc.) — that step is the catch-all.
+  private firstInvalidStepIndex(): number {
+    const firstInvalidName = Object.keys(this.form.controls).find((name) => this.form.get(name)?.invalid);
+    if (!firstInvalidName) return this.currentStep();
+    const explicitIndex = ListingFormComponent.FORM_STEPS.findIndex((step) =>
+      step.controlNames.includes(firstInvalidName)
+    );
+    return explicitIndex !== -1 ? explicitIndex : 2;
   }
 
   // Jumps to (and focuses) the first control Angular has marked invalid, right after
