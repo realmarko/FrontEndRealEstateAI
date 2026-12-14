@@ -89,6 +89,13 @@
             {{ 'listingDetail.daysOnMarket' | translate:{ count: daysOnMarket(listing) } }}
           }
         </p>
+        @if (acceptedFundingLabels().length > 0) {
+          <ul class="funding-chips" [attr.aria-label]="'listingDetail.fundingTitle' | translate">
+            @for (label of acceptedFundingLabels(); track label) {
+              <li class="funding-chip">{{ label }}</li>
+            }
+          </ul>
+        }
         <p class="address">{{ listing.address }}</p>
         <p class="description" [innerHTML]="descriptionHtml()"></p>
 

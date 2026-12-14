@@ -219,6 +219,13 @@ export interface Listing {
   isFreeOfLiens?: boolean;
   hasPropertyTaxDebt?: boolean;
   hasWaterDebt?: boolean;
+  // Financing the seller/agent is open to for this listing — only meaningful for sale listings
+  // (see ListingFormComponent.isFundingSectionVisible()), mirrors Inquiry's own FundingMethod
+  // options (Cash/BankLoan/InfonavitFovissste) but as 3 independent, non-exclusive flags since a
+  // seller can accept more than one.
+  acceptsCashPayment?: boolean;
+  acceptsBankFinancing?: boolean;
+  acceptsInfonavitFovissste?: boolean;
   frontageWidthMeters?: number;
   frontageDepthMeters?: number;
   commercialUnitCount?: number;

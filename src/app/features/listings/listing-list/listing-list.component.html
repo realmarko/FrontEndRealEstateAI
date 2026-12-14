@@ -91,6 +91,17 @@
           <option [value]="type">{{ vialidadLabelKey(type) | translate }}</option>
         }
       </select>
+
+      <select
+        class="property-type-field"
+        [value]="fundingFilter()"
+        (change)="setFundingFilter($any($event.target).value)"
+      >
+        <option value="all">{{ 'listingDetail.fundingTitle' | translate }}</option>
+        <option value="cash">{{ 'listingDetail.fundingCash' | translate }}</option>
+        <option value="bankFinancing">{{ 'listingDetail.fundingBankFinancing' | translate }}</option>
+        <option value="infonavitFovissste">{{ 'listingDetail.fundingInfonavitFovissste' | translate }}</option>
+      </select>
     </div>
 
     <div class="filter-row">

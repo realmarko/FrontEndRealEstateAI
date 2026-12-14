@@ -107,6 +107,15 @@
       </div>
     }
 
+    @if (isFundingSectionVisible()) {
+      <div class="land-commercial-section">
+        <h2 class="section-title">{{ 'listingForm.fundingTitle' | translate }}</h2>
+        <label class="checkbox-label"><input type="checkbox" id="acceptsCashPayment" formControlName="acceptsCashPayment" name="acceptsCashPayment" />{{ 'listingForm.acceptsCashPayment' | translate }}</label>
+        <label class="checkbox-label"><input type="checkbox" id="acceptsBankFinancing" formControlName="acceptsBankFinancing" name="acceptsBankFinancing" />{{ 'listingForm.acceptsBankFinancing' | translate }}</label>
+        <label class="checkbox-label"><input type="checkbox" id="acceptsInfonavitFovissste" formControlName="acceptsInfonavitFovissste" name="acceptsInfonavitFovissste" />{{ 'listingForm.acceptsInfonavitFovissste' | translate }}</label>
+      </div>
+    }
+
     <label>
       {{ 'listingForm.propertyType' | translate }}
       <select id="propertyType" formControlName="propertyType" name="propertyType">

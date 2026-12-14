@@ -31,6 +31,7 @@ export class ListingListComponent {
   // no new data or backend work was needed, just exposing what's already captured.
   readonly cornerLotFilter = signal<'all' | 'corner' | 'notCorner'>('all');
   readonly vialidadFilter = signal<VialidadType | 'all'>('all');
+  readonly fundingFilter = signal<'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'>('all');
   protected readonly vialidadOptions: VialidadType[] = ['avenidaPrincipal', 'calleSecundaria', 'privada'];
   private static readonly VIALIDAD_LABEL_KEYS: Record<VialidadType, string> = {
     avenidaPrincipal: 'listingForm.vialidadAvenidaPrincipal',
@@ -53,6 +54,7 @@ export class ListingListComponent {
     const viability = this.viabilityFilter();
     const cornerLot = this.cornerLotFilter();
     const vialidad = this.vialidadFilter();
+    const funding = this.fundingFilter();
     const term = this.search().trim().toLowerCase();
     const company = this.companyFilter().trim().toLowerCase();
 
@@ -63,6 +65,13 @@ export class ListingListComponent {
       const matchesCornerLot =
         cornerLot === 'all' || (cornerLot === 'corner' ? listing.isCornerLot === true : listing.isCornerLot === false);
       const matchesVialidad = vialidad === 'all' || listing.primaryVialidadType === vialidad;
+      const matchesFunding =
+        funding === 'all' ||
+        (funding === 'cash'
+          ? listing.acceptsCashPayment === true
+          : funding === 'bankFinancing'
+            ? listing.acceptsBankFinancing === true
+            : listing.acceptsInfonavitFovissste === true);
       const matchesTerm =
         !term ||
         listing.title.toLowerCase().includes(term) ||
@@ -74,6 +83,7 @@ export class ListingListComponent {
         matchesViability &&
         matchesCornerLot &&
         matchesVialidad &&
+        matchesFunding &&
         matchesTerm &&
         matchesCompany
       );
@@ -120,6 +130,10 @@ export class ListingListComponent {
 
   setVialidadFilter(value: VialidadType | 'all'): void {
     this.vialidadFilter.set(value);
+  }
+
+  setFundingFilter(value: 'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'): void {
+    this.fundingFilter.set(value);
   }
 
   onSearchChange(term: string): void {

@@ -697,6 +697,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // no new data or backend work was needed, just exposing what's already captured.
   readonly cornerLotFilter = signal<'all' | 'corner' | 'notCorner'>('all');
   readonly vialidadFilter = signal<VialidadType | 'all'>('all');
+  // Which financing a buyer needs the listing to accept — same single-select-dropdown pattern as
+  // cornerLotFilter/vialidadFilter above (client-side only, against whatever's already fetched;
+  // no backend query param, same precedent). 'all' = no filter.
+  readonly fundingFilter = signal<'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'>('all');
   readonly vialidadOptions: VialidadType[] = ['avenidaPrincipal', 'calleSecundaria', 'privada'];
   private static readonly VIALIDAD_LABEL_KEYS: Record<VialidadType, string> = {
     avenidaPrincipal: 'listingForm.vialidadAvenidaPrincipal',
@@ -826,6 +830,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     if (this.viabilityFilter() !== 'all') count++;
     if (this.cornerLotFilter() !== 'all') count++;
     if (this.vialidadFilter() !== 'all') count++;
+    if (this.fundingFilter() !== 'all') count++;
     if (this.minPrice() !== null) count++;
     if (this.maxPrice() !== null) count++;
     if (this.minBeds() !== 'any') count++;
@@ -858,6 +863,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     const viability = this.viabilityFilter();
     const cornerLot = this.cornerLotFilter();
     const vialidad = this.vialidadFilter();
+    const funding = this.fundingFilter();
     const minP = this.minPrice();
     const maxP = this.maxPrice();
     const minBd = this.minBeds();
@@ -872,6 +878,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       const matchesCornerLot =
         cornerLot === 'all' || (cornerLot === 'corner' ? listing.isCornerLot === true : listing.isCornerLot === false);
       const matchesVialidad = vialidad === 'all' || listing.primaryVialidadType === vialidad;
+      const matchesFunding =
+        funding === 'all' ||
+        (funding === 'cash'
+          ? listing.acceptsCashPayment === true
+          : funding === 'bankFinancing'
+            ? listing.acceptsBankFinancing === true
+            : listing.acceptsInfonavitFovissste === true);
       const matchesMinPrice = minP === null || listing.price >= minP;
       const matchesMaxPrice = maxP === null || listing.price <= maxP;
       const matchesBeds = minBd === 'any' || listing.bedrooms >= minBd;
@@ -888,6 +901,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         matchesViability &&
         matchesCornerLot &&
         matchesVialidad &&
+        matchesFunding &&
         matchesMinPrice &&
         matchesMaxPrice &&
         matchesBeds &&
@@ -3053,6 +3067,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.vialidadFilter.set(value);
   }
 
+  setFundingFilter(value: 'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'): void {
+    this.fundingFilter.set(value);
+  }
+
   setMinPrice(target: HTMLInputElement): void {
     const digits = applyCurrencyMask(target);
     this.minPrice.set(digits === '' ? null : Number(digits));
@@ -3811,6 +3829,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.viabilityFilter.set('all');
     this.cornerLotFilter.set('all');
     this.vialidadFilter.set('all');
+    this.fundingFilter.set('all');
     this.minPrice.set(null);
     this.maxPrice.set(null);
     this.minBeds.set('any');

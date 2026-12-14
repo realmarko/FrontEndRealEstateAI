@@ -197,6 +197,18 @@
           <option [value]="type">{{ vialidadLabelKey(type) | translate }}</option>
         }
       </select>
+
+      <select
+        id="map-filter-funding"
+        class="filter-select"
+        [value]="fundingFilter()"
+        (change)="setFundingFilter($any($event.target).value)"
+      >
+        <option value="all">{{ 'listingDetail.fundingTitle' | translate }}</option>
+        <option value="cash">{{ 'listingDetail.fundingCash' | translate }}</option>
+        <option value="bankFinancing">{{ 'listingDetail.fundingBankFinancing' | translate }}</option>
+        <option value="infonavitFovissste">{{ 'listingDetail.fundingInfonavitFovissste' | translate }}</option>
+      </select>
     </div>
   </div>
 
@@ -948,6 +960,16 @@
           @for (type of vialidadOptions; track type) {
             <button [attr.id]="'map-mobile-pill-vialidad-' + type" type="button" class="pill" [class.active]="vialidadFilter() === type" (click)="setVialidadFilter(type)">{{ vialidadLabelKey(type) | translate }}</button>
           }
+        </div>
+      </section>
+
+      <section class="filter-section">
+        <h3>{{ 'listingDetail.fundingTitle' | translate }}</h3>
+        <div class="pill-row wrap">
+          <button id="map-mobile-pill-funding-all" type="button" class="pill" [class.active]="fundingFilter() === 'all'" (click)="setFundingFilter('all')">{{ 'listings.filterAll' | translate }}</button>
+          <button id="map-mobile-pill-funding-cash" type="button" class="pill" [class.active]="fundingFilter() === 'cash'" (click)="setFundingFilter('cash')">{{ 'listingDetail.fundingCash' | translate }}</button>
+          <button id="map-mobile-pill-funding-bank" type="button" class="pill" [class.active]="fundingFilter() === 'bankFinancing'" (click)="setFundingFilter('bankFinancing')">{{ 'listingDetail.fundingBankFinancing' | translate }}</button>
+          <button id="map-mobile-pill-funding-infonavit" type="button" class="pill" [class.active]="fundingFilter() === 'infonavitFovissste'" (click)="setFundingFilter('infonavitFovissste')">{{ 'listingDetail.fundingInfonavitFovissste' | translate }}</button>
         </div>
       </section>
 

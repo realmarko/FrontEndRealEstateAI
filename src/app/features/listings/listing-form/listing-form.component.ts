@@ -195,6 +195,9 @@ export class ListingFormComponent {
     isFreeOfLiens: this.fb.control<boolean | null>(null),
     hasPropertyTaxDebt: this.fb.control<boolean | null>(null),
     hasWaterDebt: this.fb.control<boolean | null>(null),
+    acceptsCashPayment: this.fb.control<boolean | null>(null),
+    acceptsBankFinancing: this.fb.control<boolean | null>(null),
+    acceptsInfonavitFovissste: this.fb.control<boolean | null>(null),
     frontageWidthMeters: this.fb.control<number | null>(null, Validators.min(0)),
     frontageDepthMeters: this.fb.control<number | null>(null, Validators.min(0)),
     commercialUnitCount: this.fb.control<number | null>(null, Validators.min(0)),
@@ -723,6 +726,12 @@ export class ListingFormComponent {
     return isCommercialViabilityEligiblePropertyType(this.form.value.propertyType);
   }
 
+  // "Se aceptan créditos" only makes sense for a sale listing — a rental has nothing for
+  // Infonavit/Fovissste or a bank mortgage to finance. Explicit user request, 2026-12-14.
+  isFundingSectionVisible(): boolean {
+    return this.form.value.type === 'sale';
+  }
+
   // The "Uso de suelo" catalog dropdown only makes sense for the generic "Terreno" ('land')
   // property type — not residentialLand/commercialLand/industrialLand, which are their own
   // specific categories, and not the built/commercial property types isLandOrCommercial() covers.
@@ -971,6 +980,7 @@ export class ListingFormComponent {
     const wellAvailable = this.isWellAvailable();
     const houseOrApartment = this.isHouseOrApartment();
     const shoppingPlaza = this.isShoppingPlaza();
+    const saleListing = raw.type === 'sale';
     // A shopping plaza with hasApartmentUnit checked still reports real bedrooms/bathrooms (for
     // the included dwelling unit) instead of being zeroed out like every other land/commercial
     // listing — see HasApartmentUnit's own comment on the Listing entity.
@@ -1027,6 +1037,9 @@ export class ListingFormComponent {
       isFreeOfLiens: raw.isFreeOfLiens ?? undefined,
       hasPropertyTaxDebt: raw.hasPropertyTaxDebt ?? undefined,
       hasWaterDebt: raw.hasWaterDebt ?? undefined,
+      acceptsCashPayment: saleListing ? (raw.acceptsCashPayment ?? undefined) : undefined,
+      acceptsBankFinancing: saleListing ? (raw.acceptsBankFinancing ?? undefined) : undefined,
+      acceptsInfonavitFovissste: saleListing ? (raw.acceptsInfonavitFovissste ?? undefined) : undefined,
       frontageWidthMeters: raw.frontageWidthMeters ?? undefined,
       frontageDepthMeters: raw.frontageDepthMeters ?? undefined,
       commercialUnitCount: raw.commercialUnitCount ?? undefined,

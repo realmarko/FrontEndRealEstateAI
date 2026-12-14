@@ -204,6 +204,19 @@ export class ListingDetailComponent {
   // for the residential-field-hiding behavior it's also used for.
   readonly isCommercialViabilityEligible = computed(() => isCommercialViabilityEligiblePropertyType(this.listing()?.propertyType));
 
+  // Chip labels for whichever of the 3 financing options the seller/agent checked when
+  // publishing — empty for a rental (acceptsCashPayment/etc. are never set for 'rent', see
+  // ListingFormComponent.isFundingSectionVisible()) or when none were checked.
+  readonly acceptedFundingLabels = computed(() => {
+    const l = this.listing();
+    if (!l) return [];
+    const labels: string[] = [];
+    if (l.acceptsCashPayment) labels.push(this.translation.t('listingDetail.fundingCash'));
+    if (l.acceptsBankFinancing) labels.push(this.translation.t('listingDetail.fundingBankFinancing'));
+    if (l.acceptsInfonavitFovissste) labels.push(this.translation.t('listingDetail.fundingInfonavitFovissste'));
+    return labels;
+  });
+
   // Whether there's anything to show in the "Espacios y amenidades" section below — avoids
   // rendering an empty <dl> for a house/apartment listing published before these fields existed.
   hasAmenityDetails(listing: Listing): boolean {
