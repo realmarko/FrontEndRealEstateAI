@@ -992,6 +992,26 @@
   height: 3.4rem;
 }
 
+/* The listing-preview sheet (mobile-only — see openMobileListingSheet's isMobileViewport check)
+   shows a full ListingCardComponent (200px photo + price + specs + CTA) — a fixed percentage of
+   .map-pane, like the POI/oportunidad picker panels' own 40%, is wrong for it either way: too
+   short on a small phone (reported 2026-12-14, "se ve como cortado" — the price/specs/button below
+   the photo rendered entirely off-screen) or leaving dead empty space below the card on a tall one.
+   height: auto sizes the sheet to the card's own content instead of guessing a fraction; max-height
+   is still there as a ceiling for a short viewport, where .map-sheet-body's own flex:1/min-height:0/
+   overflow-y:auto (above) takes over and scrolls instead of pushing the card off-screen. */
+.map-sheet.mobile-listing-sheet {
+  height: auto;
+  max-height: 85%;
+}
+
+/* .sheet-collapsed (below) must still win over this max-height-only sizing while collapsed — same
+   reasoning as every other .map-sheet.*.sheet-collapsed combination already needs. */
+.map-sheet.mobile-listing-sheet.sheet-collapsed {
+  height: 3.4rem;
+  max-height: 3.4rem;
+}
+
 .map-sheet.sheet-collapsed .map-sheet-body {
   max-height: 0;
   opacity: 0;
