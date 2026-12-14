@@ -637,6 +637,7 @@ export const es: Record<string, string> = {
   'listingForm.topography': 'Topografía',
   'listingForm.topographyPlana': 'Plana',
   'listingForm.topographyInclinada': 'Inclinada',
+  'listingForm.liensServicesTitle': 'Gravámenes, adeudos y servicios',
   'listingForm.isFreeOfLiens': 'Libre de gravámenes',
   'listingForm.hasPropertyTaxDebt': 'Tiene adeudo de predial',
   'listingForm.hasWaterDebt': 'Tiene adeudo de agua',

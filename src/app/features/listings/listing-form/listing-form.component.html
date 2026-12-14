@@ -178,16 +178,16 @@
             {{ 'listingForm.landUseZoning' | translate }}
             <input type="text" id="landUseZoning" formControlName="landUseZoning" name="landUseZoning" placeholder="H30-A" maxlength="50" />
           </label>
-          <label>
-            {{ 'listingForm.landTenure' | translate }}
-            <select id="landTenure" formControlName="landTenure" name="landTenure">
-              <option [ngValue]="null">{{ 'listingForm.notSpecified' | translate }}</option>
-              <option value="privado">{{ 'listingForm.tenurePrivado' | translate }}</option>
-              <option value="ejidal">{{ 'listingForm.tenureEjidal' | translate }}</option>
-              <option value="comunal">{{ 'listingForm.tenureComunal' | translate }}</option>
-              <option value="enRegularizacion">{{ 'listingForm.tenureEnRegularizacion' | translate }}</option>
-            </select>
-          </label>
+          <div class="field-group">
+            <p class="field-label">{{ 'listingForm.landTenure' | translate }}</p>
+            <div class="segmented-control" role="group" [attr.aria-label]="'listingForm.landTenure' | translate">
+              <button type="button" class="segmented-option" [class.active]="form.value.landTenure == null" [attr.aria-pressed]="form.value.landTenure == null" (click)="form.controls.landTenure.setValue(null)">{{ 'listingForm.notSpecified' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.landTenure === 'privado'" [attr.aria-pressed]="form.value.landTenure === 'privado'" (click)="form.controls.landTenure.setValue('privado')">{{ 'listingForm.tenurePrivado' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.landTenure === 'ejidal'" [attr.aria-pressed]="form.value.landTenure === 'ejidal'" (click)="form.controls.landTenure.setValue('ejidal')">{{ 'listingForm.tenureEjidal' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.landTenure === 'comunal'" [attr.aria-pressed]="form.value.landTenure === 'comunal'" (click)="form.controls.landTenure.setValue('comunal')">{{ 'listingForm.tenureComunal' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.landTenure === 'enRegularizacion'" [attr.aria-pressed]="form.value.landTenure === 'enRegularizacion'" (click)="form.controls.landTenure.setValue('enRegularizacion')">{{ 'listingForm.tenureEnRegularizacion' | translate }}</button>
+            </div>
+          </div>
         </div>
 
         <div class="grid-3">
@@ -203,11 +203,15 @@
 
         @if (isShoppingPlaza()) {
           <div class="grid-2">
-            <label>
-              {{ 'listingForm.commercialUnitCount' | translate }}
-              <input type="number" id="commercialUnitCount" min="0" formControlName="commercialUnitCount" name="commercialUnitCount" />
+            <div class="field-group">
+              <p class="field-label">{{ 'listingForm.commercialUnitCount' | translate }}</p>
+              <div class="stepper-control">
+                <button type="button" class="stepper-btn" [disabled]="(form.value.commercialUnitCount ?? 0) <= 0" (click)="decrementField('commercialUnitCount')" [attr.aria-label]="'listingForm.stepperDecrease' | translate">−</button>
+                <span class="stepper-value" aria-live="polite">{{ form.value.commercialUnitCount ?? 0 }}</span>
+                <button type="button" class="stepper-btn" (click)="incrementField('commercialUnitCount')" [attr.aria-label]="'listingForm.stepperIncrease' | translate">+</button>
+              </div>
               <app-form-error [control]="form.controls.commercialUnitCount" />
-            </label>
+            </div>
             <label class="checkbox-label">
               <input type="checkbox" id="hasApartmentUnit" formControlName="hasApartmentUnit" name="hasApartmentUnit" />
               {{ 'listingForm.hasApartmentUnit' | translate }}
@@ -217,63 +221,67 @@
 
         <div class="grid-2">
           <label>{{ 'listingForm.cadastralValue' | translate }}<input type="text" id="cadastralValue" inputmode="numeric" formControlName="cadastralValue" name="cadastralValue" appCurrencyInput /><app-form-error [control]="form.controls.cadastralValue" /></label>
-          <label>
-            {{ 'listingForm.streetFrontageCount' | translate }}
-            <input type="number" id="streetFrontageCount" min="0" formControlName="streetFrontageCount" name="streetFrontageCount" />
+          <div class="field-group">
+            <p class="field-label">{{ 'listingForm.streetFrontageCount' | translate }}</p>
+            <div class="stepper-control">
+              <button type="button" class="stepper-btn" [disabled]="(form.value.streetFrontageCount ?? 0) <= 0" (click)="decrementField('streetFrontageCount')" [attr.aria-label]="'listingForm.stepperDecrease' | translate">−</button>
+              <span class="stepper-value" aria-live="polite">{{ form.value.streetFrontageCount ?? 0 }}</span>
+              <button type="button" class="stepper-btn" (click)="incrementField('streetFrontageCount')" [attr.aria-label]="'listingForm.stepperIncrease' | translate">+</button>
+            </div>
             <app-form-error [control]="form.controls.streetFrontageCount" />
-          </label>
+          </div>
         </div>
         @if ((form.value.streetFrontageCount ?? 0) >= 2) {
           <p class="price-per-sqm-hint">{{ 'listingForm.multipleFrontagesHint' | translate }}</p>
         }
 
         <div class="grid-2">
-          <label>
-            {{ 'listingForm.primaryVialidadType' | translate }}
-            <select id="primaryVialidadType" formControlName="primaryVialidadType" name="primaryVialidadType">
-              <option [ngValue]="null">{{ 'listingForm.notSpecified' | translate }}</option>
-              <option value="avenidaPrincipal">{{ 'listingForm.vialidadAvenidaPrincipal' | translate }}</option>
-              <option value="calleSecundaria">{{ 'listingForm.vialidadCalleSecundaria' | translate }}</option>
-              <option value="privada">{{ 'listingForm.vialidadPrivada' | translate }}</option>
-            </select>
-          </label>
-          <label>
-            {{ 'listingForm.lotShape' | translate }}
-            <select id="lotShape" formControlName="lotShape" name="lotShape">
-              <option [ngValue]="null">{{ 'listingForm.notSpecified' | translate }}</option>
-              <option value="regular">{{ 'listingForm.shapeRegular' | translate }}</option>
-              <option value="irregular">{{ 'listingForm.shapeIrregular' | translate }}</option>
-            </select>
-          </label>
+          <div class="field-group">
+            <p class="field-label">{{ 'listingForm.primaryVialidadType' | translate }}</p>
+            <div class="segmented-control" role="group" [attr.aria-label]="'listingForm.primaryVialidadType' | translate">
+              <button type="button" class="segmented-option" [class.active]="form.value.primaryVialidadType == null" [attr.aria-pressed]="form.value.primaryVialidadType == null" (click)="form.controls.primaryVialidadType.setValue(null)">{{ 'listingForm.notSpecified' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.primaryVialidadType === 'avenidaPrincipal'" [attr.aria-pressed]="form.value.primaryVialidadType === 'avenidaPrincipal'" (click)="form.controls.primaryVialidadType.setValue('avenidaPrincipal')">{{ 'listingForm.vialidadAvenidaPrincipal' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.primaryVialidadType === 'calleSecundaria'" [attr.aria-pressed]="form.value.primaryVialidadType === 'calleSecundaria'" (click)="form.controls.primaryVialidadType.setValue('calleSecundaria')">{{ 'listingForm.vialidadCalleSecundaria' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.primaryVialidadType === 'privada'" [attr.aria-pressed]="form.value.primaryVialidadType === 'privada'" (click)="form.controls.primaryVialidadType.setValue('privada')">{{ 'listingForm.vialidadPrivada' | translate }}</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <p class="field-label">{{ 'listingForm.lotShape' | translate }}</p>
+            <div class="segmented-control" role="group" [attr.aria-label]="'listingForm.lotShape' | translate">
+              <button type="button" class="segmented-option" [class.active]="form.value.lotShape == null" [attr.aria-pressed]="form.value.lotShape == null" (click)="form.controls.lotShape.setValue(null)">{{ 'listingForm.notSpecified' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.lotShape === 'regular'" [attr.aria-pressed]="form.value.lotShape === 'regular'" (click)="form.controls.lotShape.setValue('regular')">{{ 'listingForm.shapeRegular' | translate }}</button>
+              <button type="button" class="segmented-option" [class.active]="form.value.lotShape === 'irregular'" [attr.aria-pressed]="form.value.lotShape === 'irregular'" (click)="form.controls.lotShape.setValue('irregular')">{{ 'listingForm.shapeIrregular' | translate }}</button>
+            </div>
+          </div>
         </div>
 
-        <label>
-          {{ 'listingForm.topography' | translate }}
-          <select id="topography" formControlName="topography" name="topography">
-            <option [ngValue]="null">{{ 'listingForm.notSpecified' | translate }}</option>
-            <option value="plana">{{ 'listingForm.topographyPlana' | translate }}</option>
-            <option value="inclinada">{{ 'listingForm.topographyInclinada' | translate }}</option>
-          </select>
-        </label>
+        <div class="field-group">
+          <p class="field-label">{{ 'listingForm.topography' | translate }}</p>
+          <div class="segmented-control" role="group" [attr.aria-label]="'listingForm.topography' | translate">
+            <button type="button" class="segmented-option" [class.active]="form.value.topography == null" [attr.aria-pressed]="form.value.topography == null" (click)="form.controls.topography.setValue(null)">{{ 'listingForm.notSpecified' | translate }}</button>
+            <button type="button" class="segmented-option" [class.active]="form.value.topography === 'plana'" [attr.aria-pressed]="form.value.topography === 'plana'" (click)="form.controls.topography.setValue('plana')">{{ 'listingForm.topographyPlana' | translate }}</button>
+            <button type="button" class="segmented-option" [class.active]="form.value.topography === 'inclinada'" [attr.aria-pressed]="form.value.topography === 'inclinada'" (click)="form.controls.topography.setValue('inclinada')">{{ 'listingForm.topographyInclinada' | translate }}</button>
+          </div>
+        </div>
 
-        <div class="grid-2">
-          <label class="checkbox-label"><input type="checkbox" id="isFreeOfLiens" formControlName="isFreeOfLiens" name="isFreeOfLiens" />{{ 'listingForm.isFreeOfLiens' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasPropertyTaxDebt" formControlName="hasPropertyTaxDebt" name="hasPropertyTaxDebt" />{{ 'listingForm.hasPropertyTaxDebt' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasWaterDebt" formControlName="hasWaterDebt" name="hasWaterDebt" />{{ 'listingForm.hasWaterDebt' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasEjidalCertificate" formControlName="hasEjidalCertificate" name="hasEjidalCertificate" />{{ 'listingForm.hasEjidalCertificate' | translate }}</label>
+        <div class="chip-group" role="group" [attr.aria-label]="'listingForm.liensServicesTitle' | translate">
+          <label class="chip-option"><input type="checkbox" id="isFreeOfLiens" formControlName="isFreeOfLiens" name="isFreeOfLiens" />{{ 'listingForm.isFreeOfLiens' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasPropertyTaxDebt" formControlName="hasPropertyTaxDebt" name="hasPropertyTaxDebt" />{{ 'listingForm.hasPropertyTaxDebt' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasWaterDebt" formControlName="hasWaterDebt" name="hasWaterDebt" />{{ 'listingForm.hasWaterDebt' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasEjidalCertificate" formControlName="hasEjidalCertificate" name="hasEjidalCertificate" />{{ 'listingForm.hasEjidalCertificate' | translate }}</label>
           <!-- Not shown for a house/condoHouse — hasPotableWater/hasDrainage/hasElectricity
                already appear in that property type's own Rooms section below, bound to the same
                controls; a second checkbox here would just be a confusing duplicate. -->
           @if (!isHouseOrApartment()) {
-            <label class="checkbox-label"><input type="checkbox" id="hasPotableWaterLand" formControlName="hasPotableWater" name="hasPotableWaterLand" />{{ 'listingForm.hasPotableWater' | translate }}</label>
-            <label class="checkbox-label"><input type="checkbox" id="hasDrainageLand" formControlName="hasDrainage" name="hasDrainageLand" />{{ 'listingForm.hasDrainage' | translate }}</label>
-            <label class="checkbox-label"><input type="checkbox" id="hasElectricityLand" formControlName="hasElectricity" name="hasElectricityLand" />{{ 'listingForm.hasElectricity' | translate }}</label>
+            <label class="chip-option"><input type="checkbox" id="hasPotableWaterLand" formControlName="hasPotableWater" name="hasPotableWaterLand" />{{ 'listingForm.hasPotableWater' | translate }}</label>
+            <label class="chip-option"><input type="checkbox" id="hasDrainageLand" formControlName="hasDrainage" name="hasDrainageLand" />{{ 'listingForm.hasDrainage' | translate }}</label>
+            <label class="chip-option"><input type="checkbox" id="hasElectricityLand" formControlName="hasElectricity" name="hasElectricityLand" />{{ 'listingForm.hasElectricity' | translate }}</label>
           }
-          <label class="checkbox-label"><input type="checkbox" id="hasThreePhaseElectricity" formControlName="hasThreePhaseElectricity" name="hasThreePhaseElectricity" />{{ 'listingForm.hasThreePhaseElectricity' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasTelecomService" formControlName="hasTelecomService" name="hasTelecomService" />{{ 'listingForm.hasTelecomService' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasVehicleAccess" formControlName="hasVehicleAccess" name="hasVehicleAccess" />{{ 'listingForm.hasVehicleAccess' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="hasNearbyUTurn" formControlName="hasNearbyUTurn" name="hasNearbyUTurn" />{{ 'listingForm.hasNearbyUTurn' | translate }}</label>
-          <label class="checkbox-label"><input type="checkbox" id="isFloodRiskZone" formControlName="isFloodRiskZone" name="isFloodRiskZone" />{{ 'listingForm.isFloodRiskZone' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasThreePhaseElectricity" formControlName="hasThreePhaseElectricity" name="hasThreePhaseElectricity" />{{ 'listingForm.hasThreePhaseElectricity' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasTelecomService" formControlName="hasTelecomService" name="hasTelecomService" />{{ 'listingForm.hasTelecomService' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasVehicleAccess" formControlName="hasVehicleAccess" name="hasVehicleAccess" />{{ 'listingForm.hasVehicleAccess' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="hasNearbyUTurn" formControlName="hasNearbyUTurn" name="hasNearbyUTurn" />{{ 'listingForm.hasNearbyUTurn' | translate }}</label>
+          <label class="chip-option"><input type="checkbox" id="isFloodRiskZone" formControlName="isFloodRiskZone" name="isFloodRiskZone" />{{ 'listingForm.isFloodRiskZone' | translate }}</label>
         </div>
       </div>
     }
@@ -410,17 +418,25 @@
 
     @if (showDetailsSection() && !isPureLand() && currentStep() === 2) {
       <div class="grid-3">
-        <label>
-          {{ 'listingForm.parkingSpaces' | translate }}
-          <input type="number" id="parkingSpaces" formControlName="parkingSpaces" name="parkingSpaces" min="0" />
+        <div class="field-group">
+          <p class="field-label">{{ 'listingForm.parkingSpaces' | translate }}</p>
+          <div class="stepper-control">
+            <button type="button" class="stepper-btn" [disabled]="(form.value.parkingSpaces ?? 0) <= 0" (click)="decrementField('parkingSpaces')" [attr.aria-label]="'listingForm.stepperDecrease' | translate">−</button>
+            <span class="stepper-value" aria-live="polite">{{ form.value.parkingSpaces ?? 0 }}</span>
+            <button type="button" class="stepper-btn" (click)="incrementField('parkingSpaces')" [attr.aria-label]="'listingForm.stepperIncrease' | translate">+</button>
+          </div>
           <app-form-error [control]="form.controls.parkingSpaces" />
-        </label>
+        </div>
 
-        <label>
-          {{ 'listingForm.floors' | translate }}
-          <input type="number" id="floors" formControlName="floors" name="floors" min="0" />
+        <div class="field-group">
+          <p class="field-label">{{ 'listingForm.floors' | translate }}</p>
+          <div class="stepper-control">
+            <button type="button" class="stepper-btn" [disabled]="(form.value.floors ?? 0) <= 0" (click)="decrementField('floors')" [attr.aria-label]="'listingForm.stepperDecrease' | translate">−</button>
+            <span class="stepper-value" aria-live="polite">{{ form.value.floors ?? 0 }}</span>
+            <button type="button" class="stepper-btn" (click)="incrementField('floors')" [attr.aria-label]="'listingForm.stepperIncrease' | translate">+</button>
+          </div>
           <app-form-error [control]="form.controls.floors" />
-        </label>
+        </div>
 
         <label class="checkbox-label">
           <input type="checkbox" id="parkingIsCovered" formControlName="parkingIsCovered" name="parkingIsCovered" />
