@@ -86,6 +86,16 @@ export interface AppreciationPotential {
   explanations: string[];
 }
 
+// One OSM way segment for the "Vialidades principales y secundarias" layer — see
+// GeomarketingController.GetRoads / RoadSegmentDto. classification is always one of the two
+// Spanish labels used by ViabilityReportPageComponent's own road legend ("Avenida/carretera
+// principal" / "Avenida secundaria"), since the backend query only asks Overpass for those two.
+export interface RoadSegment {
+  name: string | null;
+  classification: string;
+  geometry: { lat: number; lng: number }[];
+}
+
 // The admin-editable knobs behind Puntaje/Huff — see GeomarketingController.OportunidadSettingsDto.
 export interface OportunidadSettings {
   vialidadWeight: number;
@@ -293,6 +303,16 @@ export class GeomarketingService {
   // refetched on every pan (same reasoning as competitorDensity above).
   appreciationPotential(swLat: number, swLng: number, neLat: number, neLng: number): Observable<AppreciationPotential[]> {
     return this.http.get<AppreciationPotential[]>(`${this.apiUrl}/appreciation-potential`, {
+      params: { swLat: String(swLat), swLng: String(swLng), neLat: String(neLat), neLng: String(neLng) }
+    });
+  }
+
+  // Primary/secondary road segments (OpenStreetMap/Overpass) inside the viewport — the "Vialidades
+  // principales y secundarias" layer (GeomarketingController.GetRoads). Opt-in, one-shot like
+  // appreciationPotential above (this hits Overpass directly, not an internal DB), with a much
+  // smaller viewport cap — a 400 here means "zoom in further", not "too many AGEBs".
+  roadsInBounds(swLat: number, swLng: number, neLat: number, neLng: number): Observable<RoadSegment[]> {
+    return this.http.get<RoadSegment[]>(`${this.apiUrl}/roads`, {
       params: { swLat: String(swLat), swLng: String(swLng), neLat: String(neLat), neLng: String(neLng) }
     });
   }

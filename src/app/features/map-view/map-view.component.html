@@ -355,6 +355,20 @@
                   <span>{{ 'map.appreciationLayer' | translate }}</span>
                 </button>
                 <button
+                  id="map-roads-toggle-btn"
+                  type="button"
+                  class="tools-menu-item"
+                  role="menuitem"
+                  [class.active]="showRoadsLayer()"
+                  [attr.aria-pressed]="showRoadsLayer()"
+                  (click)="toggleRoadsLayer(!showRoadsLayer()); closeToolsMenu()"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 20 9 4" /><path d="M20 20 15 4" /><path d="M12 4v4" /><path d="M12 11v2" /><path d="M12 16v4" />
+                  </svg>
+                  <span>{{ 'map.roadsLayer' | translate }}</span>
+                </button>
+                <button
                   id="map-oportunidad-toggle-btn"
                   type="button"
                   class="tools-menu-item"
@@ -544,6 +558,14 @@
       <div class="map-legend" *ngIf="!streetViewActive() && auth.isAuthenticated() && selectedLat === null && selectedLng === null && !opportunityMode && !showOpportunityChecklist() && !showPoiChecklist()">
         <span class="dot mine"></span>{{ 'map.myListings' | translate }}
         <span class="dot other"></span>{{ 'map.otherListings' | translate }}
+      </div>
+      <!-- Color is the only channel this layer uses to tell principal/secundaria apart (the lines
+           themselves carry no click/label), so a legend isn't optional here the way it is for the
+           AGEB layers above (those explain themselves via their info-window click). Stacked above
+           map-legend (not the same corner) so both can show together without overlapping. -->
+      <div class="map-legend roads-legend" *ngIf="showRoadsLayer()">
+        <span class="dot road-primary"></span>{{ 'map.legendPrimaryAvenue' | translate }}
+        <span class="dot road-secondary"></span>{{ 'map.legendSecondaryAvenue' | translate }}
       </div>
       <div class="location-confirm-card" *ngIf="selectedLat !== null && selectedLng !== null">
         <div class="location-confirm-actions">

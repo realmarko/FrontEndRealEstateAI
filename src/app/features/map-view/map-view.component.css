@@ -334,6 +334,24 @@
   margin-left: 0.7rem;
 }
 
+/* Stacked above .map-legend (bottom: 1rem) rather than the same corner, so both can be visible
+   together (one is always-on when authenticated, the other only while this layer is active). */
+.roads-legend {
+  bottom: 4rem;
+}
+
+/* Same two colors as ViabilityReportPageComponent.ROAD_LINE_STYLES / ROAD_CLASSIFICATION_COLORS
+   (map-view.component.ts) — kept in sync by hand across all three, same as dot.mine/dot.other
+   above being hand-matched to their own marker colors. */
+.map-legend .dot.road-primary {
+  background: #dc2626;
+}
+
+.map-legend .dot.road-secondary {
+  background: #16a34a;
+  margin-left: 0.7rem;
+}
+
 /* Covers the whole map while a pin is pending confirmation — the toolbar/legend are hidden
    (*ngIf in the template) for the same span, so nothing competes with this decision. */
 .location-confirm-card {

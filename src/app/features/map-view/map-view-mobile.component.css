@@ -155,7 +155,11 @@
      mind, so the two visually collide on mobile. The badge already covers "what's shown" (a
      count) well enough at a glance on a small screen; keep the color-coded legend for desktop,
      where there's room for both. */
-  .map-legend {
+  /* :not(.roads-legend) — unlike the pin-color legend above, the roads layer has no fallback way
+     to tell "Avenida principal" from "Avenida secundaria" on a small screen (the lines carry no
+     click/label of their own, and espacial-design-rules #29 — never color alone — still applies
+     on mobile), so it can't be hidden here the way that one is. */
+  .map-legend:not(.roads-legend) {
     display: none;
   }
 }

@@ -21,6 +21,7 @@ import {
   MunicipalityListItem,
   Oportunidad,
   PopulationDensity,
+  RoadSegment,
   SocioeconomicLevel
 } from '../../core/services/geomarketing.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -463,6 +464,15 @@ function oportunidadColor(puntaje: number): string {
   return '#1e3a8a';
 }
 
+// Same two colors as ViabilityReportPageComponent.ROAD_LINE_STYLES — the user explicitly asked
+// for this layer to reuse "the colors we already have" for these road classes, so these are
+// copied, not derived, and must be kept in sync with that component if either one changes.
+const ROAD_CLASSIFICATION_COLORS: Record<string, string> = {
+  'Avenida/carretera principal': '#dc2626',
+  'Avenida secundaria': '#16a34a'
+};
+const DEFAULT_ROAD_COLOR = '#6b7280';
+
 export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation';
 
 interface OpportunityCategoryConfig {
@@ -770,6 +780,12 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // "both paint AGEB polygons over the same area" reason.
   readonly showOportunidadLayer = signal(false);
   readonly loadingOportunidad = signal(false);
+  // "Vialidades principales y secundarias" layer — lines, not AGEB polygons, so unlike
+  // showAppreciationLayer/showOportunidadLayer above it's additive: it can stay on at the same
+  // time as any of those without visually conflicting. Same one-shot, caller-triggered shape
+  // (hits Overpass directly), not auto-refetched on pan.
+  readonly showRoadsLayer = signal(false);
+  readonly loadingRoads = signal(false);
   // Unlike every other picker-panel pair on this toolbar, POI checklist and the oportunidad giro
   // sheet don't paint over the same map area and don't share a toolbar corner conflict either
   // (explicit user request, 2026-12-08: both stay open independently, each closed only by its own
@@ -990,6 +1006,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   private oportunidadRequestId = 0;
   private oportunidadZoomRetries = 0;
   private static readonly MaxOportunidadZoomRetries = 6;
+  private roadsDataLayer?: google.maps.Data;
+  private roadsRequestId = 0;
+  private roadsZoomRetries = 0;
+  private static readonly MaxRoadsZoomRetries = 6;
   // Same auto-zoom-and-retry idea, for loadCompetitorDensity's own "too many zones" 400 — reset
   // to 0 only on a fresh (checkbox-triggered) call, not on the retries themselves.
   private competitorDensityZoomRetries = 0;
@@ -3316,6 +3336,81 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         type: 'Feature',
         geometry: ageb.boundary,
         properties: { cvegeo: ageb.cvegeo, score: ageb.score, explanations: ageb.explanations }
+      });
+    }
+  }
+
+  // "Vialidades principales y secundarias" layer — same one-shot, caller-triggered + zoom-retry
+  // shape as toggleAppreciationLayer above (this hits Overpass directly, not an internal DB), but
+  // additive rather than mutually exclusive with the AGEB layers: these are lines drawn over the
+  // map, not polygons painted over the same AGEBs, so there's nothing to overdraw.
+  toggleRoadsLayer(checked: boolean): void {
+    this.showRoadsLayer.set(checked);
+
+    if (checked) {
+      this.roadsZoomRetries = 0;
+      this.loadRoadsForCurrentBounds();
+      return;
+    }
+
+    this.roadsRequestId++;
+    this.loadingRoads.set(false);
+    this.roadsDataLayer?.forEach((feature) => this.roadsDataLayer!.remove(feature));
+  }
+
+  private loadRoadsForCurrentBounds(): void {
+    const bounds = this.map?.getBounds();
+    if (!bounds) return;
+
+    const sw = bounds.getSouthWest();
+    const ne = bounds.getNorthEast();
+    const requestId = ++this.roadsRequestId;
+    this.loadingRoads.set(true);
+
+    this.geomarketingService.roadsInBounds(sw.lat(), sw.lng(), ne.lat(), ne.lng()).subscribe({
+      next: (roads) => this.zone.run(() => {
+        if (requestId !== this.roadsRequestId) return;
+        this.loadingRoads.set(false);
+        this.renderRoadsLayer(roads);
+      }),
+      error: (err: { status?: number }) => this.zone.run(() => {
+        if (requestId !== this.roadsRequestId) return;
+
+        // A 400 here means the viewport is wider than IRoadNetworkService.MaxBoundsSpanDegrees —
+        // same auto-zoom-and-retry courtesy as loadAppreciationForCurrentBounds's own 400 handler,
+        // bounded the same way so a pathological case still falls back to the explicit message.
+        if (err?.status === 400 && this.map && this.roadsZoomRetries < MapViewComponent.MaxRoadsZoomRetries) {
+          this.roadsZoomRetries++;
+          this.map.setZoom((this.map.getZoom() ?? 12) + 1);
+          this.loadRoadsForCurrentBounds();
+          return;
+        }
+
+        this.loadingRoads.set(false);
+        this.notification.error(err?.status === 400 ? 'map.roadsTooManyZones' : 'map.roadsLoadError');
+      })
+    });
+  }
+
+  private renderRoadsLayer(roads: RoadSegment[]): void {
+    if (!this.map) return;
+
+    if (!this.roadsDataLayer) {
+      this.roadsDataLayer = new google.maps.Data({ map: this.map });
+      this.roadsDataLayer.setStyle((feature) => {
+        const classification = feature.getProperty('classification') as string;
+        const color = ROAD_CLASSIFICATION_COLORS[classification] ?? DEFAULT_ROAD_COLOR;
+        return { strokeColor: color, strokeWeight: 3 };
+      });
+    }
+
+    this.roadsDataLayer.forEach((feature) => this.roadsDataLayer!.remove(feature));
+    for (const road of roads) {
+      if (road.geometry.length < 2) continue;
+      this.roadsDataLayer.addGeoJson({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: road.geometry.map((p) => [p.lng, p.lat]) },
+        properties: { classification: road.classification }
       });
     }
   }
