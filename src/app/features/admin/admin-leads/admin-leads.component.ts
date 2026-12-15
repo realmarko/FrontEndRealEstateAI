@@ -92,6 +92,7 @@ export class AdminLeadsComponent implements OnInit {
   draftRegimen: LandTenureType | '' = '';
   draftLibreGravamen: TriState = '';
   draftUsoSueloCompatible: TriState = '';
+  draftCallePavimentada: TriState = '';
 
   readonly statuses = LEAD_STATUSES;
   readonly statusLabelKey = (status: LeadStatus) => STATUS_LABEL_KEYS[status];
@@ -186,6 +187,7 @@ export class AdminLeadsComponent implements OnInit {
     this.draftRegimen = lead.regimen ? LAND_TENURE_FROM_STRING[lead.regimen] : '';
     this.draftLibreGravamen = boolToTriState(lead.libreGravamen);
     this.draftUsoSueloCompatible = boolToTriState(lead.usoSueloCompatible);
+    this.draftCallePavimentada = boolToTriState(lead.callePavimentada);
     this.evaluaciones.set(null);
     this.draftMapsLink = '';
     this.locationError.set(null);
@@ -211,7 +213,8 @@ export class AdminLeadsComponent implements OnInit {
         numVialidadesPrincipales: parseNumber(this.draftNumVialidadesPrincipales),
         regimen: this.draftRegimen ? LAND_TENURE_TO_NUMBER[this.draftRegimen] : null,
         libreGravamen: triStateToBool(this.draftLibreGravamen),
-        usoSueloCompatible: triStateToBool(this.draftUsoSueloCompatible)
+        usoSueloCompatible: triStateToBool(this.draftUsoSueloCompatible),
+        callePavimentada: triStateToBool(this.draftCallePavimentada)
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({

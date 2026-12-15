@@ -35,7 +35,25 @@
           </span>
 
           <!-- Same circular overlay style as listing-card's .fav-overlay (and map-view, which
-               reuses that card) — kept visually consistent everywhere this heart appears. -->
+               reuses that card) — kept visually consistent everywhere this heart appears. Share
+               and "ver en el mapa" sit in this same row, to its left, instead of the separate
+               action-row further down (only the QR button stays there). -->
+          @if (listing.lat != null && listing.lng != null) {
+            <button type="button" class="icon-overlay map-overlay" (click)="viewOnMap()" [attr.aria-label]="'listingDetail.viewOnMap' | translate">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+            </button>
+          }
+          <button type="button" class="icon-overlay share-overlay" (click)="shareListing()" [attr.aria-label]="'listingDetail.share' | translate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.6" y1="10.5" x2="15.4" y2="6.5" />
+              <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
+            </svg>
+          </button>
           <button
             type="button"
             class="fav-overlay"
@@ -457,10 +475,6 @@
           <app-mortgage-calculator [price]="listing.price" [currency]="listing.currency" />
         }
 
-        @if (isLandOrCommercial() && listing.price > 0) {
-          <h2 class="section-title">{{ 'listingDetail.roiTitle' | translate }}</h2>
-          <app-roi-calculator [landPrice]="listing.price" [currency]="listing.currency" />
-        }
 
         @if (priceHistoryRows().length) {
           <h2 class="section-title">{{ 'listingDetail.priceHistoryTitle' | translate }}</h2>
@@ -638,16 +652,6 @@
         </ng-template>
 
         <div class="action-row">
-          <button type="button" class="share" (click)="shareListing()">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="18" cy="5" r="3" />
-              <circle cx="6" cy="12" r="3" />
-              <circle cx="18" cy="19" r="3" />
-              <line x1="8.6" y1="10.5" x2="15.4" y2="6.5" />
-              <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
-            </svg>
-            {{ 'listingDetail.share' | translate }}
-          </button>
           <button type="button" class="qr-code" (click)="openQrModal()">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7" />
@@ -659,14 +663,6 @@
             </svg>
             {{ 'listingDetail.qrCode' | translate }}
           </button>
-          @if (listing.lat != null && listing.lng != null) {
-            <button type="button" class="view-on-map" (click)="viewOnMap()">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4m0 13V4m0 0L9 7" />
-              </svg>
-              {{ 'listingDetail.viewOnMap' | translate }}
-            </button>
-          }
         </div>
 
         @if (isOwner()) {

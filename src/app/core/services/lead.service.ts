@@ -62,6 +62,7 @@ export interface Lead {
   regimen: string | null;
   libreGravamen: boolean | null;
   usoSueloCompatible: boolean | null;
+  callePavimentada: boolean | null;
 
   // Null until an admin resolves a pasted Google Maps link (see LeadService.setLocation) — the
   // public sell-land form has no map picker, so this is captured later from the CRM panel.
@@ -90,6 +91,7 @@ export interface LeadUpdateInput {
   regimen?: number | null;
   libreGravamen?: boolean | null;
   usoSueloCompatible?: boolean | null;
+  callePavimentada?: boolean | null;
 }
 
 // Mirrors the backend's EstadoCriterio/VeredictoCadena enums by name (both serialize as their

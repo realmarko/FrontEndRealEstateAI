@@ -1457,6 +1457,7 @@ export const es: Record<string, string> = {
   'adminLeads.regimenLabel': 'Régimen de propiedad',
   'adminLeads.libreGravamenLabel': '¿Libre de gravamen?',
   'adminLeads.usoSueloLabel': '¿Uso de suelo compatible?',
+  'adminLeads.callePavimentadaLabel': '¿Calle pavimentada?',
   'adminLeads.noSe': 'No sé',
   'adminLeads.si': 'Sí',
   'adminLeads.no': 'No',
