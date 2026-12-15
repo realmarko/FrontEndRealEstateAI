@@ -723,14 +723,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // POI sheet since it has no sub-options of its own.
   readonly showFraccionamientos = signal(false);
 
-  // Connectivity — set up in the constructor below. isOffline mirrors navigator.onLine;
-  // effectiveListings below falls back to a localStorage cache when there's genuinely nothing
-  // live to show. In practice that's mainly a first visit with no connection at all —
-  // listingService.listings() itself is never cleared on a later failed refresh, so a listing
-  // already loaded before going offline keeps showing regardless of this cache.
+  // Connectivity — set up in the constructor below. isOffline mirrors navigator.onLine, driving
+  // only the "sin conexión" banner; the localStorage cache fallback itself now lives in
+  // ListingService.effectiveListings() (moved 2026-12-15 so /propiedades gets the same fallback
+  // instead of only this page having one) — listingService.listings() itself is never cleared on
+  // a later failed refresh, so a listing already loaded before going offline keeps showing
+  // regardless of that cache.
   readonly isOffline = signal(false);
-  private readonly cachedListings = signal<Listing[]>([]);
-  private static readonly LISTINGS_CACHE_KEY = 'map_listings_cache_v1';
   readonly showAgebLayer = signal(false);
   // "Potencial de plusvalía (2 años)" layer — same on-pan refetch behavior as showAgebLayer, but
   // mutually exclusive with it (see toggleAppreciationLayer): both paint AGEB polygons, so
@@ -826,18 +825,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     return count;
   });
 
-  // Falls back to the localStorage cache only when there's genuinely nothing live to show
-  // (listingService's own shared feed is empty AND either we're offline or that feed's last
-  // refresh failed) — a listing that's merely filtered down to zero results is NOT this case,
-  // which is why this reads listingService.listings() directly rather than filteredListings()
-  // itself (that would be circular, and would also treat "no matches for your filters" the same
-  // as "we have no data at all").
-  private readonly effectiveListings = computed(() => {
-    const live = this.listingService.listings();
-    if (live.length > 0) return live;
-    if (this.isOffline() || this.listingService.loadError()) return this.cachedListings();
-    return live;
-  });
+  // Delegates to ListingService.effectiveListings() for the localStorage cache fallback (see its
+  // own comment) — kept as its own alias here rather than inlined at every call site below.
+  private readonly effectiveListings = computed(() => this.listingService.effectiveListings());
 
   // The free-text search box (map-search) never removes a listing from the viewport/list — it
   // only drives searchMatchIds below, which the list/markers use to highlight a match. Only the
@@ -1097,17 +1087,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.isOffline.set(!navigator.onLine);
       window.addEventListener('online', this.handleOnline);
       window.addEventListener('offline', this.handleOffline);
-      this.loadCachedListings();
       this.checkSlowConnection();
     }
-
-    // Writes every successful live fetch to the cache above, so the NEXT time this page loads
-    // with no connection at all, there's something real (if possibly a little stale) to fall
-    // back to instead of an empty map.
-    effect(() => {
-      const live = this.listingService.listings();
-      if (this.isBrowser && live.length > 0) this.cacheListings(live);
-    });
 
     // oportunidadGiroOptions() starts empty until two independent HTTP calls resolve
     // (businessTypeOptions / availableOportunidadGiros) — if the layer gets opened in that
@@ -1124,24 +1105,6 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.waitForGoogleMaps();
-  }
-
-  private loadCachedListings(): void {
-    try {
-      const raw = localStorage.getItem(MapViewComponent.LISTINGS_CACHE_KEY);
-      if (raw) this.cachedListings.set(JSON.parse(raw) as Listing[]);
-    } catch {
-      // Corrupt/unreadable cache (private browsing, storage disabled) — just means no fallback
-      // is available; never worth failing the page load over.
-    }
-  }
-
-  private cacheListings(listings: Listing[]): void {
-    try {
-      localStorage.setItem(MapViewComponent.LISTINGS_CACHE_KEY, JSON.stringify(listings));
-    } catch {
-      // Storage full or disabled — caching is a nice-to-have, never fatal.
-    }
   }
 
   // Network Information API (Chrome/Android; unsupported in Safari/Firefox, where `connection`
