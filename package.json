@@ -33,7 +33,7 @@
     "@angular/ssr": "^20.3.40",
     "@googlemaps/markerclusterer": "^2.6.2",
     "@sentry/angular": "^10.75.0",
-    "ngx-toastr": "^19.1.0",
+    "ngx-toastr": "^20.0.5",
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
