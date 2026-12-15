@@ -305,6 +305,17 @@
   .navbar {
     padding-top: var(--space-2);
     padding-bottom: var(--space-2);
+    /* Found 2026-12-15 (still too tall after the padding fix above): flex's row-gap applies
+       between flex LINES, not just visible siblings — .nav-collapse wraps onto its own line
+       (width: 100%, order: 3) even while collapsed to 0 height, so the row's own --space-6 (24px)
+       gap was still being inserted above it, reappearing as a second band of empty bar below the
+       brand/hamburger row. Zeroed here and restored only while the menu is actually open, where a
+       real gap before the link list is wanted. */
+    gap: 0;
+  }
+
+  .navbar.menu-open {
+    gap: var(--space-6);
   }
 
   .hamburger {
