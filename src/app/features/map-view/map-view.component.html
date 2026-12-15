@@ -555,7 +555,7 @@
       <!-- Its own corner, not the toolbar: a static legend doesn't compete with any tool for
            attention the way the toolbar's buttons do, so it doesn't need to hide/reflow with
            them — anchoring it separately keeps it out of that reflow entirely. -->
-      <div class="map-legend" *ngIf="!streetViewActive() && auth.isAuthenticated() && selectedLat === null && selectedLng === null && !opportunityMode && !showOpportunityChecklist() && !showPoiChecklist()">
+      <div class="map-legend" *ngIf="!streetViewActive() && auth.isAuthenticated() && selectedLat === null && selectedLng === null && !opportunityMode && !showOpportunityChecklist() && !showPoiChecklist() && !showToolsMenu()">
         <span class="dot mine"></span>{{ 'map.myListings' | translate }}
         <span class="dot other"></span>{{ 'map.otherListings' | translate }}
       </div>
@@ -563,7 +563,7 @@
            themselves carry no click/label), so a legend isn't optional here the way it is for the
            AGEB layers above (those explain themselves via their info-window click). Stacked above
            map-legend (not the same corner) so both can show together without overlapping. -->
-      <div class="map-legend roads-legend" *ngIf="showRoadsLayer()">
+      <div class="map-legend roads-legend" *ngIf="showRoadsLayer() && !showToolsMenu()">
         <span class="dot road-primary"></span>{{ 'map.legendPrimaryAvenue' | translate }}
         <span class="dot road-secondary"></span>{{ 'map.legendSecondaryAvenue' | translate }}
       </div>
