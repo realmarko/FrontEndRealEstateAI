@@ -154,12 +154,13 @@
 
 /* Same circular overlay as listing-card's .fav-overlay — kept in sync with that one so the
    heart looks identical everywhere it appears. Sits below .view-tag (both top-right) rather
-   than overlapping it. */
+   than overlapping it. Share and "ver en el mapa" share this same style (.icon-overlay) and sit
+   immediately to its left, in the same row. */
+.icon-overlay,
 .fav-overlay {
   position: absolute;
   z-index: 3;
   top: 2.5rem;
-  right: var(--space-2);
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -173,13 +174,27 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
+.icon-overlay svg,
 .fav-overlay svg {
   width: 18px;
   height: 18px;
 }
 
+.fav-overlay {
+  right: var(--space-2);
+}
+
 .fav-overlay.active {
   color: #dc2626;
+}
+
+/* 34px button + 8px gap, twice over, to sit left of .fav-overlay without overlapping it. */
+.share-overlay {
+  right: calc(var(--space-2) + 84px);
+}
+
+.map-overlay {
+  right: calc(var(--space-2) + 42px);
 }
 
 .nav-arrow {
@@ -517,9 +532,7 @@
   gap: var(--space-2);
 }
 
-.share,
-.qr-code,
-.view-on-map {
+.qr-code {
   display: flex;
   align-items: center;
   gap: var(--space-1);

@@ -180,6 +180,14 @@
                     <option value="false">{{ 'adminLeads.no' | translate }}</option>
                   </select>
                 </label>
+                <label class="field">
+                  <span>{{ 'adminLeads.callePavimentadaLabel' | translate }}</span>
+                  <select [(ngModel)]="draftCallePavimentada" name="draftCallePavimentada">
+                    <option value="">{{ 'adminLeads.noSe' | translate }}</option>
+                    <option value="true">{{ 'adminLeads.si' | translate }}</option>
+                    <option value="false">{{ 'adminLeads.no' | translate }}</option>
+                  </select>
+                </label>
               </div>
 
               <button type="button" class="save-btn" [disabled]="saving()" (click)="save(lead)">

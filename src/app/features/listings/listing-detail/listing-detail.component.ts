@@ -35,7 +35,6 @@ import { ContactFormValue, ContactModalComponent } from '../../../shared/compone
 import { TransferListingModalComponent } from '../../../shared/components/transfer-listing-modal/transfer-listing-modal.component';
 import { Agent } from '../../../core/models/agent.model';
 import { MortgageCalculatorComponent } from '../../../shared/components/mortgage-calculator/mortgage-calculator.component';
-import { RoiCalculatorComponent } from '../../../shared/components/roi-calculator/roi-calculator.component';
 import { ListingGridComponent } from '../../../shared/components/listing-grid/listing-grid.component';
 import { QrCodeModalComponent } from '../../../shared/components/qr-code-modal/qr-code-modal.component';
 import { WhatsAppButtonComponent } from '../../../shared/components/whatsapp-button/whatsapp-button.component';
@@ -104,7 +103,7 @@ function linkifyDescription(description: string): string {
 @Component({
   selector: 'app-listing-detail',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, TranslatePipe, TooltipDirective, ScoreDonutComponent, ContactModalComponent, TransferListingModalComponent, MortgageCalculatorComponent, RoiCalculatorComponent, ListingGridComponent, QrCodeModalComponent, WhatsAppButtonComponent, NewDealModalComponent],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, TranslatePipe, TooltipDirective, ScoreDonutComponent, ContactModalComponent, TransferListingModalComponent, MortgageCalculatorComponent, ListingGridComponent, QrCodeModalComponent, WhatsAppButtonComponent, NewDealModalComponent],
   templateUrl: './listing-detail.component.html',
   styleUrl: './listing-detail.component.css'
 })
@@ -598,7 +597,7 @@ export class ListingDetailComponent {
           position: data.location.latLng,
           pov: { heading: 0, pitch: 0 },
           addressControl: false,
-          fullscreenControl: false,
+          fullscreenControl: true,
           motionTracking: false,
           motionTrackingControl: false
         });
