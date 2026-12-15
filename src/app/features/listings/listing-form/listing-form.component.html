@@ -348,6 +348,19 @@
 
       <app-tri-state-toggle formControlName="hasPavedStreet" [label]="'listingForm.hasPavedStreet' | translate" />
 
+      <div class="access-point-section">
+        <button type="button" class="access-point-toggle" (click)="toggleAccessPointMap()">
+          {{ (showAccessPointMap() ? 'listingForm.accessPointHide' : 'listingForm.accessPointShow') | translate }}
+        </button>
+        <p class="access-point-hint">{{ 'listingForm.accessPointHint' | translate }}</p>
+        @if (showAccessPointMap()) {
+          <div #accessPointMap class="access-point-map" role="application" [attr.aria-label]="'listingForm.accessPointMapAriaLabel' | translate"></div>
+          <button type="button" class="access-point-toggle" (click)="resetAccessPoint()">
+            {{ 'listingForm.accessPointReset' | translate }}
+          </button>
+        }
+      </div>
+
       <!-- Not gated by isLandOrCommercial()/isPureLand() either — the facade faces some direction
            and a gas hookup is just as relevant question for a house as for a commercial unit. -->
       <div class="grid-3">

@@ -502,6 +502,36 @@ select.ng-invalid.ng-touched {
   color: #6b7280;
 }
 
+.access-point-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.access-point-toggle {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--navy, #4b5563);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.access-point-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.access-point-map {
+  width: 100%;
+  height: 220px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline, #e5e7eb);
+}
+
 .mortgage-preview {
   display: flex;
   flex-direction: column;

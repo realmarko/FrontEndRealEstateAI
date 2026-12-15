@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injector, ViewChild, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -91,6 +91,7 @@ function optionalUrlValidator(control: AbstractControl): ValidationErrors | null
   styleUrl: './listing-form.component.css'
 })
 export class ListingFormComponent {
+  private readonly injector = inject(Injector);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -214,6 +215,12 @@ export class ListingFormComponent {
     hasTelecomService: this.fb.control<boolean | null>(null),
     hasVehicleAccess: this.fb.control<boolean | null>(null),
     hasPavedStreet: this.fb.control<boolean | null>(null),
+    // Null means "same as the main pin" (this.lat/this.lng) everywhere that reads it — see
+    // Listing.AccessPointLatitude's own comment on the backend. Only ever set together, via the
+    // draggable-marker map toggled by showAccessPointMap below; there's no separate validator
+    // because a lone latitude/longitude without its pair can't happen from that UI.
+    accessPointLatitude: this.fb.control<number | null>(null),
+    accessPointLongitude: this.fb.control<number | null>(null),
     hasNearbyUTurn: this.fb.control<boolean | null>(null),
     isCornerLot: this.fb.control<boolean | null>(null),
     streetFrontageCount: this.fb.control<number | null>(null, Validators.min(0)),
@@ -369,6 +376,16 @@ export class ListingFormComponent {
   private existingLat: number | null = null;
   private existingLng: number | null = null;
 
+  // "Punto de acceso vehicular" — an optional second pin for where the lot actually meets the
+  // street (its cochera/entrance), separate from the main pin above which can land mid-lot or on
+  // the building. Only rendered on demand (toggleAccessPointMap) since most listings don't need
+  // it; the map itself is only ever initialized once per toggle-on, not re-created on every
+  // change-detection pass.
+  @ViewChild('accessPointMap') private accessPointMapEl?: ElementRef<HTMLDivElement>;
+  readonly showAccessPointMap = signal(false);
+  private accessPointGoogleMap?: google.maps.Map;
+  private accessPointMarker?: google.maps.Marker;
+
   // Set from autofillFromDraft() when the pasted text's Google Maps link resolves to real
   // coordinates — takes priority over the map-click location (this.lat/this.lng) at submit time
   // since it's a more deliberate, named-source signal than wherever the owner happened to click
@@ -456,6 +473,9 @@ export class ListingFormComponent {
         this.existingImageUrls.set(listing.imageUrls);
         this.existingLat = listing.lat ?? null;
         this.existingLng = listing.lng ?? null;
+        if (listing.accessPointLatitude != null && listing.accessPointLongitude != null) {
+          this.toggleAccessPointMap();
+        }
         this.isOwnListing.set(listing.ownerId === this.auth.currentUser()?.id);
         this.ownerContactForm.patchValue({
           hideAgentContact: listing.hideAgentContact,
@@ -754,6 +774,59 @@ export class ListingFormComponent {
         // No Maps script, no network — the form is still fully usable by hand, so this fails
         // silently rather than blocking or warning about a purely optional convenience.
       });
+  }
+
+  // Shows/hides the access-point map. The map itself is only built the first time it's shown
+  // (accessPointGoogleMap stays set across later toggles) — afterNextRender waits for the @if in
+  // the template to actually render accessPointMapEl before this runs.
+  toggleAccessPointMap(): void {
+    const next = !this.showAccessPointMap();
+    this.showAccessPointMap.set(next);
+    if (next && !this.accessPointGoogleMap) {
+      afterNextRender(() => this.initAccessPointMap(), { injector: this.injector });
+    }
+  }
+
+  // Clears the captured access point — the backend then falls back to the main pin everywhere
+  // it reads this (see Listing.AccessPointLatitude's own comment), so "no access point" and
+  // "same as the main pin" are the same state, not something this needs to track separately.
+  resetAccessPoint(): void {
+    this.form.patchValue({ accessPointLatitude: null, accessPointLongitude: null });
+    const center = this.accessPointMapCenter();
+    this.accessPointMarker?.setPosition(center);
+    this.accessPointGoogleMap?.setCenter(center);
+  }
+
+  private accessPointMapCenter(): google.maps.LatLngLiteral {
+    const lat = this.form.controls.accessPointLatitude.value ?? this.draftLat ?? this.lat ?? this.existingLat;
+    const lng = this.form.controls.accessPointLongitude.value ?? this.draftLng ?? this.lng ?? this.existingLng;
+    return { lat: lat ?? 0, lng: lng ?? 0 };
+  }
+
+  private async initAccessPointMap(): Promise<void> {
+    if (!this.accessPointMapEl) return;
+    await loadGoogleMaps();
+
+    const center = this.accessPointMapCenter();
+    this.accessPointGoogleMap = new google.maps.Map(this.accessPointMapEl.nativeElement, {
+      center,
+      zoom: 18,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+      keyboardShortcuts: false
+    });
+
+    this.accessPointMarker = new google.maps.Marker({
+      position: center,
+      map: this.accessPointGoogleMap,
+      draggable: true
+    });
+    this.accessPointMarker.addListener('dragend', () => {
+      const position = this.accessPointMarker!.getPosition();
+      if (!position) return;
+      this.form.patchValue({ accessPointLatitude: position.lat(), accessPointLongitude: position.lng() });
+    });
   }
 
   // Accent/case-insensitive match: state is free text (see the State input's datalist), so
@@ -1123,6 +1196,8 @@ export class ListingFormComponent {
       hasTelecomService: raw.hasTelecomService ?? undefined,
       hasVehicleAccess: raw.hasVehicleAccess ?? undefined,
       hasPavedStreet: raw.hasPavedStreet ?? undefined,
+      accessPointLatitude: raw.accessPointLatitude ?? undefined,
+      accessPointLongitude: raw.accessPointLongitude ?? undefined,
       hasNearbyUTurn: raw.hasNearbyUTurn ?? undefined,
       isCornerLot: raw.isCornerLot ?? undefined,
       streetFrontageCount: raw.streetFrontageCount ?? undefined,
