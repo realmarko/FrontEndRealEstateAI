@@ -295,6 +295,28 @@
         </div>
       }
 
+      @if (analysisValue.nearestWaterFeature || analysisValue.nearestRailway) {
+        <div class="card">
+          <h3 class="card-title">{{ 'viabilityPage.waterRailwayTitle' | translate }}</h3>
+          <ul class="traffic-list">
+            @if (analysisValue.nearestWaterFeature; as water) {
+              <li>
+                <span class="traffic-name">{{ water.name || ('viabilityPage.waterFclass.' + water.fclass | translate) }}</span>
+                <span class="traffic-category">{{ 'viabilityPage.waterFclass.' + water.fclass | translate }}</span>
+                <span class="traffic-distance">{{ water.distanceMeters | number }} m</span>
+              </li>
+            }
+            @if (analysisValue.nearestRailway; as railway) {
+              <li>
+                <span class="traffic-name">{{ railway.name || ('viabilityPage.railwayFclass.' + railway.fclass | translate) }}</span>
+                <span class="traffic-category">{{ 'viabilityPage.railwayFclass.' + railway.fclass | translate }}</span>
+                <span class="traffic-distance">{{ railway.distanceMeters | number }} m</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
       @if (rankedBusinesses().length) {
         <div class="business-accordion">
           @for (business of rankedBusinesses(); track business.key; let i = $index) {

@@ -398,6 +398,18 @@ export interface NearbyTrafficCountStationDto {
   distanceMeters: number;
 }
 
+export interface NearbyWaterFeatureDto {
+  name: string | null;
+  fclass: string;
+  distanceMeters: number;
+}
+
+export interface NearbyRailwayDto {
+  name: string | null;
+  fclass: string;
+  distanceMeters: number;
+}
+
 export interface LatLngDto {
   lat: number;
   lng: number;
@@ -440,6 +452,8 @@ export interface ViabilityAnalysisDto {
   nearbyRoads: NearbyRoadDto[];
   nearbyInfrastructureProjects: NearbyInfrastructureProjectDto[];
   nearbyTrafficCountStation: NearbyTrafficCountStationDto | null;
+  nearestWaterFeature: NearbyWaterFeatureDto | null;
+  nearestRailway: NearbyRailwayDto | null;
   roadsDataUnavailable: boolean;
   trafficCongestionLevel: 0 | 1 | 2 | null;
   trafficCongestionRoadName: string | null;
@@ -501,6 +515,12 @@ export function viabilityAnalysisFromDto(dto: ViabilityAnalysisDto): ViabilityAn
           period: dto.nearbyTrafficCountStation.period,
           distanceMeters: dto.nearbyTrafficCountStation.distanceMeters
         }
+      : null,
+    nearestWaterFeature: dto.nearestWaterFeature
+      ? { name: dto.nearestWaterFeature.name, fclass: dto.nearestWaterFeature.fclass, distanceMeters: dto.nearestWaterFeature.distanceMeters }
+      : null,
+    nearestRailway: dto.nearestRailway
+      ? { name: dto.nearestRailway.name, fclass: dto.nearestRailway.fclass, distanceMeters: dto.nearestRailway.distanceMeters }
       : null,
     roadsDataUnavailable: dto.roadsDataUnavailable,
     transitDataUnavailable: dto.transitDataUnavailable,

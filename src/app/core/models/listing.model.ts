@@ -440,6 +440,24 @@ export interface NearbyTrafficCountStation {
   distanceMeters: number;
 }
 
+// The nearest mapped river/canal/lake, informational only for the same reason as
+// NearbyTrafficCountStation above — CONAGUA's real zona-federal buffer varies by fclass and isn't
+// decided yet, so this isn't (yet) a pass/fail criterion. null when nothing is mapped within
+// reach, which today also covers any point outside Puebla/Tlaxcala/Querétaro (the only states this
+// import covers so far).
+export interface NearbyWaterFeature {
+  name: string | null;
+  fclass: string;
+  distanceMeters: number;
+}
+
+// The nearest mapped railway track, same informational-only reasoning as NearbyWaterFeature above.
+export interface NearbyRailway {
+  name: string | null;
+  fclass: string;
+  distanceMeters: number;
+}
+
 export interface NearbyRoad {
   name: string | null;
   classification: string;
@@ -488,6 +506,8 @@ export interface ViabilityAnalysis {
   nearbyRoads: NearbyRoad[];
   nearbyInfrastructureProjects: NearbyInfrastructureProject[];
   nearbyTrafficCountStation: NearbyTrafficCountStation | null;
+  nearestWaterFeature: NearbyWaterFeature | null;
+  nearestRailway: NearbyRailway | null;
   // True when the lookup itself failed (e.g. OpenStreetMap/Overpass down) rather than genuinely
   // finding nothing nearby — an empty list looks identical either way otherwise.
   roadsDataUnavailable: boolean;
