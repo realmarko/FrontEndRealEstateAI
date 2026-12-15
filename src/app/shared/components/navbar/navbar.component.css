@@ -297,6 +297,16 @@
    hidden. The 1024px height ceiling is what distinguishes "landscape tablet" from "someone
    resized their laptop browser narrow". */
 @media (max-width: 1024px), (max-width: 1380px) and (max-height: 1040px) {
+  /* Desktop's padding (--space-3 top/bottom = 12px) was sized for a row that also holds the full
+     link list — collapsed down to just the brand + the 44px hamburger button, that same 12px top
+     and bottom read as a disproportionate band of empty bar above/below them (flagged 2026-12-15:
+     "el alto del navbar es demasiado"). --space-2 (8px) still clears the hamburger's own 44px
+     touch target with room on every side, just without the extra desktop-sized margin around it. */
+  .navbar {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
   .hamburger {
     display: flex;
   }
