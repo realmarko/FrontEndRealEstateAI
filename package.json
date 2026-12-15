@@ -30,7 +30,7 @@
     "@angular/platform-browser": "^20.3.34",
     "@angular/platform-server": "^20.3.34",
     "@angular/router": "^20.3.34",
-    "@angular/ssr": "^20.3.40",
+    "@angular/ssr": "^22.3.1",
     "@googlemaps/markerclusterer": "^2.6.2",
     "@sentry/angular": "^10.75.0",
     "ngx-toastr": "^19.1.0",
