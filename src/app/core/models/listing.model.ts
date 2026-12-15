@@ -237,6 +237,8 @@ export interface Listing {
   hasTelecomService?: boolean;
   hasVehicleAccess?: boolean;
   hasPavedStreet?: boolean;
+  accessPointLatitude?: number;
+  accessPointLongitude?: number;
   hasNearbyUTurn?: boolean;
   isCornerLot?: boolean;
   streetFrontageCount?: number;
