@@ -15,6 +15,13 @@ export interface NearbySchool {
   distanceKm: number;
 }
 
+// One marker for the map's POI checklist layer — see GeomarketingController.PoiCategory.
+export interface PoiPlace {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 // Mirrors the backend's SocioeconomicLevel enum by name — named and exported (rather than left
 // inline) so a Record built over it, like SOCIOECONOMIC_LEVEL_LABEL_KEYS in map-view.component.ts,
 // gets compile-time exhaustiveness checking if a level is ever added or renamed, the same way
@@ -246,6 +253,26 @@ export class GeomarketingService {
   nearbySchools(lat: number, lng: number): Observable<NearbySchool[]> {
     return this.http.get<NearbySchool[]>(`${this.apiUrl}/nearby-schools`, {
       params: { lat: String(lat), lng: String(lng) }
+    });
+  }
+
+  // Google Places count for the opportunity-analysis tool's own fallback/companion source — see
+  // GeomarketingController.PlacesCount. Proxied through our own backend (not called directly via
+  // a client-side google.maps.places.PlacesService, same reasoning as nearbySchools above) so the
+  // same spot only pays for this once in 30 days no matter how many visitors re-check it.
+  placesCount(searchTerm: string, lat: number, lng: number, radiusMeters: number): Observable<BusinessDensity> {
+    return this.http.get<BusinessDensity>(`${this.apiUrl}/places-count`, {
+      params: { searchTerm, lat: String(lat), lng: String(lng), radiusMeters: String(radiusMeters) }
+    });
+  }
+
+  // Markers for one POI checklist category (schools/pharmacies/OXXO/etc.) within radiusMeters of
+  // (lat, lng) — see GeomarketingController.PoiCategory. Same backend-cached proxy reasoning as
+  // placesCount above; category is one of PoiCategoryKey's own keys (map-view.component.ts),
+  // which the backend maps to its own fixed search text rather than accepting one from the client.
+  poiCategory(category: string, lat: number, lng: number, radiusMeters: number): Observable<PoiPlace[]> {
+    return this.http.get<PoiPlace[]>(`${this.apiUrl}/poi-category`, {
+      params: { category, lat: String(lat), lng: String(lng), radiusMeters: String(radiusMeters) }
     });
   }
 

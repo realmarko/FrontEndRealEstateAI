@@ -175,6 +175,10 @@ export type PoiCategoryKey =
 
 // The POI checklist panel renders categories under these section headers instead of one flat
 // list — order here is the order the groups render in.
+// Google's own hard maximum circle radius for Places' searchText/searchNearby — must match
+// GeomarketingController.PoiCategory's own cap exactly (see searchPoiCategory below).
+const MAX_POI_CATEGORY_RADIUS_METERS = 50000;
+
 export type PoiGroupKey = 'education' | 'health' | 'services' | 'transport';
 
 export const POI_GROUPS: { key: PoiGroupKey; labelKey: string }[] = [
@@ -184,16 +188,14 @@ export const POI_GROUPS: { key: PoiGroupKey; labelKey: string }[] = [
   { key: 'transport', labelKey: 'map.poiGroupTransport' }
 ];
 
+// The Google Places "type"/keyword filter each category used to carry here now lives server-side
+// (GeomarketingController.PoiCategoryQueries, keyed by this same `key`) — see
+// GeomarketingService.poiCategory's own comment for why the lookup moved off a client-side
+// google.maps.places.PlacesService call entirely.
 interface PoiCategoryConfig {
   key: PoiCategoryKey;
   group: PoiGroupKey;
   labelKey: string;
-  // Google Places "type" filter — see https://developers.google.com/maps/documentation/places/web-service/supported_types
-  placeType: string;
-  // Narrows results within placeType to a specific name match — Places has no dedicated "type"
-  // for a single chain like OXXO, so 'convenience_store' + this keyword is how that's filtered
-  // down to just OXXO locations instead of every convenience store in view.
-  keyword?: string;
   icon: google.maps.Icon;
   clusterColor: string;
 }
@@ -206,7 +208,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'schools',
     group: 'education',
     labelKey: 'map.poiSchools',
-    placeType: 'school',
     icon: createPoiIcon('#15803d', SCHOOL_GLYPH),
     clusterColor: '#15803d'
   },
@@ -214,10 +215,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'daycare',
     group: 'education',
     labelKey: 'map.poiDaycare',
-    // Places has no dedicated "daycare" type — most guarderías are tagged 'school', so the
-    // keyword narrows that down the same way OXXO narrows 'convenience_store'.
-    placeType: 'school',
-    keyword: 'guardería',
     icon: createPoiIcon('#db2777', CHILDCARE_GLYPH),
     clusterColor: '#db2777'
   },
@@ -225,7 +222,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'pharmacies',
     group: 'health',
     labelKey: 'map.poiPharmacies',
-    placeType: 'pharmacy',
     // A shade apart from oxxo's red (#dc2626) so the two stay distinguishable when both layers
     // are active at once, rather than sharing one pixel-identical red.
     icon: createPoiIcon('#b91c1c', PHARMACY_GLYPH),
@@ -235,7 +231,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'gyms',
     group: 'health',
     labelKey: 'map.poiGyms',
-    placeType: 'gym',
     icon: createPoiIcon('#2563eb', GYM_GLYPH),
     clusterColor: '#2563eb'
   },
@@ -243,7 +238,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'hospitals',
     group: 'health',
     labelKey: 'map.poiHospitals',
-    placeType: 'hospital',
     // A shade apart from pharmacies' red (#b91c1c) and oxxo's (#dc2626).
     icon: createPoiIcon('#be123c', HOSPITAL_GLYPH),
     clusterColor: '#be123c'
@@ -252,10 +246,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'sportsCenters',
     group: 'health',
     labelKey: 'map.poiSportsCenters',
-    // Places has no "sports complex" type of its own — narrows 'gym' results to ones actually
-    // named as a club/centro deportivo instead of a plain gym (already its own category above).
-    placeType: 'gym',
-    keyword: 'deportivo',
     icon: createPoiIcon('#0891b2', SPORTS_CENTER_GLYPH),
     clusterColor: '#0891b2'
   },
@@ -263,7 +253,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'malls',
     group: 'services',
     labelKey: 'map.poiMalls',
-    placeType: 'shopping_mall',
     icon: createPoiIcon('#c2410c', MALL_GLYPH),
     clusterColor: '#c2410c'
   },
@@ -271,8 +260,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'oxxo',
     group: 'services',
     labelKey: 'map.poiOxxo',
-    placeType: 'convenience_store',
-    keyword: 'OXXO',
     icon: createPoiIcon('#dc2626', CONVENIENCE_STORE_GLYPH),
     clusterColor: '#dc2626'
   },
@@ -280,7 +267,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'parks',
     group: 'services',
     labelKey: 'map.poiParks',
-    placeType: 'park',
     // A shade apart from schools' green (#15803d) so the two stay distinguishable when both
     // layers are active at once, rather than sharing one pixel-identical green.
     icon: createPoiIcon('#16a34a', PARK_GLYPH),
@@ -292,8 +278,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     labelKey: 'map.poiWalmart',
     // Reuses the same generic shopping-cart glyph as the other grocery chains below — they're
     // told apart by badge color, not by reproducing each chain's own trademarked logo.
-    placeType: 'supermarket',
-    keyword: 'Walmart',
     icon: createPoiIcon('#0369a1', SHOPPING_CART_GLYPH),
     clusterColor: '#0369a1'
   },
@@ -301,8 +285,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'chedraui',
     group: 'services',
     labelKey: 'map.poiChedraui',
-    placeType: 'supermarket',
-    keyword: 'Chedraui',
     icon: createPoiIcon('#0d9488', SHOPPING_CART_GLYPH),
     clusterColor: '#0d9488'
   },
@@ -310,13 +292,11 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'chedrauiSelecto',
     group: 'services',
     labelKey: 'map.poiChedrauiSelecto',
-    // Its own layer, separate from the plain 'chedraui' category above, even though the broader
-    // 'Chedraui' keyword there would already match these locations too — a visitor who wants to
-    // tell the premium format apart from a regular Chedraui needs it as its own toggle. Placed
-    // directly after 'chedraui' (not alphabetically/by color) so every format of the same chain
-    // groups together in the checklist instead of interleaving with unrelated chains.
-    placeType: 'supermarket',
-    keyword: 'Chedraui Selecto',
+    // Its own layer, separate from the plain 'chedraui' category above, even though its own
+    // search there would already match these locations too — a visitor who wants to tell the
+    // premium format apart from a regular Chedraui needs it as its own toggle. Placed directly
+    // after 'chedraui' (not alphabetically/by color) so every format of the same chain groups
+    // together in the checklist instead of interleaving with unrelated chains.
     // Same teal family as 'chedraui' (#0d9488) since it's a format of that same chain, one shade
     // darker so the two stay distinguishable when both layers are active at once.
     icon: createPoiIcon('#115e59', SHOPPING_CART_GLYPH),
@@ -326,12 +306,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'aurrera',
     group: 'services',
     labelKey: 'map.poiAurrera',
-    // Covers "Bodega Aurrera" and "Mi Bodega Aurrera" — both contain "Aurrera" — but not
-    // "Aurrera Express" in practice, which Places tends to return as its own distinct result
-    // name close enough to the dedicated 'aurreraExpress' keyword below that the two rarely
-    // double up in the same search.
-    placeType: 'supermarket',
-    keyword: 'Aurrera',
     icon: createPoiIcon('#d97706', SHOPPING_CART_GLYPH),
     clusterColor: '#d97706'
   },
@@ -340,10 +314,8 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     group: 'services',
     labelKey: 'map.poiAurreraExpress',
     // Right after 'aurrera' for the same reason 'chedrauiSelecto' sits right after 'chedraui' —
-    // every format of one chain grouped together.
-    placeType: 'supermarket',
-    keyword: 'Aurrera Express',
-    // Same amber family as 'aurrera' (#d97706), one shade darker.
+    // every format of one chain grouped together. Same amber family as 'aurrera' (#d97706), one
+    // shade darker.
     icon: createPoiIcon('#92400e', SHOPPING_CART_GLYPH),
     clusterColor: '#92400e'
   },
@@ -351,8 +323,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'superChe',
     group: 'services',
     labelKey: 'map.poiSuperChe',
-    placeType: 'supermarket',
-    keyword: 'Super Che',
     icon: createPoiIcon('#4d7c0f', SHOPPING_CART_GLYPH),
     clusterColor: '#4d7c0f'
   },
@@ -360,8 +330,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'tiendas3b',
     group: 'services',
     labelKey: 'map.poiTiendas3b',
-    placeType: 'convenience_store',
-    keyword: '3B',
     icon: createPoiIcon('#9333ea', SHOPPING_CART_GLYPH),
     clusterColor: '#9333ea'
   },
@@ -369,9 +337,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'banks',
     group: 'services',
     labelKey: 'map.poiBanks',
-    // 'bank' is the closer single Places type for a visual landmark; most bank branches also
-    // have an on-site ATM, which is what "Bancos y ATM" is after as one combined layer.
-    placeType: 'bank',
     icon: createPoiIcon('#475569', BANK_GLYPH),
     clusterColor: '#475569'
   },
@@ -379,7 +344,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'gasStations',
     group: 'transport',
     labelKey: 'map.poiGasStations',
-    placeType: 'gas_station',
     icon: createPoiIcon('#ea580c', GAS_STATION_GLYPH),
     clusterColor: '#ea580c'
   },
@@ -387,7 +351,6 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     key: 'transitStops',
     group: 'transport',
     labelKey: 'map.poiTransitStops',
-    placeType: 'transit_station',
     icon: createPoiIcon('#4338ca', BUS_GLYPH),
     clusterColor: '#4338ca'
   }
@@ -482,14 +445,11 @@ interface OpportunityCategoryConfig {
   // labelKey (the radio button's own label) since "OXXO"/"gyms" read naturally in that sentence
   // but "Pharmacy" (singular, capitalized) does not.
   pluralLabelKey: string;
-  // Its own Google Places "type" — not borrowed from POI_CATEGORIES via a poiKey lookup, since
-  // that coupling only existed because pharmacy happened to already be a POI checklist entry.
-  // The opportunity tool and the POI checklist are separate features that shouldn't have to
-  // share category definitions. The icon itself is a deliberate exception to that: it reuses the
-  // exact same createPoiIcon(color, glyph) pair POI_CATEGORIES already defines for the same
-  // real-world category (pharmacy/gym/oxxo/gas station both exist in both lists), so the same
-  // business type doesn't show two different icons depending on which panel it's picked from.
-  placeType: string;
+  // The icon reuses the exact same createPoiIcon(color, glyph) pair POI_CATEGORIES already
+  // defines for the same real-world category (pharmacy/gym/oxxo/gas station both exist in both
+  // lists), so the same business type doesn't show two different icons depending on which panel
+  // it's picked from — the opportunity tool and the POI checklist are otherwise separate features
+  // that don't share category definitions.
   icon: google.maps.Icon;
   radiusMeters: number;
   // Competitor count at/below which the area still counts as "good"/"moderate" — above the
@@ -497,8 +457,11 @@ interface OpportunityCategoryConfig {
   // (a convenience-store chain like OXXO clusters far tighter than pharmacies or gyms do).
   goodMaxCount: number;
   moderateMaxCount: number;
-  // INEGI DENUE's search matches business name/street/colonia/economic-activity text — for OXXO
-  // this matches on the chain's actual registered name rather than a generic activity term.
+  // Shared by both of analyzeOpportunity's parallel lookups — INEGI DENUE's own search (matches
+  // business name/street/colonia/economic-activity text) and, since this also doubles as the
+  // Google Places query (GeomarketingService.placesCount), must also be a safelisted entry in the
+  // backend's own AllowedSearchTerms (GeomarketingController). For OXXO this matches on the
+  // chain's actual registered name rather than a generic activity term.
   denueSearchTerm: string;
 }
 
@@ -511,7 +474,6 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     key: 'pharmacy',
     labelKey: 'map.opportunityPharmacy',
     pluralLabelKey: 'map.opportunityPharmacyPlural',
-    placeType: 'pharmacy',
     icon: createPoiIcon('#b91c1c', PHARMACY_GLYPH),
     radiusMeters: 1000,
     goodMaxCount: 2,
@@ -522,7 +484,6 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     key: 'gym',
     labelKey: 'map.opportunityGym',
     pluralLabelKey: 'map.opportunityGymPlural',
-    placeType: 'gym',
     icon: createPoiIcon('#2563eb', GYM_GLYPH),
     radiusMeters: 1000,
     goodMaxCount: 2,
@@ -533,7 +494,6 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     key: 'oxxo',
     labelKey: 'map.opportunityOxxo',
     pluralLabelKey: 'map.opportunityOxxoPlural',
-    placeType: 'convenience_store',
     icon: createPoiIcon('#dc2626', CONVENIENCE_STORE_GLYPH),
     radiusMeters: 500,
     goodMaxCount: 1,
@@ -544,7 +504,6 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     key: 'gasStation',
     labelKey: 'map.opportunityGasStation',
     pluralLabelKey: 'map.opportunityGasStationPlural',
-    placeType: 'gas_station',
     icon: createPoiIcon('#ea580c', GAS_STATION_GLYPH),
     radiusMeters: 1500,
     goodMaxCount: 1,
@@ -1165,37 +1124,6 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   private cacheListings(listings: Listing[]): void {
     try {
       localStorage.setItem(MapViewComponent.LISTINGS_CACHE_KEY, JSON.stringify(listings));
-    } catch {
-      // Storage full or disabled — caching is a nice-to-have, never fatal.
-    }
-  }
-
-  // Stopgap for the raw google.maps.places.PlacesService calls below (searchPlacesCount,
-  // searchPoiCategory) — found 2026-12-09: those run uncached, re-querying Places (billed per
-  // request) on every click/pan/zoom even for a spot just searched seconds ago. sessionStorage
-  // (not localStorage, matching this data's short real-world shelf life and keeping it out of
-  // long-term storage) with an embedded expiry, same TTL-field pattern the backend's own
-  // IPersistentCacheService uses. A full move to a backend-cached endpoint (matching what
-  // GeomarketingService.nearbySchools now does) would be the complete fix — scoped as a follow-up,
-  // not rolled into this same change.
-  private static readonly PoiCacheDuration = 60 * 60 * 1000;
-
-  private getCachedPoiResult<T>(cacheKey: string): T | null {
-    if (!this.isBrowser) return null;
-    try {
-      const raw = sessionStorage.getItem(cacheKey);
-      if (!raw) return null;
-      const { value, expiresAt } = JSON.parse(raw) as { value: T; expiresAt: number };
-      return Date.now() < expiresAt ? value : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private setCachedPoiResult<T>(cacheKey: string, value: T): void {
-    if (!this.isBrowser) return;
-    try {
-      sessionStorage.setItem(cacheKey, JSON.stringify({ value, expiresAt: Date.now() + MapViewComponent.PoiCacheDuration }));
     } catch {
       // Storage full or disabled — caching is a nice-to-have, never fatal.
     }
@@ -2192,7 +2120,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.opportunityLoadingToast = this.notification.loading('map.analyzing');
 
     const [placesCount, denueCount, population] = await Promise.all([
-      this.searchPlacesCount(position, config.radiusMeters, config.placeType),
+      this.searchPlacesCount(position, config.radiusMeters, config.denueSearchTerm),
       this.searchDenueCount(position, config.radiusMeters, config.denueSearchTerm),
       this.searchPopulationDensity(position)
     ]);
@@ -2221,24 +2149,16 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // Resolves to null (rather than rejecting) on any failure — analyzeOpportunity treats "one
   // source unavailable" as normal, not exceptional, since DENUE in particular is expected to
   // fail until a real token replaces the placeholder in DenueOptions.
-  private searchPlacesCount(position: google.maps.LatLngLiteral, radiusMeters: number, placeType: string): Promise<number | null> {
-    const cacheKey = `poi-count:${placeType}:${position.lat.toFixed(3)}:${position.lng.toFixed(3)}:${radiusMeters}`;
-    const cached = this.getCachedPoiResult<number | null>(cacheKey);
-    if (cached !== null) return Promise.resolve(cached);
-
-    return new Promise((resolve) => {
-      if (!this.map) {
-        resolve(null);
-        return;
-      }
-      const service = new google.maps.places.PlacesService(this.map);
-      service.nearbySearch({ location: position, radius: radiusMeters, type: placeType }, (results, status) => {
-        const ok = status === google.maps.places.PlacesServiceStatus.OK || status === google.maps.places.PlacesServiceStatus.ZERO_RESULTS;
-        const count = ok ? results?.length ?? 0 : null;
-        if (count !== null) this.setCachedPoiResult(cacheKey, count);
-        resolve(count);
-      });
-    });
+  // Proxied through our own backend (GeomarketingService.placesCount) instead of a client-side
+  // google.maps.places.PlacesService.nearbySearch call — found 2026-12-13: that ran uncached, in
+  // every visitor's own browser, on every single radius-click (billed per request), the same gap
+  // already fixed once for nearby-schools (2026-12-09). The backend caches this 30 days
+  // (GooglePlacesService), so the same spot only pays for it once no matter how many visitors
+  // re-check it.
+  private searchPlacesCount(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<number | null> {
+    return firstValueFrom(this.geomarketingService.placesCount(searchTerm, position.lat, position.lng, radiusMeters))
+      .then((result) => result.count)
+      .catch(() => null);
   }
 
   private searchDenueCount(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<number | null> {
@@ -2548,6 +2468,12 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  // Proxied through our own backend (GeomarketingService.poiCategory) instead of a client-side
+  // google.maps.places.PlacesService.nearbySearch call — same gap, same fix, as searchPlacesCount
+  // above. The viewport's own rectangle bounds becomes a circle (center + distance to its NE
+  // corner) since Places' circle-only locationBias (GooglePlacesService.SearchNearbyAsync) can't
+  // take an arbitrary rectangle — a few extra results just outside the visible corners are
+  // harmless here, unlike undercounting would be.
   private searchPoiCategory(key: PoiCategoryKey): void {
     const config = POI_CATEGORIES.find((c) => c.key === key);
     const bounds = this.map?.getBounds();
@@ -2557,9 +2483,15 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     const requestId = (this.poiRequestIds.get(key) ?? 0) + 1;
     this.poiRequestIds.set(key, requestId);
 
-    const ne = bounds.getNorthEast();
-    const sw = bounds.getSouthWest();
-    const cacheKey = `poi-category:${config.placeType}:${config.keyword ?? ''}:${ne.lat().toFixed(3)},${ne.lng().toFixed(3)}:${sw.lat().toFixed(3)},${sw.lng().toFixed(3)}`;
+    const center = bounds.getCenter();
+    // Clamped to the backend's own MaxPoiCategoryRadiusMeters (GeomarketingController.PoiCategory)
+    // — Google's hard maximum circle radius, not an arbitrary cost cap — so a fully zoomed-out
+    // view still returns the POIs around the viewport's center instead of a 400 that would
+    // otherwise clear this layer with no explanation.
+    const radiusMeters = Math.min(
+      Math.round(google.maps.geometry.spherical.computeDistanceBetween(center, bounds.getNorthEast())),
+      MAX_POI_CATEGORY_RADIUS_METERS
+    );
 
     const applyResults = (places: { name: string; lat: number; lng: number }[]) => {
       // Ignore responses to superseded searches (e.g. the user unchecked/rechecked, or
@@ -2587,33 +2519,18 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.getPoiClusterer(key).addMarkers(markers);
     };
 
-    const cached = this.getCachedPoiResult<{ name: string; lat: number; lng: number }[]>(cacheKey);
-    if (cached !== null) {
-      this.zone.run(() => applyResults(cached));
-      return;
-    }
-
-    const service = new google.maps.places.PlacesService(this.map);
-    service.nearbySearch({ bounds, type: config.placeType, keyword: config.keyword }, (results, status) => {
-      this.zone.run(() => {
-        if (status !== google.maps.places.PlacesServiceStatus.OK || !results) {
-          if (requestId === this.poiRequestIds.get(key)) {
-            this.loadingPoiCategories.update((set) => {
-              const next = new Set(set);
-              next.delete(key);
-              return next;
-            });
-            this.clearPoiCategoryMarkers(key);
-          }
-          return;
+    this.geomarketingService.poiCategory(key, center.lat(), center.lng(), radiusMeters).subscribe({
+      next: (places) => applyResults(places),
+      error: () => {
+        if (requestId === this.poiRequestIds.get(key)) {
+          this.loadingPoiCategories.update((set) => {
+            const next = new Set(set);
+            next.delete(key);
+            return next;
+          });
+          this.clearPoiCategoryMarkers(key);
         }
-
-        const places = results
-          .filter((place) => place.geometry?.location)
-          .map((place) => ({ name: place.name ?? '', lat: place.geometry!.location!.lat(), lng: place.geometry!.location!.lng() }));
-        this.setCachedPoiResult(cacheKey, places);
-        applyResults(places);
-      });
+      }
     });
   }
 
