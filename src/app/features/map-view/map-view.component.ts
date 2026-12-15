@@ -512,6 +512,17 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
   }
 ];
 
+// Every OpportunityCategoryKey already has a same-business-type entry in POI_CATEGORIES (the POI
+// checklist's own list) — this just points each one at the other's key, so
+// loadOpportunityCompetitorMarkers can fetch real competitor pins via GeomarketingService.poiCategory
+// instead of only ever showing the count from analyzeOpportunity's DENUE/Places lookup.
+const OPPORTUNITY_TO_POI_CATEGORY_KEY: Record<OpportunityCategoryKey, PoiCategoryKey> = {
+  pharmacy: 'pharmacies',
+  gym: 'gyms',
+  oxxo: 'oxxo',
+  gasStation: 'gasStations'
+};
+
 // Nearby Search returns at most 20 results per page without paginating (each extra page is a
 // separate billed call with a mandatory ~2s delay before Google will serve it) — for a traffic
 // light this coarse, treating "20 found" the same as "37 found" (both land in the top band) is
@@ -940,6 +951,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   private searchResultMarker?: google.maps.Marker;
   private opportunityCircle?: google.maps.Circle;
   private opportunityMarker?: google.maps.Marker;
+  // The actual competitors counted inside the circle (see loadOpportunityCompetitorMarkers) —
+  // separate from opportunityMarker above, which only marks the clicked center point, not a
+  // real business.
+  private opportunityCompetitorMarkers: google.maps.Marker[] = [];
   private agebDataLayer?: google.maps.Data;
   private competitorDensityLayer?: google.maps.Data;
   private appreciationDataLayer?: google.maps.Data;
@@ -2143,7 +2158,42 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       const result: OpportunityAnalysisResult = { count, level, source, population };
       this.opportunityResult.set(result);
       this.drawOpportunityCircle(position, result, config.radiusMeters, config.icon, this.translation.t(config.pluralLabelKey));
+      this.loadOpportunityCompetitorMarkers(requestId, position, config);
     });
+  }
+
+  // Draws the actual competitors analyzeOpportunity's count refers to, so "2 OXXOs en 500 m"
+  // isn't just a number — reuses the POI checklist's own Places-backed lookup
+  // (GeomarketingService.poiCategory, same cached backend call) via
+  // OPPORTUNITY_TO_POI_CATEGORY_KEY rather than adding a second places-fetching endpoint. The
+  // count badge stays driven by DENUE/Places (searchDenueCount/searchPlacesCount above) — Places
+  // alone can return a slightly different count than that combined result, which is an accepted
+  // cosmetic mismatch, not a bug: these pins are "roughly where", not a second authoritative count.
+  private loadOpportunityCompetitorMarkers(requestId: number, position: google.maps.LatLngLiteral, config: OpportunityCategoryConfig): void {
+    if (!this.map) return;
+    const poiKey = OPPORTUNITY_TO_POI_CATEGORY_KEY[config.key];
+
+    this.geomarketingService.poiCategory(poiKey, position.lat, position.lng, config.radiusMeters).subscribe({
+      next: (places) => {
+        // A newer analyzeOpportunity call (new click, or category switched) already took over —
+        // drop this response instead of drawing pins for a radius that's no longer shown.
+        if (requestId !== this.infoWindowGeneration) return;
+        this.clearOpportunityCompetitorMarkers();
+        this.opportunityCompetitorMarkers = places.map((place) => {
+          const marker = new google.maps.Marker({ position: { lat: place.lat, lng: place.lng }, map: this.map, title: place.name, icon: config.icon });
+          marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(place.name, marker)));
+          return marker;
+        });
+      },
+      // Silently leaves no pins (the count badge from analyzeOpportunity still shows) — same
+      // "one source down isn't exceptional" treatment as searchPlacesCount/searchDenueCount above.
+      error: () => {}
+    });
+  }
+
+  private clearOpportunityCompetitorMarkers(): void {
+    for (const marker of this.opportunityCompetitorMarkers) marker.setMap(null);
+    this.opportunityCompetitorMarkers = [];
   }
 
   // Resolves to null (rather than rejecting) on any failure — analyzeOpportunity treats "one
@@ -2265,6 +2315,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.opportunityCircle = undefined;
     this.opportunityMarker?.setMap(null);
     this.opportunityMarker = undefined;
+    this.clearOpportunityCompetitorMarkers();
 
     // Only close the shared info window if it's still showing this feature's own content — a
     // listing/POI popup opened since (which already reset this flag itself) isn't ours to close.
