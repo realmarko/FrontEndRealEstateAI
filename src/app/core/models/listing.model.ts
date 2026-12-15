@@ -500,6 +500,10 @@ export interface ViabilityAnalysis {
   // "Qué hay cerca" — replaced trafficGenerators (2026-12-01): same DENUE categories, now a
   // 500 m/1000 m count table instead of a capped named list.
   poiProximity: PoiCategoryResult[];
+  // Already baked into populationInRadius (see CatchmentBarrierFraction's own backend comment) —
+  // set only when a mapped river/canal/railway actually cut the census block's population down.
+  // e.g. 0.42 means only ~42% of it counted. Null (not 1.0) when nothing crosses it.
+  catchmentBarrierFraction: number | null;
   // Public transit stops near the point (Overpass) — not DENUE-sourced, kept as its own named list.
   nearbyTransit: TrafficGenerator[];
   transitDataUnavailable: boolean;

@@ -275,6 +275,7 @@ export const es: Record<string, string> = {
   'viabilityPage.populationLabel': 'Población estimada de la zona',
   'viabilityPage.inhabitants': 'habitantes',
   'viabilityPage.populationUnavailable': 'No disponible (fuera de las zonas urbanas censadas que cubrimos hoy)',
+  'viabilityPage.catchmentBarrierNote': 'Ya descontado: un río/canal/vía férrea cercano deja solo ~{{percent}}% de la zona censal de este lado',
   'viabilityPage.requestReportCta': 'Recibe este reporte en PDF por correo',
   'viabilityPage.downloadPdfCta': 'Descargar Reporte PDF',
   'viabilityPage.badgeCorner': 'Esquina',

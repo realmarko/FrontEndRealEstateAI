@@ -443,6 +443,7 @@ export interface ViabilityAnalysisDto {
   lat: number;
   lng: number;
   populationInRadius: number | null;
+  catchmentBarrierFraction: number | null;
   socioeconomicScore: number | null;
   populationDataAvailable: boolean;
   businesses: BusinessViabilityDto[];
@@ -465,6 +466,7 @@ export function viabilityAnalysisFromDto(dto: ViabilityAnalysisDto): ViabilityAn
     lat: dto.lat,
     lng: dto.lng,
     populationInRadius: dto.populationInRadius,
+    catchmentBarrierFraction: dto.catchmentBarrierFraction,
     socioeconomicScore: dto.socioeconomicScore,
     populationDataAvailable: dto.populationDataAvailable,
     businesses: dto.businesses.map((b) => ({
