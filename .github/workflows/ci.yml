@@ -31,7 +31,7 @@ jobs:
       # google-chrome-stable, etc.) proved fragile across runner image variations. This action
       # installs a known Chrome build and reports its exact path instead of relying on whatever
       # happens to already be on the runner.
-      - uses: browser-actions/setup-chrome@v1
+      - uses: browser-actions/setup-chrome@v2
         id: setup-chrome
 
       - name: Set CHROME_BIN

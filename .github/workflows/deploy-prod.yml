@@ -26,7 +26,7 @@ jobs:
       - name: Add placeholder Google Maps key
         run: cp src/environments/env-keys.example.ts src/environments/env-keys.ts
 
-      - uses: browser-actions/setup-chrome@v1
+      - uses: browser-actions/setup-chrome@v2
         id: setup-chrome
 
       - name: Set CHROME_BIN
