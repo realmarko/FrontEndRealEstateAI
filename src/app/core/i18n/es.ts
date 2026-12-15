@@ -1,4 +1,6 @@
 export const es: Record<string, string> = {
+  'common.yes': 'Sí',
+  'common.no': 'No',
   'a11y.skipToContent': 'Saltar al contenido principal',
   'nav.listings': 'Propiedades',
   'nav.addListing': 'Agregar propiedad',

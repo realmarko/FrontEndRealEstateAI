@@ -36,6 +36,7 @@ import { ZipInputDirective } from '../../../shared/directives/zip-input.directiv
 import { MortgageCalculatorComponent } from '../../../shared/components/mortgage-calculator/mortgage-calculator.component';
 import { FormErrorComponent } from '../../../shared/components/form-error/form-error.component';
 import { ListingQuotaComponent } from '../../../shared/components/listing-quota/listing-quota.component';
+import { TriStateToggleComponent } from '../../../shared/components/tri-state-toggle/tri-state-toggle.component';
 import { SeoService } from '../../../core/services/seo.service';
 import { loadGoogleMaps } from '../../../core/utils/load-google-maps';
 
@@ -85,7 +86,7 @@ function optionalUrlValidator(control: AbstractControl): ValidationErrors | null
 @Component({
   selector: 'app-listing-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CurrencyInputDirective, ZipInputDirective, MortgageCalculatorComponent, FormErrorComponent, ListingQuotaComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CurrencyInputDirective, ZipInputDirective, MortgageCalculatorComponent, FormErrorComponent, ListingQuotaComponent, TriStateToggleComponent],
   templateUrl: './listing-form.component.html',
   styleUrl: './listing-form.component.css'
 })

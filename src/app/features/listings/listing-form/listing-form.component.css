@@ -110,6 +110,18 @@
   gap: var(--space-2);
 }
 
+/* Unlike .chip-group, each child here is its own app-tri-state-toggle (label + Sí/No/No
+   especificado) rather than a single tag, so it needs more width per item and a looser wrap. */
+.tri-state-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4, 1rem);
+}
+
+.tri-state-group > app-tri-state-toggle {
+  flex: 1 1 200px;
+}
+
 .chip-option {
   position: relative;
   display: inline-flex;

@@ -264,24 +264,28 @@
           </div>
         </div>
 
-        <div class="chip-group" role="group" [attr.aria-label]="'listingForm.liensServicesTitle' | translate">
-          <label class="chip-option"><input type="checkbox" id="isFreeOfLiens" formControlName="isFreeOfLiens" name="isFreeOfLiens" />{{ 'listingForm.isFreeOfLiens' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasPropertyTaxDebt" formControlName="hasPropertyTaxDebt" name="hasPropertyTaxDebt" />{{ 'listingForm.hasPropertyTaxDebt' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasWaterDebt" formControlName="hasWaterDebt" name="hasWaterDebt" />{{ 'listingForm.hasWaterDebt' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasEjidalCertificate" formControlName="hasEjidalCertificate" name="hasEjidalCertificate" />{{ 'listingForm.hasEjidalCertificate' | translate }}</label>
+        <!-- Each of these is a boolean|null fact (unknown vs. confirmed false — see
+             TriStateToggleComponent's own comment), not a declarative opt-in like the amenity
+             chips elsewhere in this form, so a plain checkbox would silently turn "no sabemos"
+             into "no" the moment the field renders. -->
+        <div class="tri-state-group" role="group" [attr.aria-label]="'listingForm.liensServicesTitle' | translate">
+          <app-tri-state-toggle formControlName="isFreeOfLiens" [label]="'listingForm.isFreeOfLiens' | translate" />
+          <app-tri-state-toggle formControlName="hasPropertyTaxDebt" [label]="'listingForm.hasPropertyTaxDebt' | translate" />
+          <app-tri-state-toggle formControlName="hasWaterDebt" [label]="'listingForm.hasWaterDebt' | translate" />
+          <app-tri-state-toggle formControlName="hasEjidalCertificate" [label]="'listingForm.hasEjidalCertificate' | translate" />
           <!-- Not shown for a house/condoHouse — hasPotableWater/hasDrainage/hasElectricity
                already appear in that property type's own Rooms section below, bound to the same
                controls; a second checkbox here would just be a confusing duplicate. -->
           @if (!isHouseOrApartment()) {
-            <label class="chip-option"><input type="checkbox" id="hasPotableWaterLand" formControlName="hasPotableWater" name="hasPotableWaterLand" />{{ 'listingForm.hasPotableWater' | translate }}</label>
-            <label class="chip-option"><input type="checkbox" id="hasDrainageLand" formControlName="hasDrainage" name="hasDrainageLand" />{{ 'listingForm.hasDrainage' | translate }}</label>
-            <label class="chip-option"><input type="checkbox" id="hasElectricityLand" formControlName="hasElectricity" name="hasElectricityLand" />{{ 'listingForm.hasElectricity' | translate }}</label>
+            <app-tri-state-toggle formControlName="hasPotableWater" [label]="'listingForm.hasPotableWater' | translate" />
+            <app-tri-state-toggle formControlName="hasDrainage" [label]="'listingForm.hasDrainage' | translate" />
+            <app-tri-state-toggle formControlName="hasElectricity" [label]="'listingForm.hasElectricity' | translate" />
           }
-          <label class="chip-option"><input type="checkbox" id="hasThreePhaseElectricity" formControlName="hasThreePhaseElectricity" name="hasThreePhaseElectricity" />{{ 'listingForm.hasThreePhaseElectricity' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasTelecomService" formControlName="hasTelecomService" name="hasTelecomService" />{{ 'listingForm.hasTelecomService' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasVehicleAccess" formControlName="hasVehicleAccess" name="hasVehicleAccess" />{{ 'listingForm.hasVehicleAccess' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasNearbyUTurn" formControlName="hasNearbyUTurn" name="hasNearbyUTurn" />{{ 'listingForm.hasNearbyUTurn' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="isFloodRiskZone" formControlName="isFloodRiskZone" name="isFloodRiskZone" />{{ 'listingForm.isFloodRiskZone' | translate }}</label>
+          <app-tri-state-toggle formControlName="hasThreePhaseElectricity" [label]="'listingForm.hasThreePhaseElectricity' | translate" />
+          <app-tri-state-toggle formControlName="hasTelecomService" [label]="'listingForm.hasTelecomService' | translate" />
+          <app-tri-state-toggle formControlName="hasVehicleAccess" [label]="'listingForm.hasVehicleAccess' | translate" />
+          <app-tri-state-toggle formControlName="hasNearbyUTurn" [label]="'listingForm.hasNearbyUTurn' | translate" />
+          <app-tri-state-toggle formControlName="isFloodRiskZone" [label]="'listingForm.isFloodRiskZone' | translate" />
         </div>
       </div>
     }
@@ -340,15 +344,9 @@
       <!-- Not gated by isLandOrCommercial() like the rest of that section — a corner lot and a
            paved street are just as relevant for a house or apartment building as for raw land or
            a commercial parcel. -->
-      <label class="checkbox-label">
-        <input type="checkbox" id="isCornerLot" formControlName="isCornerLot" name="isCornerLot" />
-        {{ 'listingForm.isCornerLot' | translate }}
-      </label>
+      <app-tri-state-toggle formControlName="isCornerLot" [label]="'listingForm.isCornerLot' | translate" />
 
-      <label class="checkbox-label">
-        <input type="checkbox" id="hasPavedStreet" formControlName="hasPavedStreet" name="hasPavedStreet" />
-        {{ 'listingForm.hasPavedStreet' | translate }}
-      </label>
+      <app-tri-state-toggle formControlName="hasPavedStreet" [label]="'listingForm.hasPavedStreet' | translate" />
 
       <!-- Not gated by isLandOrCommercial()/isPureLand() either — the facade faces some direction
            and a gas hookup is just as relevant question for a house as for a commercial unit. -->
@@ -367,11 +365,11 @@
             <option value="suroeste">{{ 'listingForm.orientationSuroeste' | translate }}</option>
           </select>
         </label>
-        <label class="checkbox-label"><input type="checkbox" id="hasNaturalGas" formControlName="hasNaturalGas" name="hasNaturalGas" />{{ 'listingForm.hasNaturalGas' | translate }}</label>
-        <label class="checkbox-label"><input type="checkbox" id="hasLpGas" formControlName="hasLpGas" name="hasLpGas" />{{ 'listingForm.hasLpGas' | translate }}</label>
-        <label class="checkbox-label"><input type="checkbox" id="hasCistern" formControlName="hasCistern" name="hasCistern" />{{ 'listingForm.hasCistern' | translate }}</label>
+        <app-tri-state-toggle formControlName="hasNaturalGas" [label]="'listingForm.hasNaturalGas' | translate" />
+        <app-tri-state-toggle formControlName="hasLpGas" [label]="'listingForm.hasLpGas' | translate" />
+        <app-tri-state-toggle formControlName="hasCistern" [label]="'listingForm.hasCistern' | translate" />
         @if (isWellAvailable()) {
-          <label class="checkbox-label"><input type="checkbox" id="hasWell" formControlName="hasWell" name="hasWell" />{{ 'listingForm.hasWell' | translate }}</label>
+          <app-tri-state-toggle formControlName="hasWell" [label]="'listingForm.hasWell' | translate" />
         }
       </div>
 
@@ -438,10 +436,7 @@
           <app-form-error [control]="form.controls.floors" />
         </div>
 
-        <label class="checkbox-label">
-          <input type="checkbox" id="parkingIsCovered" formControlName="parkingIsCovered" name="parkingIsCovered" />
-          {{ 'listingForm.parkingIsCovered' | translate }}
-        </label>
+        <app-tri-state-toggle formControlName="parkingIsCovered" [label]="'listingForm.parkingIsCovered' | translate" />
       </div>
     }
 
@@ -514,9 +509,14 @@
           <label class="chip-option"><input type="checkbox" id="hasKitchen" formControlName="hasKitchen" name="hasKitchen" />{{ 'listingForm.hasKitchen' | translate }}</label>
           <label class="chip-option"><input type="checkbox" id="hasLivingRoom" formControlName="hasLivingRoom" name="hasLivingRoom" />{{ 'listingForm.hasLivingRoom' | translate }}</label>
           <label class="chip-option"><input type="checkbox" id="hasDiningRoom" formControlName="hasDiningRoom" name="hasDiningRoom" />{{ 'listingForm.hasDiningRoom' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasPotableWater" formControlName="hasPotableWater" name="hasPotableWater" />{{ 'listingForm.hasPotableWater' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasDrainage" formControlName="hasDrainage" name="hasDrainage" />{{ 'listingForm.hasDrainage' | translate }}</label>
-          <label class="chip-option"><input type="checkbox" id="hasElectricity" formControlName="hasElectricity" name="hasElectricity" />{{ 'listingForm.hasElectricity' | translate }}</label>
+        </div>
+        <!-- Same hasPotableWater/hasDrainage/hasElectricity controls as the land section above —
+             boolean|null facts the viability engine reads, not declarative amenities, so tri-state
+             here too (see that section's own comment). -->
+        <div class="tri-state-group" role="group" [attr.aria-label]="'listingForm.roomsTitle' | translate">
+          <app-tri-state-toggle formControlName="hasPotableWater" [label]="'listingForm.hasPotableWater' | translate" />
+          <app-tri-state-toggle formControlName="hasDrainage" [label]="'listingForm.hasDrainage' | translate" />
+          <app-tri-state-toggle formControlName="hasElectricity" [label]="'listingForm.hasElectricity' | translate" />
         </div>
 
         <h3 class="section-title">{{ 'listingForm.amenitiesTitle' | translate }}</h3>

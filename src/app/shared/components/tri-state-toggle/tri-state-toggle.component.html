@@ -1,0 +1,29 @@
+<div class="tri-state-toggle">
+  <p class="tri-state-toggle__label">{{ label }}</p>
+  <div class="tri-state-toggle__options" role="group" [attr.aria-label]="label">
+    <button
+      type="button"
+      class="tri-state-toggle__option"
+      [class.active]="value === true"
+      [disabled]="disabled"
+      [attr.aria-pressed]="value === true"
+      (click)="select(true)"
+    >{{ 'common.yes' | translate }}</button>
+    <button
+      type="button"
+      class="tri-state-toggle__option"
+      [class.active]="value === false"
+      [disabled]="disabled"
+      [attr.aria-pressed]="value === false"
+      (click)="select(false)"
+    >{{ 'common.no' | translate }}</button>
+    <button
+      type="button"
+      class="tri-state-toggle__option"
+      [class.active]="value === null"
+      [disabled]="disabled"
+      [attr.aria-pressed]="value === null"
+      (click)="select(null)"
+    >{{ 'listingForm.notSpecified' | translate }}</button>
+  </div>
+</div>

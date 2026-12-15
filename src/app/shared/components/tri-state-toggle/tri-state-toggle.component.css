@@ -1,0 +1,47 @@
+:host {
+  display: block;
+}
+
+.tri-state-toggle__label {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tri-state-toggle__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+}
+
+.tri-state-toggle__option {
+  flex: 1 1 auto;
+  min-width: 70px;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: center;
+}
+
+.tri-state-toggle__option:hover:not(.active):not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.tri-state-toggle__option.active {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.tri-state-toggle__option:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
