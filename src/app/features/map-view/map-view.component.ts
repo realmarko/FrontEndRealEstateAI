@@ -2130,8 +2130,15 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         return;
       }
 
-      const source: 'denue' | 'places' = denueCount !== null ? 'denue' : 'places';
-      const count = denueCount ?? placesCount ?? 0;
+      // DENUE's registry lags real openings — confirmed for Tiendas 3B specifically (Fase 0, ver
+      // database/data-imports/cotenancy-coverage-check/: solo 3 tiendas 3B reales detectadas por
+      // DENUE en 11 municipios). Un 0 de DENUE no significa "no hay nada" cuando su propio registro
+      // está así de incompleto para esta cadena — por eso solo se confía en DENUE cuando SÍ
+      // encontró algo; si no, se prefiere Places (que ya se pide en paralelo arriba, sin costo
+      // adicional) antes que mostrar un 0 que los pines del propio mapa contradicen visualmente.
+      const denueFound = denueCount !== null && denueCount > 0;
+      const source: 'denue' | 'places' = denueFound ? 'denue' : (placesCount !== null ? 'places' : 'denue');
+      const count = denueFound ? denueCount! : (placesCount ?? denueCount ?? 0);
       const level = opportunityLevel(count, config);
       const result: OpportunityAnalysisResult = { count, level, source, population };
       this.opportunityResult.set(result);

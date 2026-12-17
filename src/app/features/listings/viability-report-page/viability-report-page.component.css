@@ -432,6 +432,43 @@ h1 {
   padding-left: var(--space-2);
 }
 
+.score-adjustments-label {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.score-adjustments-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.score-adjustments-list li {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  padding-left: var(--space-2);
+}
+
+.score-adjustments-list .delta {
+  display: inline-block;
+  min-width: 2.6em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-adjustments-list li.positive .delta {
+  color: #15803d;
+}
+
+.score-adjustments-list li.negative .delta {
+  color: #b91c1c;
+}
+
 /* Vertical accordion — every giro listed at once, collapsed to just its name + score, each
    expanding independently in place (see toggleBusiness()/isExpanded()) rather than one item
    taking over the whole viewport like the previous gallery-style viewer did. */
