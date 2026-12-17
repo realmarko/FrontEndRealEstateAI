@@ -436,7 +436,7 @@ const ROAD_CLASSIFICATION_COLORS: Record<string, string> = {
 };
 const DEFAULT_ROAD_COLOR = '#6b7280';
 
-export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation';
+export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation' | 'tiendas3b';
 
 interface OpportunityCategoryConfig {
   key: OpportunityCategoryKey;
@@ -509,6 +509,20 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     goodMaxCount: 1,
     moderateMaxCount: 3,
     denueSearchTerm: 'gasolinera'
+  },
+  {
+    key: 'tiendas3b',
+    labelKey: 'map.opportunityTiendas3b',
+    pluralLabelKey: 'map.opportunityTiendas3bPlural',
+    // Mismo glyph/color que POI_CATEGORIES' propio 'tiendas3b' (ver comentario de icon arriba).
+    icon: createPoiIcon('#9333ea', SHOPPING_CART_GLYPH),
+    // Mismo radio/umbrales que OXXO: 3B es el mismo formato de tienda de conveniencia (compra por
+    // cercanía/impulso), no un supermercado grande — se satura con la misma densidad que OXXO, no
+    // con la de un súper.
+    radiusMeters: 500,
+    goodMaxCount: 1,
+    moderateMaxCount: 3,
+    denueSearchTerm: 'tienda 3b'
   }
 ];
 
@@ -520,7 +534,8 @@ const OPPORTUNITY_TO_POI_CATEGORY_KEY: Record<OpportunityCategoryKey, PoiCategor
   pharmacy: 'pharmacies',
   gym: 'gyms',
   oxxo: 'oxxo',
-  gasStation: 'gasStations'
+  gasStation: 'gasStations',
+  tiendas3b: 'tiendas3b'
 };
 
 // Nearby Search returns at most 20 results per page without paginating (each extra page is a
