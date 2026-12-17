@@ -436,7 +436,7 @@ const ROAD_CLASSIFICATION_COLORS: Record<string, string> = {
 };
 const DEFAULT_ROAD_COLOR = '#6b7280';
 
-export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation';
+export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation' | 'tiendas3b';
 
 interface OpportunityCategoryConfig {
   key: OpportunityCategoryKey;
@@ -509,6 +509,20 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     goodMaxCount: 1,
     moderateMaxCount: 3,
     denueSearchTerm: 'gasolinera'
+  },
+  {
+    key: 'tiendas3b',
+    labelKey: 'map.opportunityTiendas3b',
+    pluralLabelKey: 'map.opportunityTiendas3bPlural',
+    // Mismo glyph/color que POI_CATEGORIES' propio 'tiendas3b' (ver comentario de icon arriba).
+    icon: createPoiIcon('#9333ea', SHOPPING_CART_GLYPH),
+    // Mismo radio/umbrales que OXXO: 3B es el mismo formato de tienda de conveniencia (compra por
+    // cercanía/impulso), no un supermercado grande — se satura con la misma densidad que OXXO, no
+    // con la de un súper.
+    radiusMeters: 500,
+    goodMaxCount: 1,
+    moderateMaxCount: 3,
+    denueSearchTerm: 'tienda 3b'
   }
 ];
 
@@ -520,7 +534,8 @@ const OPPORTUNITY_TO_POI_CATEGORY_KEY: Record<OpportunityCategoryKey, PoiCategor
   pharmacy: 'pharmacies',
   gym: 'gyms',
   oxxo: 'oxxo',
-  gasStation: 'gasStations'
+  gasStation: 'gasStations',
+  tiendas3b: 'tiendas3b'
 };
 
 // Nearby Search returns at most 20 results per page without paginating (each extra page is a
@@ -723,14 +738,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // POI sheet since it has no sub-options of its own.
   readonly showFraccionamientos = signal(false);
 
-  // Connectivity — set up in the constructor below. isOffline mirrors navigator.onLine;
-  // effectiveListings below falls back to a localStorage cache when there's genuinely nothing
-  // live to show. In practice that's mainly a first visit with no connection at all —
-  // listingService.listings() itself is never cleared on a later failed refresh, so a listing
-  // already loaded before going offline keeps showing regardless of this cache.
+  // Connectivity — set up in the constructor below. isOffline mirrors navigator.onLine, driving
+  // only the "sin conexión" banner; the localStorage cache fallback itself now lives in
+  // ListingService.effectiveListings() (moved 2026-12-15 so /propiedades gets the same fallback
+  // instead of only this page having one) — listingService.listings() itself is never cleared on
+  // a later failed refresh, so a listing already loaded before going offline keeps showing
+  // regardless of that cache.
   readonly isOffline = signal(false);
-  private readonly cachedListings = signal<Listing[]>([]);
-  private static readonly LISTINGS_CACHE_KEY = 'map_listings_cache_v1';
   readonly showAgebLayer = signal(false);
   // "Potencial de plusvalía (2 años)" layer — same on-pan refetch behavior as showAgebLayer, but
   // mutually exclusive with it (see toggleAppreciationLayer): both paint AGEB polygons, so
@@ -826,18 +840,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     return count;
   });
 
-  // Falls back to the localStorage cache only when there's genuinely nothing live to show
-  // (listingService's own shared feed is empty AND either we're offline or that feed's last
-  // refresh failed) — a listing that's merely filtered down to zero results is NOT this case,
-  // which is why this reads listingService.listings() directly rather than filteredListings()
-  // itself (that would be circular, and would also treat "no matches for your filters" the same
-  // as "we have no data at all").
-  private readonly effectiveListings = computed(() => {
-    const live = this.listingService.listings();
-    if (live.length > 0) return live;
-    if (this.isOffline() || this.listingService.loadError()) return this.cachedListings();
-    return live;
-  });
+  // Delegates to ListingService.effectiveListings() for the localStorage cache fallback (see its
+  // own comment) — kept as its own alias here rather than inlined at every call site below.
+  private readonly effectiveListings = computed(() => this.listingService.effectiveListings());
 
   // The free-text search box (map-search) never removes a listing from the viewport/list — it
   // only drives searchMatchIds below, which the list/markers use to highlight a match. Only the
@@ -1097,17 +1102,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.isOffline.set(!navigator.onLine);
       window.addEventListener('online', this.handleOnline);
       window.addEventListener('offline', this.handleOffline);
-      this.loadCachedListings();
       this.checkSlowConnection();
     }
-
-    // Writes every successful live fetch to the cache above, so the NEXT time this page loads
-    // with no connection at all, there's something real (if possibly a little stale) to fall
-    // back to instead of an empty map.
-    effect(() => {
-      const live = this.listingService.listings();
-      if (this.isBrowser && live.length > 0) this.cacheListings(live);
-    });
 
     // oportunidadGiroOptions() starts empty until two independent HTTP calls resolve
     // (businessTypeOptions / availableOportunidadGiros) — if the layer gets opened in that
@@ -1124,24 +1120,6 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.waitForGoogleMaps();
-  }
-
-  private loadCachedListings(): void {
-    try {
-      const raw = localStorage.getItem(MapViewComponent.LISTINGS_CACHE_KEY);
-      if (raw) this.cachedListings.set(JSON.parse(raw) as Listing[]);
-    } catch {
-      // Corrupt/unreadable cache (private browsing, storage disabled) — just means no fallback
-      // is available; never worth failing the page load over.
-    }
-  }
-
-  private cacheListings(listings: Listing[]): void {
-    try {
-      localStorage.setItem(MapViewComponent.LISTINGS_CACHE_KEY, JSON.stringify(listings));
-    } catch {
-      // Storage full or disabled — caching is a nice-to-have, never fatal.
-    }
   }
 
   // Network Information API (Chrome/Android; unsupported in Safari/Firefox, where `connection`
@@ -2152,8 +2130,15 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         return;
       }
 
-      const source: 'denue' | 'places' = denueCount !== null ? 'denue' : 'places';
-      const count = denueCount ?? placesCount ?? 0;
+      // DENUE's registry lags real openings — confirmed for Tiendas 3B specifically (Fase 0, ver
+      // database/data-imports/cotenancy-coverage-check/: solo 3 tiendas 3B reales detectadas por
+      // DENUE en 11 municipios). Un 0 de DENUE no significa "no hay nada" cuando su propio registro
+      // está así de incompleto para esta cadena — por eso solo se confía en DENUE cuando SÍ
+      // encontró algo; si no, se prefiere Places (que ya se pide en paralelo arriba, sin costo
+      // adicional) antes que mostrar un 0 que los pines del propio mapa contradicen visualmente.
+      const denueFound = denueCount !== null && denueCount > 0;
+      const source: 'denue' | 'places' = denueFound ? 'denue' : (placesCount !== null ? 'places' : 'denue');
+      const count = denueFound ? denueCount! : (placesCount ?? denueCount ?? 0);
       const level = opportunityLevel(count, config);
       const result: OpportunityAnalysisResult = { count, level, source, population };
       this.opportunityResult.set(result);

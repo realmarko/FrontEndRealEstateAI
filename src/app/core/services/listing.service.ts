@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Observable } from 'rxjs';
 import { finalize, map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
@@ -36,6 +37,7 @@ import {
 export class ListingService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/listings`;
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private readonly listingsSignal = signal<Listing[]>([]);
   readonly listings = this.listingsSignal.asReadonly();
@@ -50,7 +52,35 @@ export class ListingService {
   // resolved call.
   private refreshSequence = 0;
 
+  // Found 2026-12-15: during the prod outage, /mapa kept showing properties (it had its own
+  // localStorage fallback) while /propiedades went blank (listings() starts empty and refresh()
+  // had nothing to fall back to on a cold failed load). Moved that fallback here instead of
+  // duplicating it per-feature, so every consumer of listings()/effectiveListings() gets the same
+  // "show something real, if possibly a little stale, instead of an empty page" behavior — not
+  // just whichever page happened to implement it first.
+  private static readonly LISTINGS_CACHE_KEY = 'listings_cache_v1';
+  private readonly cachedListingsSignal = signal<Listing[]>([]);
+
+  // Falls back to the cache only when there's genuinely nothing live to show (the shared feed is
+  // empty AND its last refresh failed) — a feed that's merely empty because there really are no
+  // listings yet (loadError() still false) must not show stale cached ones instead.
+  readonly effectiveListings = computed(() => {
+    const live = this.listingsSignal();
+    if (live.length > 0) return live;
+    if (this.loadError()) return this.cachedListingsSignal();
+    return live;
+  });
+
   constructor() {
+    if (this.isBrowser) {
+      try {
+        const raw = localStorage.getItem(ListingService.LISTINGS_CACHE_KEY);
+        if (raw) this.cachedListingsSignal.set(JSON.parse(raw) as Listing[]);
+      } catch {
+        // Corrupt/unreadable cache (private browsing, storage disabled) — just means no fallback
+        // is available; never worth failing startup over.
+      }
+    }
     this.refresh();
   }
 
@@ -64,7 +94,15 @@ export class ListingService {
       .subscribe({
         next: (res) => {
           if (sequence !== this.refreshSequence) return;
-          this.listingsSignal.set(res.items.map(fromDto));
+          const listings = res.items.map(fromDto);
+          this.listingsSignal.set(listings);
+          if (this.isBrowser && listings.length > 0) {
+            try {
+              localStorage.setItem(ListingService.LISTINGS_CACHE_KEY, JSON.stringify(listings));
+            } catch {
+              // Storage full or disabled — caching is a nice-to-have, never fatal.
+            }
+          }
         },
         error: () => {
           if (sequence === this.refreshSequence) this.loadError.set(true);

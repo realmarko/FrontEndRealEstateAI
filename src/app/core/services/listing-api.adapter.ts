@@ -437,6 +437,7 @@ export interface BusinessViabilityDto {
   oportunidadPuntaje: number | null;
   oportunidadConfianza: number | null;
   oportunidadExplanation: string | null;
+  scoreAdjustments: { label: string; delta: number }[];
 }
 
 export interface ViabilityAnalysisDto {
@@ -479,7 +480,8 @@ export function viabilityAnalysisFromDto(dto: ViabilityAnalysisDto): ViabilityAn
       competitorsDataSource: b.competitorsDataSource,
       oportunidadPuntaje: b.oportunidadPuntaje,
       oportunidadConfianza: b.oportunidadConfianza,
-      oportunidadExplanation: b.oportunidadExplanation
+      oportunidadExplanation: b.oportunidadExplanation,
+      scoreAdjustments: b.scoreAdjustments.map((a) => ({ label: a.label, delta: a.delta }))
     })),
     poiProximity: dto.poiProximity.map((c) => ({
       key: c.key,

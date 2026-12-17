@@ -50,7 +50,7 @@ describe('ListingListComponent', () => {
   });
 
   function createComponent(listings: Listing[] = []): ListingListComponent {
-    listingServiceSpy = jasmine.createSpyObj('ListingService', [], { listings: () => listings });
+    listingServiceSpy = jasmine.createSpyObj('ListingService', [], { listings: () => listings, effectiveListings: () => listings });
     brokerageServiceSpy = jasmine.createSpyObj('BrokerageService', ['search']);
     brokerageServiceSpy.search.and.returnValue(of(['Acme Realty']));
     savedSearchServiceSpy = jasmine.createSpyObj('SavedSearchService', ['create']);

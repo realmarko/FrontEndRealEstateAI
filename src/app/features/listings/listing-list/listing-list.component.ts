@@ -58,7 +58,7 @@ export class ListingListComponent {
     const term = this.search().trim().toLowerCase();
     const company = this.companyFilter().trim().toLowerCase();
 
-    return this.listingService.listings().filter((listing) => {
+    return this.listingService.effectiveListings().filter((listing) => {
       const matchesType = type === 'all' || listing.type === type;
       const matchesPropertyType = propertyType === 'all' || listing.propertyType === propertyType;
       const matchesViability = viability === 'all' || listing.viableForBusinessTypes.includes(viability);

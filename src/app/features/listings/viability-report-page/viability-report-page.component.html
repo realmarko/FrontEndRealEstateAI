@@ -387,6 +387,17 @@
                       }
                     </ul>
                   }
+
+                  @if (business.scoreAdjustments.length) {
+                    <p class="score-adjustments-label">{{ 'viabilityPage.scoreAdjustmentsLabel' | translate }}</p>
+                    <ul class="score-adjustments-list">
+                      @for (adjustment of business.scoreAdjustments; track adjustment.label) {
+                        <li [class.positive]="adjustment.delta > 0" [class.negative]="adjustment.delta < 0">
+                          <span class="delta">{{ adjustment.delta > 0 ? '+' : '' }}{{ adjustment.delta }}</span>{{ adjustment.label }}
+                        </li>
+                      }
+                    </ul>
+                  }
                 </div>
               }
             </div>

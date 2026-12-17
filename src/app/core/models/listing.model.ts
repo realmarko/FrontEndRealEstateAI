@@ -490,6 +490,15 @@ export interface BusinessViability {
   oportunidadPuntaje: number | null;
   oportunidadConfianza: number | null;
   oportunidadExplanation: string | null;
+  // Graded (non pass/fail) adjustments behind the gap between checks' pass ratio and score —
+  // co-tenancy synergy/canibalización and the same-giro direct-competitor penalty. Shown as a
+  // transparent legend so a reader can see exactly where each +/- point came from.
+  scoreAdjustments: ScoreAdjustment[];
+}
+
+export interface ScoreAdjustment {
+  label: string;
+  delta: number;
 }
 
 export interface ViabilityAnalysis {
