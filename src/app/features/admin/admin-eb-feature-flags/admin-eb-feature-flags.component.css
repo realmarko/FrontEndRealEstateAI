@@ -1,0 +1,187 @@
+.subtitle {
+  color: var(--ink-soft);
+  margin: 0 0 var(--space-6);
+  max-width: 42rem;
+}
+
+.state-message {
+  padding: var(--space-6);
+  color: var(--ink-soft);
+}
+
+.state-message.error {
+  color: var(--ink);
+}
+
+.flag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 40rem;
+}
+
+.flag-card {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: var(--space-6);
+}
+
+.flag-header h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+}
+
+.flag-description {
+  margin: 0 0 var(--space-5);
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.flag-envs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.flag-env {
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-4);
+}
+
+.flag-env-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.env-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.env-badge-prod {
+  color: var(--color-danger);
+}
+
+/* Same toggle pattern as listing-form/listing-form.component.css and map-view's own layer
+   toggles — a third occurrence; worth extracting into a shared component next time one of these
+   needs touching (see project_feature_backlog). */
+.toggle-switch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.toggle-switch input[type='checkbox'] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.toggle-track {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--hairline);
+  transition: background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.toggle-switch input:checked + .toggle-track {
+  background: var(--gold);
+}
+
+.toggle-switch input:checked + .toggle-track::after {
+  transform: translateX(20px);
+}
+
+.toggle-switch input:focus-visible + .toggle-track {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.toggle-switch input:disabled + .toggle-track {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.toggle-state {
+  font-size: 0.875rem;
+  min-width: 2.2rem;
+}
+
+.flag-saving {
+  margin: var(--space-2) 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.confirm-row {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: #fff;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+/* The riskier of the two confirms (restarts prod, not just dev) gets the same danger tint as
+   .reject-btn elsewhere in this app, so it visually reads as the higher-stakes one. */
+.flag-env:has(.env-badge-prod) .confirm-row {
+  border-color: var(--color-danger-bg);
+  background: #fef2f2;
+}
+
+.confirm-row p {
+  margin: 0 0 var(--space-3);
+  font-size: 0.875rem;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.btn-small {
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+  min-height: 36px;
+}
+
+.note {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--hairline);
+  max-width: 42rem;
+}
+
+.note p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}

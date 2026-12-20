@@ -322,6 +322,14 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/eb-feature-flags',
+    canActivate: [authGuard, roleGuard('Admin')],
+    loadComponent: () =>
+      import('./features/admin/admin-eb-feature-flags/admin-eb-feature-flags.component').then(
+        (m) => m.AdminEbFeatureFlagsComponent
+      )
+  },
+  {
     path: 'admin/inmobiliarias',
     canActivate: [authGuard, roleGuard('Admin')],
     loadComponent: () =>

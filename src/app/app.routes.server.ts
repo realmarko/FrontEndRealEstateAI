@@ -67,7 +67,8 @@ const clientOnlyPaths = [
   'admin/estadisticas',
   'admin/precio-m2',
   'admin/fraccionamientos',
-  'admin/inmobiliarias'
+  'admin/inmobiliarias',
+  'admin/eb-feature-flags'
 ];
 
 // Guarded sub-routes nested under a dual-registered public resource (see

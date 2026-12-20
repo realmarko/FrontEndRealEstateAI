@@ -1,0 +1,72 @@
+<div class="page">
+  <h1>{{ 'adminEbFeatureFlags.title' | translate }}</h1>
+  <p class="subtitle">{{ 'adminEbFeatureFlags.subtitle' | translate }}</p>
+
+  @if (loading()) {
+    <p class="state-message">{{ 'adminEbFeatureFlags.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <div class="state-message error">
+      <p>{{ 'adminEbFeatureFlags.loadError' | translate }}</p>
+      <button type="button" class="btn-secondary" (click)="ngOnInit()">{{ 'adminEbFeatureFlags.retry' | translate }}</button>
+    </div>
+  } @else if (flags().length === 0) {
+    <p class="state-message">{{ 'adminEbFeatureFlags.empty' | translate }}</p>
+  } @else {
+    <ul class="flag-list">
+      @for (flag of flags(); track flag.key) {
+        <li class="flag-card">
+          <div class="flag-header">
+            <h2>{{ flag.label }}</h2>
+            <p class="flag-description">{{ flag.description }}</p>
+          </div>
+
+          <div class="flag-envs">
+            @for (env of environments; track env) {
+              <div class="flag-env">
+                <div class="flag-env-head">
+                  <span class="env-badge" [class.env-badge-prod]="env === 'prod'">
+                    {{ (env === 'dev' ? 'adminEbFeatureFlags.devLabel' : 'adminEbFeatureFlags.prodLabel') | translate }}
+                  </span>
+                  <label class="toggle-switch">
+                    <input
+                      type="checkbox"
+                      [checked]="env === 'dev' ? flag.devValue : flag.prodValue"
+                      [disabled]="isSaving(flag.key, env)"
+                      (click)="$event.preventDefault(); requestToggle(flag.key, env)"
+                    />
+                    <span class="toggle-track"></span>
+                    <span class="toggle-state">
+                      {{ (env === 'dev' ? flag.devValue : flag.prodValue)
+                        ? ('adminEbFeatureFlags.on' | translate)
+                        : ('adminEbFeatureFlags.off' | translate) }}
+                    </span>
+                  </label>
+                </div>
+
+                @if (isSaving(flag.key, env)) {
+                  <p class="flag-saving">{{ 'adminEbFeatureFlags.applying' | translate }}</p>
+                } @else if (isPending(flag.key, env)) {
+                  <div class="confirm-row">
+                    <p>{{ (env === 'prod' ? 'adminEbFeatureFlags.confirmProd' : 'adminEbFeatureFlags.confirmDev') | translate }}</p>
+                    <div class="confirm-actions">
+                      <button type="button" class="btn-primary btn-small" (click)="confirmToggle(flag, env)">
+                        {{ 'adminEbFeatureFlags.confirmYes' | translate }}
+                      </button>
+                      <button type="button" class="btn-secondary btn-small" (click)="cancelToggle()">
+                        {{ 'adminEbFeatureFlags.confirmNo' | translate }}
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    <div class="note">
+      <p>{{ 'adminEbFeatureFlags.scopeNote' | translate }}</p>
+    </div>
+  }
+</div>
