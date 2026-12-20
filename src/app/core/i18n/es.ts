@@ -154,6 +154,7 @@ export const es: Record<string, string> = {
   'listings.criteriaPanel.buildingHeight': 'Altura de construcción mínima',
   'listings.criteriaPanel.cus': 'CUS mínimo',
   'listings.criteriaPanel.landUse': 'Usos de suelo aceptables',
+  'listings.criteriaPanel.notDefined': 'No definido',
 
   'listing.perMonthSuffix': ' / mes',
   'listing.priceOnRequest': 'Precio a consultar',
