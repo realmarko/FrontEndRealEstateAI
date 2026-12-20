@@ -105,6 +105,49 @@
     </div>
 
     <div class="filter-row">
+      <div class="price-group">
+        <input
+          type="text"
+          inputmode="numeric"
+          class="price-input price-mask"
+          [placeholder]="'map.priceMin' | translate"
+          (input)="setMinPrice($any($event.target))"
+        />
+        <span class="price-sep">–</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          class="price-input price-mask"
+          [placeholder]="'map.priceMax' | translate"
+          (input)="setMaxPrice($any($event.target))"
+        />
+      </div>
+
+      <select
+        class="property-type-field"
+        [value]="minBeds()"
+        (change)="setMinBeds($any($event.target).value)"
+      >
+        <option value="any">{{ 'map.bedsAny' | translate }}</option>
+        <option value="1">{{ 'map.beds1' | translate }}</option>
+        <option value="2">{{ 'map.beds2' | translate }}</option>
+        <option value="3">{{ 'map.beds3' | translate }}</option>
+        <option value="4">{{ 'map.beds4' | translate }}</option>
+      </select>
+
+      <select
+        class="property-type-field"
+        [value]="minBaths()"
+        (change)="setMinBaths($any($event.target).value)"
+      >
+        <option value="any">{{ 'map.bathsAny' | translate }}</option>
+        <option value="1">{{ 'map.baths1' | translate }}</option>
+        <option value="2">{{ 'map.baths2' | translate }}</option>
+        <option value="3">{{ 'map.baths3' | translate }}</option>
+      </select>
+    </div>
+
+    <div class="filter-row">
       <input
         type="text"
         class="company-field"

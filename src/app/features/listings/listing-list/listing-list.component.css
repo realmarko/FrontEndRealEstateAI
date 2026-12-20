@@ -103,6 +103,30 @@
   color: var(--ink);
 }
 
+.price-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.price-input {
+  width: 92px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.price-sep {
+  color: var(--ink-soft);
+}
+
+.price-mask {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .company-field {
   flex: 1;
   min-width: 180px;

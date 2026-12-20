@@ -12,6 +12,7 @@ import { ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType }
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { SeoService } from '../../../core/services/seo.service';
 import { TranslationService } from '../../../core/services/translation.service';
+import { applyCurrencyMask } from '../../../shared/utils/currency-input';
 
 @Component({
   selector: 'app-listing-list',
@@ -33,6 +34,13 @@ export class ListingListComponent {
   readonly cornerLotFilter = signal<'all' | 'corner' | 'notCorner'>('all');
   readonly vialidadFilter = signal<VialidadType | 'all'>('all');
   readonly fundingFilter = signal<'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'>('all');
+  // Mirrors /mapa's own minPrice/maxPrice/minBeds/minBaths filters (map-view.component.ts) —
+  // client-side only, same as the rest of this component's filters, and none of these depend on
+  // the map (no polygon/bounds involved), unlike municipalityFilter which stays map-only.
+  readonly minPrice = signal<number | null>(null);
+  readonly maxPrice = signal<number | null>(null);
+  readonly minBeds = signal<number | 'any'>('any');
+  readonly minBaths = signal<number | 'any'>('any');
   protected readonly vialidadOptions: VialidadType[] = ['avenidaPrincipal', 'calleSecundaria', 'privada'];
   private static readonly VIALIDAD_LABEL_KEYS: Record<VialidadType, string> = {
     avenidaPrincipal: 'listingForm.vialidadAvenidaPrincipal',
@@ -56,6 +64,10 @@ export class ListingListComponent {
     const cornerLot = this.cornerLotFilter();
     const vialidad = this.vialidadFilter();
     const funding = this.fundingFilter();
+    const minP = this.minPrice();
+    const maxP = this.maxPrice();
+    const minBd = this.minBeds();
+    const minBa = this.minBaths();
     const term = this.search().trim().toLowerCase();
     const company = this.companyFilter().trim().toLowerCase();
 
@@ -73,6 +85,10 @@ export class ListingListComponent {
           : funding === 'bankFinancing'
             ? listing.acceptsBankFinancing === true
             : listing.acceptsInfonavitFovissste === true);
+      const matchesMinPrice = minP === null || listing.price >= minP;
+      const matchesMaxPrice = maxP === null || listing.price <= maxP;
+      const matchesBeds = minBd === 'any' || listing.bedrooms >= minBd;
+      const matchesBaths = minBa === 'any' || listing.bathrooms >= minBa;
       const matchesTerm =
         !term ||
         listing.title.toLowerCase().includes(term) ||
@@ -85,6 +101,10 @@ export class ListingListComponent {
         matchesCornerLot &&
         matchesVialidad &&
         matchesFunding &&
+        matchesMinPrice &&
+        matchesMaxPrice &&
+        matchesBeds &&
+        matchesBaths &&
         matchesTerm &&
         matchesCompany
       );
@@ -135,6 +155,24 @@ export class ListingListComponent {
 
   setFundingFilter(value: 'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'): void {
     this.fundingFilter.set(value);
+  }
+
+  setMinPrice(target: HTMLInputElement): void {
+    const digits = applyCurrencyMask(target);
+    this.minPrice.set(digits === '' ? null : Number(digits));
+  }
+
+  setMaxPrice(target: HTMLInputElement): void {
+    const digits = applyCurrencyMask(target);
+    this.maxPrice.set(digits === '' ? null : Number(digits));
+  }
+
+  setMinBeds(value: string): void {
+    this.minBeds.set(value === 'any' ? 'any' : Number(value));
+  }
+
+  setMinBaths(value: string): void {
+    this.minBaths.set(value === 'any' ? 'any' : Number(value));
   }
 
   onSearchChange(term: string): void {
