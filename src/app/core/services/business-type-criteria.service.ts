@@ -10,10 +10,38 @@ export interface BusinessTypeCriteriaOption {
   displayName: string;
 }
 
+// Full BusinessTypeCriteriaDto shape, same GET /api/business-type-criteria endpoint as `options`
+// above (public, no auth needed) — only the admin-only "Criterios de viabilidad por giro" panel
+// on /propiedades reads the extra fields, so it's fetched on demand (fetchDetailed) rather than
+// eagerly into a root signal like `options`.
+export interface BusinessTypeCriteriaDetail extends BusinessTypeCriteriaOption {
+  id: number;
+  minFrontageMeters: number;
+  minLotSizeSqm: number;
+  maxLotSizeSqm: number | null;
+  prefersCornerLot: boolean | null;
+  prefersPrimaryRoadAccess: boolean;
+  requiresPavedStreetAccess: boolean;
+  prefersHighTraffic: boolean | null;
+  populationRadiusKm: number | null;
+  minPopulationInRadius: number | null;
+  competitorExclusionRadiusMeters: number | null;
+  minCusRatio: number | null;
+  minBuildingHeightMeters: number | null;
+  minParkingSpaces: number | null;
+  requiresRegularShape: boolean | null;
+  acceptableLandUseCategories: string;
+  notes: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BusinessTypeCriteriaService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/business-type-criteria`;
+
+  fetchDetailed() {
+    return this.http.get<BusinessTypeCriteriaDetail[]>(this.apiUrl);
+  }
 
   // Fetched once (root-scoped, same reasoning as LandUseCategoryService) — both /mapa and
   // /propiedades populate their own "viable para" filter dropdown from this same signal instead

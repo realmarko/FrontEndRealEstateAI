@@ -137,6 +137,10 @@
     </div>
   </div>
 
+  @if (auth.isAdmin()) {
+    <app-business-type-criteria-panel />
+  }
+
   @if (listings().length) {
     <p class="results-count">{{ 'listings.resultsCount' | translate:{ count: listings().length } }}</p>
     <app-listing-grid [listings]="listings()" />

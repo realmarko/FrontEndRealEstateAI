@@ -1,0 +1,151 @@
+.criteria-panel {
+  margin: 0 0 var(--space-6);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+.panel-heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.panel-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-4) var(--space-5);
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+  color: var(--ink-soft);
+}
+
+.chevron-open {
+  transform: rotate(90deg);
+}
+
+.admin-badge {
+  margin-left: auto;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--navy);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
+}
+
+.panel-body {
+  padding: 0 var(--space-5) var(--space-5);
+  border-top: 1px solid var(--hairline);
+}
+
+.panel-subtitle {
+  margin: var(--space-4) 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.criteria-search {
+  width: 100%;
+  max-width: 24rem;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  margin-bottom: var(--space-5);
+}
+
+.criteria-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-4);
+}
+
+.criteria-card {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+}
+
+.criteria-card h3 {
+  margin: 0 0 var(--space-3);
+  font-size: 1rem;
+}
+
+.criteria-facts {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 0.8125rem;
+}
+
+.fact-wide {
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.fact dt {
+  color: var(--ink-soft);
+}
+
+.fact dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+
+.fact-wide dd {
+  text-align: left;
+}
+
+.fact-strong {
+  color: var(--color-danger);
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: #f3f4f6;
+  color: var(--ink);
+}
+
+.no-matches {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}

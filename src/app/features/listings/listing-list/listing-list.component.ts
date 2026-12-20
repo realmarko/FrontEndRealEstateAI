@@ -1,6 +1,7 @@
 import { Component, Signal, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ListingGridComponent } from '../../../shared/components/listing-grid/listing-grid.component';
+import { BusinessTypeCriteriaPanelComponent } from '../business-type-criteria-panel/business-type-criteria-panel.component';
 import { ListingService } from '../../../core/services/listing.service';
 import { BusinessTypeCriteriaOption, BusinessTypeCriteriaService } from '../../../core/services/business-type-criteria.service';
 import { BrokerageService } from '../../../core/services/brokerage.service';
@@ -15,7 +16,7 @@ import { TranslationService } from '../../../core/services/translation.service';
 @Component({
   selector: 'app-listing-list',
   standalone: true,
-  imports: [RouterLink, ListingGridComponent, TranslatePipe],
+  imports: [RouterLink, ListingGridComponent, BusinessTypeCriteriaPanelComponent, TranslatePipe],
   templateUrl: './listing-list.component.html',
   styleUrl: './listing-list.component.css'
 })

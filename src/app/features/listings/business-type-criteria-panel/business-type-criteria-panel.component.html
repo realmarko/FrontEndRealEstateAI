@@ -1,0 +1,152 @@
+<section class="criteria-panel">
+  <h2 class="panel-heading">
+    <button
+      type="button"
+      id="criteria-panel-toggle"
+      class="panel-toggle"
+      (click)="toggleOpen()"
+      [attr.aria-expanded]="open()"
+      aria-controls="criteria-panel-body"
+    >
+      <svg
+        class="chevron"
+        [class.chevron-open]="open()"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+      <span>{{ 'listings.criteriaPanel.toggle' | translate }}</span>
+      <span class="admin-badge">{{ 'listings.criteriaPanel.adminBadge' | translate }}</span>
+    </button>
+  </h2>
+
+  @if (open()) {
+    <div id="criteria-panel-body" class="panel-body" role="region" aria-labelledby="criteria-panel-toggle">
+      <p class="panel-subtitle">{{ 'listings.criteriaPanel.subtitle' | translate }}</p>
+
+      @if (loading()) {
+        <app-skeleton-loader variant="list" [count]="3" [lines]="2" />
+      } @else if (loadError()) {
+        <app-state-panel kind="error" [retryLabel]="'listings.criteriaPanel.retry' | translate" (retry)="retry()">
+          {{ 'listings.criteriaPanel.loadError' | translate }}
+        </app-state-panel>
+      } @else if (!criteria().length) {
+        <app-state-panel kind="empty">
+          {{ 'listings.criteriaPanel.empty' | translate }}
+        </app-state-panel>
+      } @else {
+        <input
+          type="search"
+          class="criteria-search"
+          [placeholder]="'listings.criteriaPanel.searchPlaceholder' | translate"
+          [value]="search()"
+          (input)="setSearch($any($event.target).value)"
+        />
+
+        @if (filteredCriteria().length) {
+          <ul class="criteria-list">
+            @for (c of filteredCriteria(); track c.id) {
+              <li class="criteria-card">
+                <h3>{{ c.displayName }}</h3>
+                <dl class="criteria-facts">
+                  <div class="fact">
+                    <dt>{{ 'listings.criteriaPanel.minLotSize' | translate }}</dt>
+                    <dd>{{ 'listings.criteriaPanel.sqmValue' | translate:{ value: fmt(c.minLotSizeSqm) } }}</dd>
+                  </div>
+                  @if (c.maxLotSizeSqm !== null) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.maxLotSize' | translate }}</dt>
+                      <dd>{{ 'listings.criteriaPanel.sqmValue' | translate:{ value: fmt(c.maxLotSizeSqm!) } }}</dd>
+                    </div>
+                  }
+                  <div class="fact">
+                    <dt>{{ 'listings.criteriaPanel.minFrontage' | translate }}</dt>
+                    <dd>{{ 'listings.criteriaPanel.meterValue' | translate:{ value: fmt(c.minFrontageMeters) } }}</dd>
+                  </div>
+                  @if (cornerLotLabel(c.prefersCornerLot); as label) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.cornerLot' | translate }}</dt>
+                      <dd>{{ label | translate }}</dd>
+                    </div>
+                  }
+                  @if (c.requiresPavedStreetAccess) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.vehicleAccess' | translate }}</dt>
+                      <dd class="fact-strong">{{ 'listings.criteriaPanel.requiresPavedStreet' | translate }}</dd>
+                    </div>
+                  }
+                  @if (c.prefersPrimaryRoadAccess) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.vehicleAccess' | translate }}</dt>
+                      <dd>{{ 'listings.criteriaPanel.prefersPrimaryRoad' | translate }}</dd>
+                    </div>
+                  }
+                  @if (highTrafficLabel(c.prefersHighTraffic); as label) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.traffic' | translate }}</dt>
+                      <dd>{{ label | translate }}</dd>
+                    </div>
+                  }
+                  @if (c.requiresRegularShape) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.lotShape' | translate }}</dt>
+                      <dd>{{ 'listings.criteriaPanel.requiresRegularShape' | translate }}</dd>
+                    </div>
+                  }
+                  @if (c.competitorExclusionRadiusMeters !== null) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.competitorRadius' | translate }}</dt>
+                      <dd>{{ 'listings.criteriaPanel.meterValue' | translate:{ value: fmt(c.competitorExclusionRadiusMeters!) } }}</dd>
+                    </div>
+                  }
+                  @if (c.populationRadiusKm !== null && c.minPopulationInRadius !== null) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.population' | translate }}</dt>
+                      <dd>{{ 'listings.criteriaPanel.populationValue' | translate:{ count: fmt(c.minPopulationInRadius!), km: c.populationRadiusKm! } }}</dd>
+                    </div>
+                  }
+                  @if (c.minParkingSpaces !== null) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.parking' | translate }}</dt>
+                      <dd>{{ 'listings.criteriaPanel.parkingValue' | translate:{ count: c.minParkingSpaces } }}</dd>
+                    </div>
+                  }
+                  @if (c.minBuildingHeightMeters !== null) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.buildingHeight' | translate }}</dt>
+                      <dd>{{ 'listings.criteriaPanel.meterValue' | translate:{ value: fmt(c.minBuildingHeightMeters!) } }}</dd>
+                    </div>
+                  }
+                  @if (c.minCusRatio !== null) {
+                    <div class="fact">
+                      <dt>{{ 'listings.criteriaPanel.cus' | translate }}</dt>
+                      <dd>{{ c.minCusRatio }}</dd>
+                    </div>
+                  }
+                  @if (acceptableLandUseList(c.acceptableLandUseCategories).length) {
+                    <div class="fact fact-wide">
+                      <dt>{{ 'listings.criteriaPanel.landUse' | translate }}</dt>
+                      <dd class="badge-row">
+                        @for (use of acceptableLandUseList(c.acceptableLandUseCategories); track use) {
+                          <span class="badge">{{ use }}</span>
+                        }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="no-matches">{{ 'listings.criteriaPanel.noMatches' | translate }}</p>
+        }
+      }
+    </div>
+  }
+</section>
