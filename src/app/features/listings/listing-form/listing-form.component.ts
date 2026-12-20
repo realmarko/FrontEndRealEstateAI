@@ -853,7 +853,11 @@ export class ListingFormComponent {
   // residential fields (bedrooms/bathrooms/garden/HOA) the way isLandOrCommercial() does —
   // explicit user request, 2026-12-13.
   isCommercialViabilityEligible(): boolean {
-    return isCommercialViabilityEligiblePropertyType(this.form.value.propertyType);
+    return isCommercialViabilityEligiblePropertyType(
+      this.form.value.propertyType,
+      this.form.value.title,
+      this.form.value.description
+    );
   }
 
   // "Se aceptan créditos" only makes sense for a sale listing — a rental has nothing for

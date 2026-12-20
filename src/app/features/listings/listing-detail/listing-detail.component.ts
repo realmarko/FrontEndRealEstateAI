@@ -201,7 +201,10 @@ export class ListingDetailComponent {
   // Superset of isLandOrCommercial — also true for a house/condoHouse (see
   // COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES), which keeps isLandOrCommercial itself unchanged
   // for the residential-field-hiding behavior it's also used for.
-  readonly isCommercialViabilityEligible = computed(() => isCommercialViabilityEligiblePropertyType(this.listing()?.propertyType));
+  readonly isCommercialViabilityEligible = computed(() => {
+    const l = this.listing();
+    return isCommercialViabilityEligiblePropertyType(l?.propertyType, l?.title, l?.description);
+  });
 
   // Chip labels for whichever of the 3 financing options the seller/agent checked when
   // publishing — empty for a rental (acceptsCashPayment/etc. are never set for 'rent', see
@@ -523,7 +526,7 @@ export class ListingDetailComponent {
         // (app.routes.server.ts), and the preview fans out to several DENUE calls per listing —
         // doing that during SSR would burn real DENUE quota (and the "viability" rate limit) on
         // every deploy, for a number the visitor never even sees until the page is interactive.
-        if (isCommercialViabilityEligiblePropertyType(listing.propertyType) && this.isBrowser) {
+        if (isCommercialViabilityEligiblePropertyType(listing.propertyType, listing.title, listing.description) && this.isBrowser) {
           this.loadViabilityPreview(id);
         }
 

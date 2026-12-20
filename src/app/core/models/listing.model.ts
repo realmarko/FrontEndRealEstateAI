@@ -103,13 +103,30 @@ export function isPureLandPropertyType(propertyType: PropertyType | null | undef
 // something a visitor could repurpose as its own business premises the way a house's lot can be).
 export const COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES: PropertyType[] = ['house', 'condoHouse'];
 
+function mentionsFraccionamiento(text: string | null | undefined): boolean {
+  return !!text && text.toLowerCase().includes('fraccionamiento');
+}
+
 // Single source of truth for "does this listing get the commercial-viability report" — a superset
 // of isLandOrCommercialPropertyType, used where eligibility for that report/preview/form-section is
 // decided (listing-detail, viability-report-page, the listing form, and the backend's own mirrored
 // ViabilityEligiblePropertyTypes). isLandOrCommercialPropertyType itself is untouched: it still
 // gates the residential-field-hiding behavior, which must never apply to a house.
-export function isCommercialViabilityEligiblePropertyType(propertyType: PropertyType | null | undefined): boolean {
-  return isLandOrCommercialPropertyType(propertyType) || (propertyType != null && COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES.includes(propertyType));
+//
+// title/description are checked only for the house/condoHouse branch (explicit user request,
+// 2026-12-20): a house whose own listing says "fraccionamiento" sits inside a private gated
+// development, with none of the street-frontage commercial potential the corner-lot/busy-avenue
+// house case above was meant for — never run or show the report for it. Land keeps being eligible
+// even when its own listing mentions "fraccionamiento" (e.g. a lot sold out of one being
+// subdivided); this exclusion only narrows the house/condo branch, not isLandOrCommercialPropertyType.
+export function isCommercialViabilityEligiblePropertyType(
+  propertyType: PropertyType | null | undefined,
+  title?: string | null,
+  description?: string | null
+): boolean {
+  if (isLandOrCommercialPropertyType(propertyType)) return true;
+  if (propertyType == null || !COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES.includes(propertyType)) return false;
+  return !mentionsFraccionamiento(title) && !mentionsFraccionamiento(description);
 }
 
 // Maps a listing's own PropertyType to the BusinessTypeCriteria.Key it already matches, so the
