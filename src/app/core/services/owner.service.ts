@@ -26,10 +26,6 @@ export class OwnerService {
   readonly loadError = signal(false);
   private refreshSequence = 0;
 
-  constructor() {
-    this.refresh();
-  }
-
   refresh(filters?: OwnerFilters, page = 1, pageSize = 20): void {
     const sequence = ++this.refreshSequence;
     const params: Record<string, string | number> = { page, pageSize };

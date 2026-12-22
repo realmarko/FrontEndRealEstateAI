@@ -8,7 +8,8 @@
     (click)="goToListing()"
   >
     <div class="photo-stack">
-      <img class="photo" [src]="listing.imageUrls[activeImageIndex()] ?? defaultImage" [alt]="listing.title" />
+      <!-- [attr.loading] stays before [src]: the browser must see it before it starts the download. -->
+      <img class="photo" [attr.loading]="eagerImage ? 'eager' : 'lazy'" decoding="async" [src]="listing.imageUrls[activeImageIndex()] ?? defaultImage" [alt]="listing.title" />
       @if (fadeFromIndex(); as fromIndex) {
         <img
           class="photo photo-fade-out"

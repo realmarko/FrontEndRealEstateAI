@@ -37,10 +37,6 @@ describe('AgentService', () => {
     });
     service = TestBed.inject(AgentService);
     httpMock = TestBed.inject(HttpTestingController);
-
-    // The constructor fires its own refresh() immediately on construction — every test starts by
-    // settling that request so it doesn't leak into (or get mistaken for) the request under test.
-    httpMock.expectOne((req) => req.url === '/api/agents').flush(emptyPage());
   });
 
   afterEach(() => httpMock.verify());

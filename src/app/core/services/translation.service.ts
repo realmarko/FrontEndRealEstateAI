@@ -1,12 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
-import { en } from '../i18n/en';
 import { es } from '../i18n/es';
 import { LogicalKey, localizedPath } from '../routing/route-slugs';
 
 export type Lang = 'en' | 'es';
 
-const DICTIONARIES: Record<Lang, Record<string, string>> = { en, es };
+// Only Spanish ships in the initial bundle — the site is Spanish-only, so English is fetched
+// on demand by setLang('en').
+const DICTIONARIES: Partial<Record<Lang, Record<string, string>>> = { es };
 
 @Injectable({ providedIn: 'root' })
 export class TranslationService {
@@ -17,11 +18,17 @@ export class TranslationService {
   // so an English URL (e.g. /agents, kept for existing links/SEO) still renders Spanish content.
   readonly lang = signal<Lang>('es');
 
+  private requestedLang: Lang = 'es';
+
   constructor() {
     this.document.documentElement.lang = this.lang();
   }
 
-  setLang(lang: Lang): void {
+  async setLang(lang: Lang): Promise<void> {
+    this.requestedLang = lang;
+    if (lang === 'en') DICTIONARIES.en ??= (await import('../i18n/en')).en;
+    // A newer call made while English was still loading wins.
+    if (this.requestedLang !== lang) return;
     this.lang.set(lang);
     this.document.documentElement.lang = lang;
   }
@@ -41,8 +48,7 @@ export class TranslationService {
   }
 
   t(key: string, params?: Record<string, string | number>): string {
-    const dict = DICTIONARIES[this.lang()];
-    let value = dict[key] ?? DICTIONARIES.en[key] ?? key;
+    let value = DICTIONARIES[this.lang()]?.[key] ?? es[key] ?? key;
 
     if (params) {
       for (const [param, paramValue] of Object.entries(params)) {

@@ -1,7 +1,8 @@
 <div class="grid">
-  @for (listing of listings; track listing.id) {
+  @for (listing of listings; track listing.id; let i = $index) {
     <app-listing-card
       [listing]="listing"
+      [eagerImage]="i < 3"
       [isFavorite]="isFavorite(listing.id)"
       (toggleFavorite)="toggleFavorite($event)"
       [isComparing]="comparison.isSelected(listing.id)"

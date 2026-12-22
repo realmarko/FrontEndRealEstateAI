@@ -24,6 +24,8 @@ export class ListingCardComponent {
   @Input({ required: true }) listing!: Listing;
   @Input() isFavorite = false;
   @Output() toggleFavorite = new EventEmitter<string>();
+  // Set for the first cards of a grid: lazy-loading an above-the-fold photo delays LCP.
+  @Input() eagerImage = false;
   @Input() isComparing = false;
   // Disables (rather than hides) the checkbox once MAX_COMPARE_LISTINGS is reached, for every
   // card except ones already selected — same reasoning as a disabled "add" button elsewhere:
