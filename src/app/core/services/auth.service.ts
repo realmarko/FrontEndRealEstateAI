@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
-import { finalize, map, shareReplay, tap } from 'rxjs/operators';
+import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { AuthCredentials, RegisterDetails, User, UserRole } from '../models/user.model';
 import { isBrowser } from '../utils/platform';
@@ -9,6 +9,10 @@ import { isBrowser } from '../utils/platform';
 const TOKEN_KEY = 'reapp_token';
 const USER_KEY = 'reapp_user';
 const REFRESH_TOKEN_KEY = 'reapp_refresh_token';
+
+// The stored session was closed or replaced while a refresh was in flight, so that refresh's
+// outcome (success or failure) no longer says anything about the session the visitor has now.
+export class SessionChangedError extends Error {}
 
 interface UserDto {
   id: string;
@@ -135,17 +139,24 @@ export class AuthService {
   // session alive for weeks without ever showing a login screen (see auth.interceptor.ts, the
   // only caller: it triggers this on a 401 from an authenticated request). Errors (refresh token
   // itself expired/invalid/reused) propagate to the caller, which is responsible for the actual
-  // logout — this method only handles the happy path.
+  // logout — this method only handles the happy path. A logout (or a new login) that lands while
+  // the call is in flight wins: the response is discarded instead of restoring the old session.
   refresh(): Observable<User> {
     if (this.refreshInProgress$) return this.refreshInProgress$;
 
     const storedRefreshToken = this.isBrowser ? localStorage.getItem(REFRESH_TOKEN_KEY) : null;
     if (!storedRefreshToken) return throwError(() => new Error('No refresh token stored'));
 
+    const sessionChanged = () => localStorage.getItem(REFRESH_TOKEN_KEY) !== storedRefreshToken;
+
     this.refreshInProgress$ = this.http
       .post<AuthResponseDto>(`${this.apiUrl}/refresh`, { refreshToken: storedRefreshToken })
       .pipe(
-        tap((res) => this.startSession(res)),
+        tap((res) => {
+          if (sessionChanged()) throw new SessionChangedError();
+          this.startSession(res);
+        }),
+        catchError((err: unknown) => throwError(() => (sessionChanged() ? new SessionChangedError() : err))),
         map((res) => this.toUser(res.user)),
         // Runs once per shared execution (not once per subscriber) since it sits before
         // shareReplay — clears the cache so the next 401 starts a fresh refresh instead of

@@ -2,9 +2,13 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { AuthService } from '../services/auth.service';
+import { AuthService, SessionChangedError } from '../services/auth.service';
 import { NotificationService } from '../services/notification.service';
 import { TranslationService } from '../services/translation.service';
+
+// The statuses that mean the server rejected the refresh token itself. Anything else (500, 429,
+// offline) says nothing about the session, so it must survive for a later attempt.
+const REFRESH_REJECTED_STATUSES = [400, 401, 403];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -29,11 +33,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (err instanceof HttpErrorResponse && err.status === 401 && !req.url.includes('/auth/') && auth.token) {
         return auth.refresh().pipe(
           // catchError sits only around auth.refresh() itself, not around the retried request
-          // below — a failure here means the refresh token is dead (expired, or reused/revoked),
-          // which is the one path that still forces a real re-login. auth.token is checked again
+          // below — a rejected refresh token (expired, or reused/revoked) is the one path that
+          // still forces a real re-login. auth.token is checked again
           // here (not just whether refresh failed) so that when two requests 401 together and
           // share one refresh attempt, only the first to resolve actually logs out/redirects.
-          catchError(() => {
+          catchError((refreshErr: unknown) => {
+            if (refreshErr instanceof SessionChangedError) return throwError(() => err);
+            if (refreshErr instanceof HttpErrorResponse && !REFRESH_REJECTED_STATUSES.includes(refreshErr.status)) {
+              return throwError(() => refreshErr);
+            }
             if (auth.token) {
               auth.logout();
               notification.error('auth.errors.sessionExpired');

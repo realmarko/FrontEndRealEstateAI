@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GeomarketingService, OportunidadProspeccionRow } from '../../core/services/geomarketing.service';
 import { BusinessTypeCriteriaService } from '../../core/services/business-type-criteria.service';
@@ -92,8 +92,11 @@ export class OportunidadProspeccionComponent {
       this.selectedMunicipio();
       this.selectedMinPuntaje();
       if (!giro) return;
-      this.page.set(1);
-      this.fetch(false);
+      // untracked: fetch() reads page(), which must not make loadMore() re-run this reset.
+      untracked(() => {
+        this.page.set(1);
+        this.fetch(false);
+      });
     });
   }
 
@@ -137,6 +140,9 @@ export class OportunidadProspeccionComponent {
     } else {
       this.loading.set(true);
       this.giroHasNoData.set(false);
+      // The rows on screen belong to the previous filters — "load more" must not extend them.
+      this.rows.set([]);
+      this.totalCount.set(0);
     }
 
     this.geomarketingService
@@ -164,6 +170,8 @@ export class OportunidadProspeccionComponent {
             this.rows.set([]);
             this.totalCount.set(0);
           } else {
+            // Step back so the next "load more" asks for the failed page again, not the one after.
+            if (append) this.page.update((p) => p - 1);
             this.loadError.set(true);
           }
         }
