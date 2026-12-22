@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { finalize, tap } from 'rxjs/operators';
@@ -26,8 +26,13 @@ export class InquiryService {
   // call.
   private refreshSequence = 0;
 
+  // Idempotency-Key lets the backend (see IdempotencyService) dedupe a resend — a slow network
+  // triggering a browser/HttpClient retry, or the user hitting "Enviar" twice — into the same
+  // Inquiry row instead of two. One fresh key per logical submission, generated here rather than
+  // once per service instance, so a second, separate create() call still counts as a new inquiry.
   create(input: InquiryInput): Observable<void> {
-    return this.http.post<void>(this.apiUrl, toCreateBody(input));
+    const headers = new HttpHeaders({ 'Idempotency-Key': crypto.randomUUID() });
+    return this.http.post<void>(this.apiUrl, toCreateBody(input), { headers });
   }
 
   refresh(): void {
