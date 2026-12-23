@@ -54,6 +54,11 @@
 
           <p class="message">{{ inquiry.message }}</p>
 
+          @if (!inquiry.isRead) {
+            <!-- The card click is mouse-only; this is the keyboard and screen-reader way to do the same. -->
+            <button type="button" class="mark-read" [disabled]="isMarkingRead(inquiry)" (click)="$event.stopPropagation(); markRead(inquiry)">{{ 'messages.markRead' | translate }}</button>
+          }
+
           @if (inquiry.isOwnerContactNotification) {
             <div class="owner-contact-details">
               <strong>{{ 'messages.ownerContactInfoTitle' | translate }}</strong>

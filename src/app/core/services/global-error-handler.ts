@@ -3,6 +3,7 @@ import { ErrorHandler, Injectable, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { captureException } from './sentry';
+import { withoutQuery } from '../utils/without-query';
 import { ErrorReportingService } from './error-reporting.service';
 import { isBrowser } from '../utils/platform';
 
@@ -35,7 +36,7 @@ function isChunkLoadError(error: unknown): boolean {
 
 function describeError(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    return `HTTP ${error.status}${error.statusText ? ' ' + error.statusText : ''} for ${error.url ?? 'unknown URL'}`;
+    return `HTTP ${error.status}${error.statusText ? ' ' + error.statusText : ''} for ${error.url ? withoutQuery(error.url) : 'unknown URL'}`;
   }
   if (error instanceof Error) return error.message;
   if (typeof error === 'string') return error;

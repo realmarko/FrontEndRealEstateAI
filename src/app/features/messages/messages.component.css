@@ -60,6 +60,17 @@
   color: var(--navy);
 }
 
+.mark-read {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  cursor: pointer;
+}
+
 .date {
   color: var(--ink-soft);
   font-size: 0.8rem;

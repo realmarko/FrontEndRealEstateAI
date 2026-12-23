@@ -1,3 +1,4 @@
+import { withoutQuery } from '../utils/without-query';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -14,6 +15,6 @@ export class ErrorReportingService {
   // error on top of the real one. Anonymous-friendly on the backend, so this works whether or not
   // anyone is signed in.
   report(message: string, stack?: string): void {
-    this.http.post(this.apiUrl, { section: this.router.url, message, stack }).subscribe({ error: () => {} });
+    this.http.post(this.apiUrl, { section: withoutQuery(this.router.url), message, stack }).subscribe({ error: () => {} });
   }
 }

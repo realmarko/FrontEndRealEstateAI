@@ -536,6 +536,7 @@ export const es: Record<string, string> = {
 
   'messages.title': 'Mensajes',
   'messages.unread': 'Nuevo',
+  'messages.markRead': 'Marcar como leído',
   'messages.markReadError': 'No se pudo marcar este mensaje como leído.',
   'messages.emptyPrefix': 'Aún no tienes mensajes.',
   'messages.browseLink': 'Explora propiedades',
