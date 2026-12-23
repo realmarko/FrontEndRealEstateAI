@@ -754,7 +754,7 @@
               </div>
               <p class="agent-name">{{ listing.ownerName }}</p>
 
-              <p class="agent-email contact-line" [class.blurred]="!auth.isAuthenticated()">
+              <p class="agent-email contact-line">
                 <svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="5" width="18" height="14" rx="2" />
                   <path d="M3 7l9 6 9-6" />
@@ -777,7 +777,7 @@
               <p class="agent-name">{{ listing.ownerContactName }}</p>
 
               @if (listing.ownerContactEmail) {
-                <p class="agent-email contact-line" [class.blurred]="!auth.isAuthenticated()">
+                <p class="agent-email contact-line">
                   <svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="5" width="18" height="14" rx="2" />
                     <path d="M3 7l9 6 9-6" />

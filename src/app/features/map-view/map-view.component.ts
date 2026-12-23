@@ -468,6 +468,8 @@ interface OpportunityCategoryConfig {
   // backend's own AllowedSearchTerms (GeomarketingController). For OXXO this matches on the
   // chain's actual registered name rather than a generic activity term.
   denueSearchTerm: string;
+  // Take whichever of DENUE / Places counted more, instead of DENUE whenever it found any.
+  useHighestCount?: boolean;
 }
 
 // One entry per business type the opportunity tool can analyze, picked via the radio buttons in
@@ -531,7 +533,9 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     fallbackRadiusMeters: 1000,
     goodMaxCount: 0,
     moderateMaxCount: 1,
-    denueSearchTerm: 'tienda 3b'
+    denueSearchTerm: 'tienda 3b',
+    // Con umbrales 0/1 un DENUE incompleto cambia el semáforo (1 en DENUE y 3 en Places).
+    useHighestCount: true
   }
 ];
 
@@ -2312,8 +2316,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       // encontró algo; si no, se prefiere Places (que ya se pide en paralelo arriba, sin costo
       // adicional) antes que mostrar un 0 que los pines del propio mapa contradicen visualmente.
       const denueFound = denueCount !== null && denueCount > 0;
-      const source: 'denue' | 'places' = denueFound ? 'denue' : (placesCount !== null ? 'places' : 'denue');
-      const count = denueFound ? denueCount! : (placesCount ?? denueCount ?? 0);
+      const usePlaces = placesCount !== null && (!denueFound || (config.useHighestCount === true && placesCount > denueCount!));
+      const source: 'denue' | 'places' = usePlaces ? 'places' : 'denue';
+      const count = usePlaces ? placesCount! : (denueCount ?? 0);
       const level = opportunityLevel(count, config);
       const result: OpportunityAnalysisResult = { count, level, source, population };
       this.opportunityResult.set(result);
