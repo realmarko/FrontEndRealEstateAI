@@ -146,6 +146,11 @@ export const CARDINAL_ORIENTATION_FROM_STRING: Record<string, CardinalOrientatio
 const SQM_PER_SQFT = 0.09290304;
 
 export interface ListingDto {
+  acceptsCashPayment: boolean | null;
+  acceptsBankFinancing: boolean | null;
+  acceptsInfonavitFovissste: boolean | null;
+  accessPointLatitude: number | null;
+  accessPointLongitude: number | null;
   id: string;
   title: string;
   description: string;
@@ -874,6 +879,11 @@ export function fromDto(dto: ListingDto): Listing {
     hasTelecomService: dto.hasTelecomService ?? undefined,
     hasVehicleAccess: dto.hasVehicleAccess ?? undefined,
     hasPavedStreet: dto.hasPavedStreet ?? undefined,
+    acceptsCashPayment: dto.acceptsCashPayment ?? undefined,
+    acceptsBankFinancing: dto.acceptsBankFinancing ?? undefined,
+    acceptsInfonavitFovissste: dto.acceptsInfonavitFovissste ?? undefined,
+    accessPointLatitude: dto.accessPointLatitude ?? undefined,
+    accessPointLongitude: dto.accessPointLongitude ?? undefined,
     hasNearbyUTurn: dto.hasNearbyUTurn ?? undefined,
     isCornerLot: dto.isCornerLot ?? undefined,
     streetFrontageCount: dto.streetFrontageCount ?? undefined,
@@ -977,6 +987,11 @@ export function toFormData(input: ListingInput, status?: number): FormData {
   if (input.hasTelecomService != null) form.append('hasTelecomService', String(input.hasTelecomService));
   if (input.hasVehicleAccess != null) form.append('hasVehicleAccess', String(input.hasVehicleAccess));
   if (input.hasPavedStreet != null) form.append('hasPavedStreet', String(input.hasPavedStreet));
+  if (input.acceptsCashPayment != null) form.append('acceptsCashPayment', String(input.acceptsCashPayment));
+  if (input.acceptsBankFinancing != null) form.append('acceptsBankFinancing', String(input.acceptsBankFinancing));
+  if (input.acceptsInfonavitFovissste != null) form.append('acceptsInfonavitFovissste', String(input.acceptsInfonavitFovissste));
+  if (input.accessPointLatitude != null) form.append('accessPointLatitude', String(input.accessPointLatitude));
+  if (input.accessPointLongitude != null) form.append('accessPointLongitude', String(input.accessPointLongitude));
   if (input.hasNearbyUTurn != null) form.append('hasNearbyUTurn', String(input.hasNearbyUTurn));
   if (input.isCornerLot != null) form.append('isCornerLot', String(input.isCornerLot));
   if (input.streetFrontageCount != null) form.append('streetFrontageCount', String(input.streetFrontageCount));
