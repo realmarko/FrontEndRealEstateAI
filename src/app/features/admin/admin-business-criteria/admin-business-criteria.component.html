@@ -1,0 +1,92 @@
+<div class="page">
+  <h1>{{ 'adminBusinessCriteria.title' | translate }}</h1>
+  <p class="subtitle">{{ 'adminBusinessCriteria.subtitle' | translate }}</p>
+
+  @if (criteria().length) {
+    <label class="search">
+      <span>{{ 'adminBusinessCriteria.search' | translate }}</span>
+      <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" />
+    </label>
+
+    @if (!filtered().length) {
+      <p class="empty">{{ 'adminBusinessCriteria.empty' | translate }}</p>
+    }
+
+    <ul class="list">
+      @for (c of filtered(); track c.id) {
+        <li class="row" [class.dirty]="dirty(c.id)">
+          <form (submit)="$event.preventDefault(); save(c)" novalidate>
+            <div class="main">
+              <h2>{{ c.displayName }}</h2>
+
+              <label class="radius">
+                <span>{{ 'adminBusinessCriteria.competitorExclusionRadiusMeters' | translate }}</span>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="5000"
+                  [placeholder]="'adminBusinessCriteria.noRadius' | translate"
+                  [attr.aria-invalid]="errors()[c.id] === 'competitorExclusionRadiusMeters'"
+                  [value]="text(c, 'competitorExclusionRadiusMeters')"
+                  (input)="setValue(c.id, 'competitorExclusionRadiusMeters', $any($event.target).value)"
+                />
+              </label>
+
+              <label class="google">
+                <input type="checkbox" [checked]="usesGoogle(c)" (change)="setUsesGoogle(c.id, $any($event.target).checked)" />
+                <span>{{ 'adminBusinessCriteria.usesGoogle' | translate }}</span>
+              </label>
+
+              <button type="button" class="btn-secondary" [attr.aria-expanded]="expandedId() === c.id" [attr.aria-controls]="'ranges-' + c.id" (click)="toggle(c.id)">
+                {{ 'adminBusinessCriteria.ranges' | translate }}
+              </button>
+            </div>
+
+            @if (expandedId() === c.id) {
+              <div class="ranges" [id]="'ranges-' + c.id">
+                @for (field of rangeFields; track field.key) {
+                  <label>
+                    <span>{{ 'adminBusinessCriteria.' + field.key | translate }}</span>
+                    <input
+                      type="number"
+                      inputmode="decimal"
+                      step="any"
+                      [min]="field.min"
+                      [attr.aria-invalid]="errors()[c.id] === field.key"
+                      [value]="text(c, field.key)"
+                      (input)="setValue(c.id, field.key, $any($event.target).value)"
+                    />
+                  </label>
+                }
+              </div>
+            }
+
+            @if (errors()[c.id]; as invalid) {
+              <p class="error" role="alert">{{ 'adminBusinessCriteria.invalid' | translate }} {{ 'adminBusinessCriteria.' + invalid | translate }}</p>
+            }
+
+            @if (dirty(c.id)) {
+              <div class="actions">
+                <button type="submit" class="btn-primary" [disabled]="savingIds().has(c.id)">
+                  {{ (savingIds().has(c.id) ? 'adminBusinessCriteria.saving' : 'adminBusinessCriteria.save') | translate }}
+                </button>
+                <button type="button" class="btn-secondary" [disabled]="savingIds().has(c.id)" (click)="discard(c.id)">
+                  {{ 'adminBusinessCriteria.discard' | translate }}
+                </button>
+              </div>
+            }
+          </form>
+        </li>
+      }
+    </ul>
+
+    <p class="note">{{ 'adminBusinessCriteria.note' | translate }}</p>
+  } @else if (loading()) {
+    <app-skeleton-loader />
+  } @else if (loadError()) {
+    <app-state-panel [retryLabel]="'adminBusinessCriteria.retry' | translate" (retry)="load()">{{ 'adminBusinessCriteria.loadError' | translate }}</app-state-panel>
+  } @else {
+    <p class="empty">{{ 'adminBusinessCriteria.empty' | translate }}</p>
+  }
+</div>

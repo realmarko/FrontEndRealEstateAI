@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
 // Just enough of BusinessTypeCriteriaDto to populate a "viable para [giro]" filter — Key is what
@@ -32,6 +33,14 @@ export interface BusinessTypeCriteriaDetail extends BusinessTypeCriteriaOption {
   requiresRegularShape: boolean | null;
   acceptableLandUseCategories: string;
   notes: string;
+  usesGooglePlaces: boolean;
+  saturationGoodMax: number | null;
+  saturationModerateMax: number | null;
+  benefitsFromNearbyResidentialGrowth: boolean;
+  anchorCategoryKeys: string | null;
+  minAnchorsNearby: number | null;
+  huffDistanceDecayExponentOverride: number | null;
+  ownBrandNames: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -41,6 +50,14 @@ export class BusinessTypeCriteriaService {
 
   fetchDetailed() {
     return this.http.get<BusinessTypeCriteriaDetail[]>(this.apiUrl);
+  }
+
+  // The API replaces every field, so callers send the whole giro. The shared list is updated too,
+  // so /mapa uses the new radius without a reload.
+  update(criterion: BusinessTypeCriteriaDetail) {
+    return this.http
+      .put<BusinessTypeCriteriaDetail>(`${this.apiUrl}/${criterion.id}`, criterion)
+      .pipe(tap((saved) => this.optionsSignal.update((list) => list.map((c) => (c.id === saved.id ? saved : c)))));
   }
 
   // Fetched once (root-scoped, same reasoning as LandUseCategoryService) — both /mapa and

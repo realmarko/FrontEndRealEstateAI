@@ -453,13 +453,12 @@ interface OpportunityCategoryConfig {
   // that don't share category definitions.
   icon: google.maps.Icon;
   // The giro in the commercial-analysis catalog (business_type_criteria) whose
-  // competitorExclusionRadiusMeters is this tool's radius — see opportunityRadiusMeters().
+  // competitorExclusionRadiusMeters is this tool's radius — see opportunityRules().
   criteriaKey: string;
-  // Used only when the catalog has no radius for that giro (null) or hasn't loaded yet.
-  fallbackRadiusMeters: number;
   // Competitor count at/below which the area still counts as "good"/"moderate" — above the
   // second threshold it's "saturated". Each category is tuned to its own typical density
   // (a convenience-store chain like OXXO clusters far tighter than pharmacies or gyms do).
+  // goodMaxCount/moderateMaxCount apply only when the catalog has no thresholds for the giro.
   goodMaxCount: number;
   moderateMaxCount: number;
   // Shared by both of analyzeOpportunity's parallel lookups — INEGI DENUE's own search (matches
@@ -468,8 +467,6 @@ interface OpportunityCategoryConfig {
   // backend's own AllowedSearchTerms (GeomarketingController). For OXXO this matches on the
   // chain's actual registered name rather than a generic activity term.
   denueSearchTerm: string;
-  // Take whichever of DENUE / Places counted more, instead of DENUE whenever it found any.
-  useHighestCount?: boolean;
 }
 
 // One entry per business type the opportunity tool can analyze, picked via the radio buttons in
@@ -483,7 +480,6 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     pluralLabelKey: 'map.opportunityPharmacyPlural',
     icon: createPoiIcon('#b91c1c', PHARMACY_GLYPH),
     criteriaKey: 'pharmacy',
-    fallbackRadiusMeters: 1000,
     goodMaxCount: 2,
     moderateMaxCount: 5,
     denueSearchTerm: 'farmacia'
@@ -494,7 +490,6 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     pluralLabelKey: 'map.opportunityGymPlural',
     icon: createPoiIcon('#2563eb', GYM_GLYPH),
     criteriaKey: 'gym',
-    fallbackRadiusMeters: 1000,
     goodMaxCount: 2,
     moderateMaxCount: 4,
     denueSearchTerm: 'gimnasio'
@@ -505,7 +500,6 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     pluralLabelKey: 'map.opportunityOxxoPlural',
     icon: createPoiIcon('#dc2626', CONVENIENCE_STORE_GLYPH),
     criteriaKey: 'convenience_store',
-    fallbackRadiusMeters: 500,
     goodMaxCount: 1,
     moderateMaxCount: 3,
     denueSearchTerm: 'oxxo'
@@ -516,7 +510,6 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     pluralLabelKey: 'map.opportunityGasStationPlural',
     icon: createPoiIcon('#ea580c', GAS_STATION_GLYPH),
     criteriaKey: 'gas_station',
-    fallbackRadiusMeters: 1500,
     goodMaxCount: 1,
     moderateMaxCount: 3,
     denueSearchTerm: 'gasolinera'
@@ -530,12 +523,9 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     // Umbrales propios: la búsqueda solo cuenta otras 3B y el radio es la distancia de
     // canibalización del catálogo, así que una sola ya pesa (0 buena, 1 moderada, 2+ saturada).
     criteriaKey: 'tiendas_3b',
-    fallbackRadiusMeters: 1000,
     goodMaxCount: 0,
     moderateMaxCount: 1,
-    denueSearchTerm: 'tienda 3b',
-    // Con umbrales 0/1 un DENUE incompleto cambia el semáforo (1 en DENUE y 3 en Places).
-    useHighestCount: true
+    denueSearchTerm: 'tienda 3b'
   }
 ];
 
@@ -555,7 +545,7 @@ const OPPORTUNITY_TO_POI_CATEGORY_KEY: Record<OpportunityCategoryKey, PoiCategor
 // separate billed call with a mandatory ~2s delay before Google will serve it) — for a traffic
 // light this coarse, treating "20 found" the same as "37 found" (both land in the top band) is
 // an acceptable approximation, so pagination isn't pursued here.
-function opportunityLevel(competitorCount: number, config: OpportunityCategoryConfig): OpportunityLevel {
+function opportunityLevel(competitorCount: number, config: { goodMaxCount: number; moderateMaxCount: number }): OpportunityLevel {
   if (competitorCount <= config.goodMaxCount) return { color: '#16a34a', labelKey: 'map.opportunityGood' };
   if (competitorCount <= config.moderateMaxCount) return { color: '#ca8a04', labelKey: 'map.opportunityModerate' };
   return { color: '#dc2626', labelKey: 'map.opportunitySaturated' };
@@ -2256,9 +2246,21 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     openInfo();
   }
 
-  private opportunityRadiusMeters(config: OpportunityCategoryConfig): number {
+  // The catalog decides the radius, the thresholds and whether Google may be asked. Null (after a
+  // notification) when the giro has no radius, or the catalog hasn't loaded.
+  private opportunityRules(config: OpportunityCategoryConfig) {
     const criterion = this.businessTypeCriteria().find((c) => c.key === config.criteriaKey);
-    return criterion?.competitorExclusionRadiusMeters ?? config.fallbackRadiusMeters;
+    const radiusMeters = criterion?.competitorExclusionRadiusMeters;
+    if (!criterion || !radiusMeters) {
+      this.notification.error(criterion ? 'map.opportunityNoRadius' : 'map.opportunityError');
+      return null;
+    }
+    return {
+      radiusMeters,
+      usesGoogle: criterion.usesGooglePlaces,
+      goodMaxCount: criterion.saturationGoodMax ?? config.goodMaxCount,
+      moderateMaxCount: criterion.saturationModerateMax ?? config.moderateMaxCount
+    };
   }
 
   // Counts nearby competitors of the selected category and draws a traffic-light circle from
@@ -2277,7 +2279,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     const config = OPPORTUNITY_CATEGORIES.find((c) => c.key === categoryKey)!;
     const position = { lat: latLng.lat(), lng: latLng.lng() };
     // Resolved once so the counts, the circle and the pins all use the same radius.
-    const radiusMeters = this.opportunityRadiusMeters(config);
+    const rules = this.opportunityRules(config);
+    if (!rules) return;
+    const { radiusMeters, usesGoogle } = rules;
     // Also serves as the "info window generation" this request was started at — see
     // infoWindowGeneration's own comment for why that's what guards against a stale response.
     const requestId = ++this.infoWindowGeneration;
@@ -2291,9 +2295,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
     this.opportunityLoadingToast = this.notification.loading('map.analyzing');
 
-    const [placesCount, denueCount, population] = await Promise.all([
-      this.searchPlacesCount(position, radiusMeters, config.denueSearchTerm),
-      this.searchDenueCount(position, radiusMeters, config.denueSearchTerm),
+    const [{ denueCount, placesCount }, population] = await Promise.all([
+      // DENUE first (free); Google (billed) only when it found nothing and the giro allows it.
+      this.searchDenueCount(position, radiusMeters, config.denueSearchTerm).then(async (denueCount) => ({
+        denueCount,
+        placesCount:
+          usesGoogle && !denueCount ? await this.searchPlacesCount(position, radiusMeters, config.denueSearchTerm) : null
+      })),
       this.searchPopulationDensity(position)
     ]);
 
@@ -2309,21 +2317,19 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         return;
       }
 
-      // DENUE's registry lags real openings — confirmed for Tiendas 3B specifically (Fase 0, ver
-      // database/data-imports/cotenancy-coverage-check/: solo 3 tiendas 3B reales detectadas por
-      // DENUE en 11 municipios). Un 0 de DENUE no significa "no hay nada" cuando su propio registro
-      // está así de incompleto para esta cadena — por eso solo se confía en DENUE cuando SÍ
-      // encontró algo; si no, se prefiere Places (que ya se pide en paralelo arriba, sin costo
-      // adicional) antes que mostrar un 0 que los pines del propio mapa contradicen visualmente.
+      // DENUE's registry lags real openings (Tiendas 3B above all), so a DENUE 0 doesn't mean there is
+      // nothing: the Places count, asked for above only in that case, wins over it.
       const denueFound = denueCount !== null && denueCount > 0;
-      const usePlaces = placesCount !== null && (!denueFound || (config.useHighestCount === true && placesCount > denueCount!));
+      const usePlaces = !denueFound && placesCount !== null;
       const source: 'denue' | 'places' = usePlaces ? 'places' : 'denue';
       const count = usePlaces ? placesCount! : (denueCount ?? 0);
-      const level = opportunityLevel(count, config);
+      const level = opportunityLevel(count, rules);
       const result: OpportunityAnalysisResult = { count, level, source, population };
       this.opportunityResult.set(result);
       this.drawOpportunityCircle(position, result, radiusMeters, config.icon, this.translation.t(config.pluralLabelKey));
-      this.loadOpportunityCompetitorMarkers(requestId, position, radiusMeters, config);
+      // The pins come from Google, so a giro that doesn't use it shows only the count.
+      if (usesGoogle) this.loadOpportunityCompetitorMarkers(requestId, position, radiusMeters, config);
+      else this.clearOpportunityCompetitorMarkers();
     });
   }
 
@@ -3872,6 +3878,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     const config = OPPORTUNITY_CATEGORIES.find((c) => c.key === categoryKey)!;
     const bounds = this.map.getBounds();
     if (!bounds) return;
+    const rules = this.opportunityRules(config);
+    if (!rules) return;
     const sw = bounds.getSouthWest();
     const ne = bounds.getNorthEast();
 
@@ -3884,14 +3892,14 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
     this.loadingCompetitorDensity.set(true);
     this.geomarketingService
-      .competitorDensity(config.denueSearchTerm, this.opportunityRadiusMeters(config), sw.lat(), sw.lng(), ne.lat(), ne.lng())
+      .competitorDensity(config.denueSearchTerm, rules.radiusMeters, sw.lat(), sw.lng(), ne.lat(), ne.lng())
       .subscribe({
         next: (agebs) =>
           this.zone.run(() => {
             if (requestToken !== this.competitorDensityRequestToken) return;
             this.loadingCompetitorDensity.set(false);
             this.competitorDensityActive.set(true);
-            this.renderCompetitorDensityLayer(agebs, config.goodMaxCount, config.moderateMaxCount);
+            this.renderCompetitorDensityLayer(agebs, rules.goodMaxCount, rules.moderateMaxCount);
           }),
         error: (err: { status?: number }) =>
           this.zone.run(() => {

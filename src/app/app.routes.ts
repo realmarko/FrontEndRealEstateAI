@@ -314,6 +314,14 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'admin/giros',
+    canActivate: [authGuard, roleGuard('Admin')],
+    loadComponent: () =>
+      import('./features/admin/admin-business-criteria/admin-business-criteria.component').then(
+        (m) => m.AdminBusinessCriteriaComponent
+      )
+  },
+  {
     path: 'admin/mapa-oportunidad',
     canActivate: [authGuard, roleGuard('Admin')],
     loadComponent: () =>

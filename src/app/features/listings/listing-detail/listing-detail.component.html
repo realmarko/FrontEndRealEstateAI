@@ -524,6 +524,15 @@
               <h2 class="section-title">{{ 'listingDetail.viabilityTitle' | translate }}</h2>
               <p class="viability-intro">{{ 'listingDetail.viabilityIntro' | translate }}</p>
 
+              @if (isAdmin()) {
+                <div class="viability-recompute">
+                  <button type="button" class="btn-secondary" [disabled]="recomputingViability() || loadingViability()" (click)="recomputeViability()">
+                    {{ (recomputingViability() ? 'listingDetail.recomputingViability' : 'listingDetail.recomputeViability') | translate }}
+                  </button>
+                  <small>{{ 'listingDetail.recomputeViabilityHint' | translate }}</small>
+                </div>
+              }
+
               @if (loadingViability()) {
                 <div class="viability-loading">
                   <span class="viability-spinner" aria-hidden="true"></span>

@@ -1,40 +1,43 @@
-import { MapViewComponent, OpportunityCategoryKey } from './map-view.component';
+import { MapViewComponent } from './map-view.component';
 
-// Which of the two competitor counts (INEGI DENUE / Google Places) the saturation tool shows.
-// analyzeOpportunity only needs a handful of members, so it runs against a stub instead of a
-// full component with a real Google map.
+// The saturation tool's counting rule: DENUE first, Google Places only when DENUE found nothing
+// and the giro allows it. analyzeOpportunity only needs a handful of members, so it runs against a
+// stub instead of a full component with a real Google map.
 describe('MapViewComponent opportunity count source', () => {
-  async function analyze(category: OpportunityCategoryKey, denue: number | null, places: number | null) {
+  async function analyze(denue: number | null, places: number | null, usesGoogle = true) {
     let result: { count: number; source: string } | undefined;
+    let placesCalls = 0;
+    let pinCalls = 0;
     const stub = {
       map: {},
       infoWindowGeneration: 0,
       opportunityLoadingToast: null,
-      selectedOpportunityCategory: () => category,
-      opportunityRadiusMeters: () => 1000,
+      selectedOpportunityCategory: () => 'tiendas3b',
+      opportunityRules: () => ({ radiusMeters: 1000, usesGoogle, goodMaxCount: 0, moderateMaxCount: 1 }),
       notification: { loading: () => null, dismiss: () => {}, error: () => {} },
       translation: { t: (key: string) => key },
       zone: { run: (fn: () => void) => fn() },
-      searchPlacesCount: () => Promise.resolve(places),
+      searchPlacesCount: () => (placesCalls++, Promise.resolve(places)),
       searchDenueCount: () => Promise.resolve(denue),
       searchPopulationDensity: () => Promise.resolve(null),
       opportunityResult: { set: (value: { count: number; source: string }) => (result = value) },
       drawOpportunityCircle: () => {},
-      loadOpportunityCompetitorMarkers: () => {}
+      loadOpportunityCompetitorMarkers: () => pinCalls++,
+      clearOpportunityCompetitorMarkers: () => {}
     };
     await (MapViewComponent.prototype as any).analyzeOpportunity.call(stub, { lat: () => 19, lng: () => -98 });
-    return { count: result!.count, source: result!.source };
+    return { count: result!.count, source: result!.source, placesCalls, pinCalls };
   }
 
-  it('uses the higher count for Tiendas 3B', async () => {
-    expect(await analyze('tiendas3b', 1, 3)).toEqual({ count: 3, source: 'places' });
-    expect(await analyze('tiendas3b', 3, 1)).toEqual({ count: 3, source: 'denue' });
-    expect(await analyze('tiendas3b', 2, null)).toEqual({ count: 2, source: 'denue' });
+  it('does not ask Google when DENUE found competitors', async () => {
+    expect(await analyze(1, 3)).toEqual({ count: 1, source: 'denue', placesCalls: 0, pinCalls: 1 });
   });
 
-  it('keeps preferring DENUE for the other categories', async () => {
-    expect(await analyze('oxxo', 1, 3)).toEqual({ count: 1, source: 'denue' });
-    expect(await analyze('oxxo', 0, 3)).toEqual({ count: 3, source: 'places' });
-    expect(await analyze('oxxo', 0, null)).toEqual({ count: 0, source: 'denue' });
+  it('falls back to Google when DENUE found nothing', async () => {
+    expect(await analyze(0, 3)).toEqual({ count: 3, source: 'places', placesCalls: 1, pinCalls: 1 });
+  });
+
+  it('never asks Google for a giro that does not use it', async () => {
+    expect(await analyze(0, 3, false)).toEqual({ count: 0, source: 'denue', placesCalls: 0, pinCalls: 0 });
   });
 });

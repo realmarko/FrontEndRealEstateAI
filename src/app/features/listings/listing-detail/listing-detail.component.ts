@@ -239,6 +239,7 @@ export class ListingDetailComponent {
   readonly viabilityAnalysis = signal<ViabilityAnalysis | null>(null);
   readonly loadingViability = signal(false);
   readonly viabilityError = signal(false);
+  readonly recomputingViability = signal(false);
 
   // Admin-only price/m² vs. zone comparison (see ListingPriceComparison's doc comment) — loaded
   // only for an admin viewer (loadPriceComparison, called from the constructor below), never for
@@ -949,6 +950,25 @@ export class ListingDetailComponent {
       error: () => {
         this.savingPipelineDeal.set(false);
         this.notification.error('listingDetail.addToPipelineError');
+      }
+    });
+  }
+
+  recomputeViability(): void {
+    const id = this.listing()?.id;
+    if (!id || this.recomputingViability()) return;
+
+    this.recomputingViability.set(true);
+    this.listingService.recomputeViability(id).subscribe({
+      next: () => {
+        this.recomputingViability.set(false);
+        this.notification.success('listingDetail.recomputeViabilitySuccess');
+        // The visitor may have moved to another listing while this ran.
+        if (this.listing()?.id === id) this.loadViabilityPreview(id);
+      },
+      error: () => {
+        this.recomputingViability.set(false);
+        this.notification.error('listingDetail.recomputeViabilityError');
       }
     });
   }

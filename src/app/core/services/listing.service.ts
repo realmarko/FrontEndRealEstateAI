@@ -140,6 +140,11 @@ export class ListingService {
       .pipe(map(cmaResultFromDto));
   }
 
+  // Admin only: redoes this one listing's stored "viable para" matches and drops its cached analysis.
+  recomputeViability(id: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/${id}/viability-recompute`, {});
+  }
+
   // The free, ungated half of the "Reporte de Viabilidad Comercial" lead magnet — every business
   // type's fit score + why, shown directly on the page. Only listings.component checks whether
   // the listing's own property type is eligible before calling this (404s otherwise).
