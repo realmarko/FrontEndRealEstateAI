@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveToast } from 'ngx-toastr';
+import { Subscription } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import { ListingService } from '../../../core/services/listing.service';
@@ -171,6 +172,8 @@ export class ViabilityReportPageComponent {
   // first listing's data with no refetch.
   private id = '';
   private lastLoadedId: string | null = null;
+  // The current listing's requests, cancelled on leaving or on switching to another listing.
+  private requests = new Subscription();
 
   readonly listing = signal<Listing | null>(null);
   readonly loading = signal(true);
@@ -235,7 +238,10 @@ export class ViabilityReportPageComponent {
     // loadAnalysis(), which runs later from inside an async subscribe callback where inject()
     // would throw — a safety net dismissing the loading toast if the visitor navigates away
     // mid-request, on top of the two branches in loadAnalysis() that already dismiss it.
-    inject(DestroyRef).onDestroy(() => this.dismissViabilityLoadingToast());
+    inject(DestroyRef).onDestroy(() => {
+      this.requests.unsubscribe();
+      this.dismissViabilityLoadingToast();
+    });
 
     // paramMap (not the snapshot) so a reused instance re-fetches when only the :id changes; it
     // replays the current params on subscribe, so this also drives the very first load.
@@ -251,7 +257,7 @@ export class ViabilityReportPageComponent {
     this.id = id;
     this.resetForNewListing();
 
-    this.listingService.fetchById(id).subscribe({
+    this.requests.add(this.listingService.fetchById(id).subscribe({
       next: (listing) => {
         this.listing.set(listing);
         this.loading.set(false);
@@ -279,7 +285,7 @@ export class ViabilityReportPageComponent {
         }
       },
       error: () => this.loading.set(false)
-    });
+    }));
   }
 
   // Clears every piece of per-listing state before fetching the next id, so a reused instance
@@ -287,6 +293,8 @@ export class ViabilityReportPageComponent {
   // is loading — the old map's markers/polylines disappear too, since initLocationMap replaces
   // the map div's content outright.
   private resetForNewListing(): void {
+    this.requests.unsubscribe();
+    this.requests = new Subscription();
     this.dismissViabilityLoadingToast();
     this.listing.set(null);
     this.loading.set(true);
@@ -426,7 +434,7 @@ export class ViabilityReportPageComponent {
     // past the request finishing either way.
     this.viabilityLoadingToast = this.notification.loading('listingDetail.viabilityLoading');
 
-    this.listingService.getViabilityPreview(this.id).subscribe({
+    this.requests.add(this.listingService.getViabilityPreview(this.id).subscribe({
       next: (analysis) => {
         this.loadingAnalysis.set(false);
         this.analysis.set(analysis);
@@ -439,7 +447,7 @@ export class ViabilityReportPageComponent {
         this.dismissViabilityLoadingToast();
         this.notification.error('listingDetail.viabilityError');
       }
-    });
+    }));
   }
 
   private dismissViabilityLoadingToast(): void {

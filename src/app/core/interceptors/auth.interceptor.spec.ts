@@ -19,7 +19,7 @@ describe('authInterceptor', () => {
   const fakeUser = { id: '1', firstName: 'A', lastName: 'B', email: 'a@b.com', roles: [] } as User;
 
   beforeEach(() => {
-    authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['logout', 'refresh'], { token: 'jwt-abc' });
+    authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['logout', 'refresh', 'currentUser'], { token: 'jwt-abc' });
     routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate', 'navigateByUrl']);
     notificationSpy = jasmine.createSpyObj<NotificationService>('NotificationService', ['error']);
     const translationSpy = jasmine.createSpyObj<TranslationService>('TranslationService', {
@@ -110,5 +110,15 @@ describe('authInterceptor', () => {
     expect(authSpy.logout).toHaveBeenCalledTimes(1);
     expect(notificationSpy.error).toHaveBeenCalledTimes(1);
     expect(routerSpy.navigateByUrl).toHaveBeenCalledTimes(1);
+  });
+  it('passes a 403 through without refreshing or logging out', () => {
+    let status = 0;
+    http.get('/api/leads').subscribe({ error: (err) => (status = err.status) });
+
+    httpMock.expectOne('/api/leads').flush(null, { status: 403, statusText: 'Forbidden' });
+
+    expect(status).toBe(403);
+    expect(authSpy.refresh).not.toHaveBeenCalled();
+    expect(authSpy.logout).not.toHaveBeenCalled();
   });
 });

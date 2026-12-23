@@ -1,5 +1,5 @@
 // Cancellation and request races on the viability report page. The template is blanked: only the
-// component's data flow is under test. `xit` + "BUG:" specs fail against today's code.
+// component's data flow is under test.
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -47,7 +47,7 @@ describe('ViabilityReportPageComponent reliability', () => {
     expect(fixture.componentInstance.listing()).toBeNull();
   });
 
-  xit('BUG: cancels the listing request when destroyed', () => {
+  it('cancels the listing request when destroyed', () => {
     const fixture = create();
     const pending = listingRequest('a');
 
@@ -56,7 +56,7 @@ describe('ViabilityReportPageComponent reliability', () => {
     expect(pending.cancelled).toBeTrue();
   });
 
-  xit('BUG: keeps the newest listing when an older response arrives last', () => {
+  it('keeps the newest listing when an older response arrives last', () => {
     const fixture = create();
     const older = listingRequest('a');
     params.next(convertToParamMap({ id: 'b' }));

@@ -96,7 +96,11 @@ export class ResidentialAnalysisPageComponent {
   private loadingToast: ActiveToast<unknown> | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.dismissLoadingToast());
+    inject(DestroyRef).onDestroy(() => {
+      // Responses still in flight must not touch the title or the toasts of the next page.
+      this.loadSequence++;
+      this.dismissLoadingToast();
+    });
 
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const nextId = params.get('id') ?? '';

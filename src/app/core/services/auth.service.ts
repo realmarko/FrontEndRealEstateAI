@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
-import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
+import { catchError, finalize, map, shareReplay, tap, timeout } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { AuthCredentials, RegisterDetails, User, UserRole } from '../models/user.model';
 import { isBrowser } from '../utils/platform';
@@ -9,6 +9,7 @@ import { isBrowser } from '../utils/platform';
 const TOKEN_KEY = 'reapp_token';
 const USER_KEY = 'reapp_user';
 const REFRESH_TOKEN_KEY = 'reapp_refresh_token';
+const REFRESH_TIMEOUT_MS = 30_000;
 
 // The stored session was closed or replaced while a refresh was in flight, so that refresh's
 // outcome (success or failure) no longer says anything about the session the visitor has now.
@@ -142,7 +143,7 @@ export class AuthService {
   // logout — this method only handles the happy path. A logout (or a new login) that lands while
   // the call is in flight wins: the response is discarded instead of restoring the old session.
   refresh(): Observable<User> {
-    if (this.refreshInProgress$) return this.refreshInProgress$;
+    if (this.refreshInProgress$) return this.withRefreshTimeout(this.refreshInProgress$);
 
     const storedRefreshToken = this.isBrowser ? localStorage.getItem(REFRESH_TOKEN_KEY) : null;
     if (!storedRefreshToken) return throwError(() => new Error('No refresh token stored'));
@@ -164,7 +165,13 @@ export class AuthService {
         finalize(() => { this.refreshInProgress$ = null; }),
         shareReplay(1)
       );
-    return this.refreshInProgress$;
+    return this.withRefreshTimeout(this.refreshInProgress$);
+  }
+
+  // Each waiter gives up on its own, but the request itself is left running: the server may still
+  // rotate the token, and dropping that response would leave a revoked one in storage.
+  private withRefreshTimeout(refresh$: Observable<User>): Observable<User> {
+    return refresh$.pipe(timeout({ first: REFRESH_TIMEOUT_MS }));
   }
 
   logout(): void {

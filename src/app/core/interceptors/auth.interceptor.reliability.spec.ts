@@ -1,6 +1,4 @@
 // Integration: real AuthService + real authInterceptor, only the network and UI collaborators faked.
-// Specs declared with `xit` + "BUG:" assert the desired behavior and fail against today's code —
-// switch them to `it` together with the fix.
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
@@ -156,7 +154,7 @@ describe('authInterceptor reliability (with the real AuthService)', () => {
     expect(localStorage.getItem('reapp_token')).toBeNull();
   });
 
-  xit('BUG: replays a late 401 (sent with the old token) without rotating the refresh token again', () => {
+  it('replays a late 401 (sent with the old token) without rotating the refresh token again', () => {
     http.get('/api/fast').subscribe();
     http.get('/api/slow').subscribe();
     const slow = httpMock.expectOne('/api/slow');
@@ -172,7 +170,34 @@ describe('authInterceptor reliability (with the real AuthService)', () => {
     expect(secondRefresh.length).toBe(0);
   });
 
-  xit('BUG: fails queued requests when the refresh call hangs', fakeAsync(() => {
+  it('does not replay a late 401 under a different account', () => {
+    let status: number | undefined;
+    http.get('/api/slow').subscribe({ error: (e: HttpErrorResponse) => (status = e.status) });
+    const slow = httpMock.expectOne('/api/slow');
+    auth.logout();
+    httpMock.expectOne('/api/auth/logout').flush(null);
+    auth.login({ email: 'c@d.com', password: 'x' }).subscribe();
+    httpMock.expectOne('/api/auth/login').flush({ ...freshSession, user: { ...freshSession.user, id: '2' } });
+
+    slow.flush(null, UNAUTHORIZED);
+
+    expect(status).toBe(401);
+    httpMock.expectNone('/api/slow');
+  });
+
+  it('keeps the session and the rotated token when a slow refresh answers after the timeout', fakeAsync(() => {
+    http.get('/api/a').subscribe({ error: () => {} });
+    httpMock.expectOne('/api/a').flush(null, UNAUTHORIZED);
+    const refresh = httpMock.expectOne('/api/auth/refresh');
+
+    tick(60_000);
+    expect(auth.isAuthenticated()).toBeTrue();
+    refresh.flush(freshSession);
+
+    expect(auth.token).toBe('jwt-new');
+  }));
+
+  it('fails queued requests when the refresh call hangs', fakeAsync(() => {
     let failed = false;
     http.get('/api/a').subscribe({ error: () => (failed = true) });
     httpMock.expectOne('/api/a').flush(null, UNAUTHORIZED);

@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { TimeoutError, catchError, switchMap, throwError } from 'rxjs';
 import { AuthService, SessionChangedError } from '../services/auth.service';
 import { NotificationService } from '../services/notification.service';
 import { TranslationService } from '../services/translation.service';
@@ -16,6 +16,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const notification = inject(NotificationService);
   const translation = inject(TranslationService);
   const token = auth.token;
+  const userId = auth.currentUser()?.id;
 
   const authedReq = token
     ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
@@ -31,6 +32,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       // handling it, auth.token's later checks (here and in the failure branch below) reflect
       // that single shared attempt instead of each request racing its own.
       if (err instanceof HttpErrorResponse && err.status === 401 && !req.url.includes('/auth/') && auth.token) {
+        const retry = () => next(req.clone({ setHeaders: { Authorization: `Bearer ${auth.token}` } }));
+        // Sent with an older token that another request has already rotated: replay it as is,
+        // instead of rotating again. Only for the same user, never under a different account.
+        if (token !== auth.token) {
+          return auth.currentUser()?.id === userId ? retry() : throwError(() => err);
+        }
         return auth.refresh().pipe(
           // catchError sits only around auth.refresh() itself, not around the retried request
           // below — a rejected refresh token (expired, or reused/revoked) is the one path that
@@ -38,7 +45,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           // here (not just whether refresh failed) so that when two requests 401 together and
           // share one refresh attempt, only the first to resolve actually logs out/redirects.
           catchError((refreshErr: unknown) => {
-            if (refreshErr instanceof SessionChangedError) return throwError(() => err);
+            if (refreshErr instanceof SessionChangedError || refreshErr instanceof TimeoutError) return throwError(() => err);
             if (refreshErr instanceof HttpErrorResponse && !REFRESH_REJECTED_STATUSES.includes(refreshErr.status)) {
               return throwError(() => refreshErr);
             }
@@ -54,7 +61,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           // to /login just because an hour passed. Deliberately outside the catchError above: if
           // this retry itself fails (e.g. a genuine 500, or a 403-shaped permission problem), that
           // real error should reach the caller, not get silently replaced with the original 401.
-          switchMap(() => next(req.clone({ setHeaders: { Authorization: `Bearer ${auth.token}` } })))
+          switchMap(retry)
         );
       }
       return throwError(() => err);
