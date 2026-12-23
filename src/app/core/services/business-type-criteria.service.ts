@@ -46,12 +46,14 @@ export class BusinessTypeCriteriaService {
   // Fetched once (root-scoped, same reasoning as LandUseCategoryService) — both /mapa and
   // /propiedades populate their own "viable para" filter dropdown from this same signal instead
   // of each firing its own request.
-  private readonly optionsSignal = signal<BusinessTypeCriteriaOption[]>([]);
+  // Typed as the full detail (the endpoint already returns it) so /mapa can also read each giro's
+  // competitorExclusionRadiusMeters without a second request.
+  private readonly optionsSignal = signal<BusinessTypeCriteriaDetail[]>([]);
   readonly options = this.optionsSignal.asReadonly();
 
   constructor() {
     this.http
-      .get<BusinessTypeCriteriaOption[]>(this.apiUrl)
+      .get<BusinessTypeCriteriaDetail[]>(this.apiUrl)
       // The API returns these in Id/insertion order (whatever order giros were added to the
       // catalog), not a meaningful order for a dropdown a visitor scans alphabetically.
       .subscribe((list) => this.optionsSignal.set([...list].sort((a, b) => a.displayName.localeCompare(b.displayName, 'es'))));

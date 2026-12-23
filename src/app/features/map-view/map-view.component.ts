@@ -33,7 +33,7 @@ import { ComparisonService } from '../../core/services/comparison.service';
 import { SeoService } from '../../core/services/seo.service';
 import { ListingCardComponent } from '../listings/components/listing-card.component';
 import { CmaResult, DEFAULT_LISTING_IMAGE, isLandOrCommercialPropertyType, isPureLandPropertyType, Listing, ListingFilters, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../core/models/listing.model';
-import { BusinessTypeCriteriaOption, BusinessTypeCriteriaService } from '../../core/services/business-type-criteria.service';
+import { BusinessTypeCriteriaDetail, BusinessTypeCriteriaOption, BusinessTypeCriteriaService } from '../../core/services/business-type-criteria.service';
 import { FraccionamientoService } from '../../core/services/fraccionamiento.service';
 import { InfrastructureProjectService } from '../../core/services/infrastructure-project.service';
 import { InfrastructureProjectPublic, InfrastructureProjectStatus, InfrastructureProjectType } from '../../core/models/infrastructure-project.model';
@@ -452,7 +452,11 @@ interface OpportunityCategoryConfig {
   // it's picked from — the opportunity tool and the POI checklist are otherwise separate features
   // that don't share category definitions.
   icon: google.maps.Icon;
-  radiusMeters: number;
+  // The giro in the commercial-analysis catalog (business_type_criteria) whose
+  // competitorExclusionRadiusMeters is this tool's radius — see opportunityRadiusMeters().
+  criteriaKey: string;
+  // Used only when the catalog has no radius for that giro (null) or hasn't loaded yet.
+  fallbackRadiusMeters: number;
   // Competitor count at/below which the area still counts as "good"/"moderate" — above the
   // second threshold it's "saturated". Each category is tuned to its own typical density
   // (a convenience-store chain like OXXO clusters far tighter than pharmacies or gyms do).
@@ -476,7 +480,8 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     labelKey: 'map.opportunityPharmacy',
     pluralLabelKey: 'map.opportunityPharmacyPlural',
     icon: createPoiIcon('#b91c1c', PHARMACY_GLYPH),
-    radiusMeters: 1000,
+    criteriaKey: 'pharmacy',
+    fallbackRadiusMeters: 1000,
     goodMaxCount: 2,
     moderateMaxCount: 5,
     denueSearchTerm: 'farmacia'
@@ -486,7 +491,8 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     labelKey: 'map.opportunityGym',
     pluralLabelKey: 'map.opportunityGymPlural',
     icon: createPoiIcon('#2563eb', GYM_GLYPH),
-    radiusMeters: 1000,
+    criteriaKey: 'gym',
+    fallbackRadiusMeters: 1000,
     goodMaxCount: 2,
     moderateMaxCount: 4,
     denueSearchTerm: 'gimnasio'
@@ -496,7 +502,8 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     labelKey: 'map.opportunityOxxo',
     pluralLabelKey: 'map.opportunityOxxoPlural',
     icon: createPoiIcon('#dc2626', CONVENIENCE_STORE_GLYPH),
-    radiusMeters: 500,
+    criteriaKey: 'convenience_store',
+    fallbackRadiusMeters: 500,
     goodMaxCount: 1,
     moderateMaxCount: 3,
     denueSearchTerm: 'oxxo'
@@ -506,7 +513,8 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     labelKey: 'map.opportunityGasStation',
     pluralLabelKey: 'map.opportunityGasStationPlural',
     icon: createPoiIcon('#ea580c', GAS_STATION_GLYPH),
-    radiusMeters: 1500,
+    criteriaKey: 'gas_station',
+    fallbackRadiusMeters: 1500,
     goodMaxCount: 1,
     moderateMaxCount: 3,
     denueSearchTerm: 'gasolinera'
@@ -517,12 +525,12 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     pluralLabelKey: 'map.opportunityTiendas3bPlural',
     // Mismo glyph/color que POI_CATEGORIES' propio 'tiendas3b' (ver comentario de icon arriba).
     icon: createPoiIcon('#9333ea', SHOPPING_CART_GLYPH),
-    // Mismo radio/umbrales que OXXO: 3B es el mismo formato de tienda de conveniencia (compra por
-    // cercanía/impulso), no un supermercado grande — se satura con la misma densidad que OXXO, no
-    // con la de un súper.
-    radiusMeters: 500,
-    goodMaxCount: 1,
-    moderateMaxCount: 3,
+    // Umbrales propios: la búsqueda solo cuenta otras 3B y el radio es la distancia de
+    // canibalización del catálogo, así que una sola ya pesa (0 buena, 1 moderada, 2+ saturada).
+    criteriaKey: 'tiendas_3b',
+    fallbackRadiusMeters: 1000,
+    goodMaxCount: 0,
+    moderateMaxCount: 1,
     denueSearchTerm: 'tienda 3b'
   }
 ];
@@ -707,6 +715,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // 'all' = no viability filter; otherwise a BusinessTypeCriteria.Key (see businessTypeOptions).
   readonly viabilityFilter = signal<string>('all');
   readonly businessTypeOptions: Signal<BusinessTypeCriteriaOption[]>;
+  private readonly businessTypeCriteria: Signal<BusinessTypeCriteriaDetail[]>;
   // Both fields already existed on Listing (fed into the viability engine's own checks) but had
   // no filter UI anywhere — the cheapest item on the competitor/feature review's own list, since
   // no new data or backend work was needed, just exposing what's already captured.
@@ -1144,6 +1153,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     seo: SeoService
   ) {
     this.businessTypeOptions = businessTypeCriteriaService.options;
+    this.businessTypeCriteria = businessTypeCriteriaService.options;
     seo.set({
       title: 'Mapa de propiedades',
       description: 'Explora propiedades en venta y renta en un mapa interactivo, filtra por zona, precio y tipo.',
@@ -2242,6 +2252,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     openInfo();
   }
 
+  private opportunityRadiusMeters(config: OpportunityCategoryConfig): number {
+    const criterion = this.businessTypeCriteria().find((c) => c.key === config.criteriaKey);
+    return criterion?.competitorExclusionRadiusMeters ?? config.fallbackRadiusMeters;
+  }
+
   // Counts nearby competitors of the selected category and draws a traffic-light circle from
   // the count. Two sources are queried in parallel: INEGI DENUE (Mexico's official business
   // registry, proxied through our backend — see GeomarketingService) and Google Places Nearby
@@ -2257,6 +2272,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     if (!categoryKey) return;
     const config = OPPORTUNITY_CATEGORIES.find((c) => c.key === categoryKey)!;
     const position = { lat: latLng.lat(), lng: latLng.lng() };
+    // Resolved once so the counts, the circle and the pins all use the same radius.
+    const radiusMeters = this.opportunityRadiusMeters(config);
     // Also serves as the "info window generation" this request was started at — see
     // infoWindowGeneration's own comment for why that's what guards against a stale response.
     const requestId = ++this.infoWindowGeneration;
@@ -2271,8 +2288,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.opportunityLoadingToast = this.notification.loading('map.analyzing');
 
     const [placesCount, denueCount, population] = await Promise.all([
-      this.searchPlacesCount(position, config.radiusMeters, config.denueSearchTerm),
-      this.searchDenueCount(position, config.radiusMeters, config.denueSearchTerm),
+      this.searchPlacesCount(position, radiusMeters, config.denueSearchTerm),
+      this.searchDenueCount(position, radiusMeters, config.denueSearchTerm),
       this.searchPopulationDensity(position)
     ]);
 
@@ -2300,8 +2317,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       const level = opportunityLevel(count, config);
       const result: OpportunityAnalysisResult = { count, level, source, population };
       this.opportunityResult.set(result);
-      this.drawOpportunityCircle(position, result, config.radiusMeters, config.icon, this.translation.t(config.pluralLabelKey));
-      this.loadOpportunityCompetitorMarkers(requestId, position, config);
+      this.drawOpportunityCircle(position, result, radiusMeters, config.icon, this.translation.t(config.pluralLabelKey));
+      this.loadOpportunityCompetitorMarkers(requestId, position, radiusMeters, config);
     });
   }
 
@@ -2312,11 +2329,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // count badge stays driven by DENUE/Places (searchDenueCount/searchPlacesCount above) — Places
   // alone can return a slightly different count than that combined result, which is an accepted
   // cosmetic mismatch, not a bug: these pins are "roughly where", not a second authoritative count.
-  private loadOpportunityCompetitorMarkers(requestId: number, position: google.maps.LatLngLiteral, config: OpportunityCategoryConfig): void {
+  private loadOpportunityCompetitorMarkers(requestId: number, position: google.maps.LatLngLiteral, radiusMeters: number, config: OpportunityCategoryConfig): void {
     if (!this.map) return;
     const poiKey = OPPORTUNITY_TO_POI_CATEGORY_KEY[config.key];
 
-    this.geomarketingService.poiCategory(poiKey, position.lat, position.lng, config.radiusMeters).subscribe({
+    this.geomarketingService.poiCategory(poiKey, position.lat, position.lng, radiusMeters).subscribe({
       next: (places) => {
         // A newer analyzeOpportunity call (new click, or category switched) already took over —
         // drop this response instead of drawing pins for a radius that's no longer shown.
@@ -3862,7 +3879,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
     this.loadingCompetitorDensity.set(true);
     this.geomarketingService
-      .competitorDensity(config.denueSearchTerm, config.radiusMeters, sw.lat(), sw.lng(), ne.lat(), ne.lng())
+      .competitorDensity(config.denueSearchTerm, this.opportunityRadiusMeters(config), sw.lat(), sw.lng(), ne.lat(), ne.lng())
       .subscribe({
         next: (agebs) =>
           this.zone.run(() => {
