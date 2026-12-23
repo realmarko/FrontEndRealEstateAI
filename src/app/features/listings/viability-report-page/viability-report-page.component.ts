@@ -262,7 +262,7 @@ export class ViabilityReportPageComponent {
         this.listing.set(listing);
         this.loading.set(false);
 
-        if (!isCommercialViabilityEligiblePropertyType(listing.propertyType, listing.title, listing.description)) {
+        if (!isCommercialViabilityEligiblePropertyType(listing.propertyType, listing.title, listing.description, listing.lotSizeSqm)) {
           this.notEligible.set(true);
           return;
         }

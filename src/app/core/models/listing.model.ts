@@ -107,6 +107,10 @@ function mentionsFraccionamiento(text: string | null | undefined): boolean {
   return !!text && text.toLowerCase().includes('fraccionamiento');
 }
 
+// A house/condo on less land than this (or with none recorded) gets no commercial report. Mirrors
+// the backend's Listing.MinHouseLotSizeSqm.
+export const MIN_HOUSE_LOT_SIZE_SQM = 200;
+
 // Single source of truth for "does this listing get the commercial-viability report" — a superset
 // of isLandOrCommercialPropertyType, used where eligibility for that report/preview/form-section is
 // decided (listing-detail, viability-report-page, the listing form, and the backend's own mirrored
@@ -122,10 +126,12 @@ function mentionsFraccionamiento(text: string | null | undefined): boolean {
 export function isCommercialViabilityEligiblePropertyType(
   propertyType: PropertyType | null | undefined,
   title?: string | null,
-  description?: string | null
+  description?: string | null,
+  lotSizeSqm?: number | null
 ): boolean {
   if (isLandOrCommercialPropertyType(propertyType)) return true;
   if (propertyType == null || !COMMERCIAL_VIABILITY_HOUSE_PROPERTY_TYPES.includes(propertyType)) return false;
+  if ((lotSizeSqm ?? 0) < MIN_HOUSE_LOT_SIZE_SQM) return false;
   return !mentionsFraccionamiento(title) && !mentionsFraccionamiento(description);
 }
 

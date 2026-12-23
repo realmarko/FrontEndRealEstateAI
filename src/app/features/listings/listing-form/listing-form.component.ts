@@ -21,6 +21,7 @@ import {
   TopographyType,
   VialidadType,
   isCommercialViabilityEligiblePropertyType,
+  MIN_HOUSE_LOT_SIZE_SQM,
   isHouseOrApartmentPropertyType,
   isLandOrCommercialPropertyType,
   isPureLandPropertyType
@@ -856,7 +857,10 @@ export class ListingFormComponent {
     return isCommercialViabilityEligiblePropertyType(
       this.form.value.propertyType,
       this.form.value.title,
-      this.form.value.description
+      this.form.value.description,
+      // The minimum lot size decides the report, not what can be captured: hiding these fields
+      // until a lot size is typed would make the section appear halfway through the step.
+      MIN_HOUSE_LOT_SIZE_SQM
     );
   }
 
