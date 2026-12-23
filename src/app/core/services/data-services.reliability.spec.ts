@@ -1,9 +1,9 @@
 // How the signal-backed list services behave on 500 / timeout / empty / malformed responses.
 // `xit` + "BUG:" specs assert the desired behavior and fail against today's code.
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ErrorHandler } from '@angular/core';
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { listingDtoFixture } from '../testing/listing-dto.fixture';
 import { InquiryService } from './inquiry.service';
 import { ListingService } from './listing.service';
@@ -32,68 +32,45 @@ describe('data services reliability', () => {
   });
 
   describe('ListingService', () => {
-    const create = () => {
+    const search = () => {
       const service = TestBed.inject(ListingService);
-      const initial: TestRequest = httpMock.expectOne((r) => r.url === '/api/listings');
-      return { service, initial };
+      const outcome = { ids: null as string[] | null, failed: false };
+      service.search({}).subscribe({
+        next: (res) => (outcome.ids = res.items.map((l) => l.id)),
+        error: () => (outcome.failed = true)
+      });
+      return { service, outcome, request: httpMock.expectOne((r) => r.url === '/api/listings') };
     };
-    const page = (...ids: string[]) => ({ items: ids.map((id) => listingDtoFixture({ id })), totalCount: ids.length });
 
-    it('flags loadError and stops loading on a 500', () => {
-      const { service, initial } = create();
-      initial.flush(null, SERVER_ERROR);
+    it('errors on a 500', () => {
+      const { outcome, request } = search();
+      request.flush(null, SERVER_ERROR);
 
-      expect(service.loading()).toBeFalse();
-      expect(service.loadError()).toBeTrue();
+      expect(outcome.failed).toBeTrue();
     });
 
-    it('falls back to the cached list on a network timeout', () => {
+    it('errors on an empty 200 body or a payload without items', () => {
+      const first = search();
+      first.request.flush(null);
+      const second = search();
+      second.request.flush({ message: 'maintenance' });
+
+      expect(first.outcome.failed).toBeTrue();
+      expect(second.outcome.failed).toBeTrue();
+    });
+
+    it('keeps the cached list through a network timeout', () => {
       localStorage.setItem(CACHE_KEY, JSON.stringify([{ id: 'cached' }]));
-      const { service, initial } = create();
-      initial.error(new ProgressEvent('timeout'));
+      const { service, request } = search();
+      request.error(new ProgressEvent('timeout'));
 
-      expect(service.effectiveListings().map((l) => l.id)).toEqual(['cached']);
+      expect(service.cachedListings().map((l) => l.id)).toEqual(['cached']);
     });
 
-    it('treats a genuinely empty page as empty, not as an error', () => {
-      const { service, initial } = create();
-      initial.flush(page());
-
-      expect(service.effectiveListings()).toEqual([]);
-      expect(service.loadError()).toBeFalse();
-    });
-
-    it('ignores a stale response that arrives after a newer refresh', () => {
-      const { service, initial } = create();
-      service.refresh();
-      httpMock.expectOne((r) => r.url === '/api/listings').flush(page('new'));
-      initial.flush(page('old'));
-
-      expect(service.listings().map((l) => l.id)).toEqual(['new']);
-    });
-
-    xit('BUG: flags loadError on an empty 200 body', fakeAsync(() => {
-      const { service, initial } = create();
-      initial.flush(null);
-      tick();
-
-      expect(service.loadError()).toBeTrue();
-    }));
-
-    xit('BUG: flags loadError when the payload has no items array', fakeAsync(() => {
-      const { service, initial } = create();
-      initial.flush({ message: 'maintenance' });
-      tick();
-
-      expect(service.loadError()).toBeTrue();
-    }));
-
-    xit('BUG: ignores a cache entry that is valid JSON but not a list', () => {
+    it('ignores a cache entry that is valid JSON but not a list', () => {
       localStorage.setItem(CACHE_KEY, '{"unexpected":true}');
-      const { service, initial } = create();
-      initial.flush(null, SERVER_ERROR);
 
-      expect(Array.isArray(service.effectiveListings())).toBeTrue();
+      expect(TestBed.inject(ListingService).cachedListings()).toEqual([]);
     });
   });
 

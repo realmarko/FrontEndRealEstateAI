@@ -644,3 +644,22 @@ export interface ListingDraft {
   // because there was no link at all, so the form can warn instead of silently doing nothing.
   mapsLinkResolutionFailed: boolean;
 }
+
+export type FundingFilter = 'cash' | 'bankFinancing' | 'infonavitFovissste';
+
+// What GET /api/listings can filter by. An absent field doesn't filter.
+export interface ListingFilters {
+  listingType?: ListingType;
+  propertyType?: PropertyType;
+  viableForBusinessType?: string;
+  cornerLot?: boolean;
+  vialidadType?: VialidadType;
+  funding?: FundingFilter;
+  minPrice?: number;
+  maxPrice?: number;
+  minBedrooms?: number;
+  minBathrooms?: number;
+  search?: string;
+  company?: string;
+  bounds?: { swLat: number; swLng: number; neLat: number; neLng: number };
+}

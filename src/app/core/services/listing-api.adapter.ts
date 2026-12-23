@@ -9,6 +9,7 @@ import {
   ListingInput,
   ListingPriceComparison,
   ListingStatus,
+  ListingFilters,
   ListingType,
   LandTenureType,
   LotShapeType,
@@ -990,4 +991,23 @@ export function toFormData(input: ListingInput, status?: number): FormData {
   input.photos.forEach((file) => form.append('photos', file, file.name));
 
   return form;
+}
+
+export function listingFiltersToParams(filters: ListingFilters): Record<string, string | number | boolean> {
+  const { listingType, propertyType, vialidadType, funding, bounds, search, company, ...rest } = filters;
+  const params: Record<string, string | number | boolean | undefined> = {
+    ...rest,
+    ...bounds,
+    listingType: listingType && LISTING_TYPE_TO_NUMBER[listingType],
+    propertyType: propertyType && PROPERTY_TYPE_TO_NUMBER[propertyType],
+    vialidadType: vialidadType && VIALIDAD_TYPE_TO_NUMBER[vialidadType],
+    acceptsCashPayment: funding === 'cash' || undefined,
+    acceptsBankFinancing: funding === 'bankFinancing' || undefined,
+    acceptsInfonavitFovissste: funding === 'infonavitFovissste' || undefined,
+    search: search?.trim() || undefined,
+    company: company?.trim() || undefined
+  };
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== undefined)
+  ) as Record<string, string | number | boolean>;
 }

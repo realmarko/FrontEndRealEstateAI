@@ -1,7 +1,8 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, PLATFORM_ID, Signal, ViewChild, WritableSignal, computed, effect, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { timeout } from 'rxjs/operators';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { firstValueFrom, of } from 'rxjs';
+import { catchError, debounceTime, filter, map, switchMap, tap, timeout } from 'rxjs/operators';
 import { ActiveToast } from 'ngx-toastr';
 import { MarkerClusterer, Renderer } from '@googlemaps/markerclusterer';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,7 +32,7 @@ import { FavoritesService } from '../../core/services/favorites.service';
 import { ComparisonService } from '../../core/services/comparison.service';
 import { SeoService } from '../../core/services/seo.service';
 import { ListingCardComponent } from '../listings/components/listing-card.component';
-import { CmaResult, DEFAULT_LISTING_IMAGE, isLandOrCommercialPropertyType, isPureLandPropertyType, Listing, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../core/models/listing.model';
+import { CmaResult, DEFAULT_LISTING_IMAGE, isLandOrCommercialPropertyType, isPureLandPropertyType, Listing, ListingFilters, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../core/models/listing.model';
 import { BusinessTypeCriteriaOption, BusinessTypeCriteriaService } from '../../core/services/business-type-criteria.service';
 import { FraccionamientoService } from '../../core/services/fraccionamiento.service';
 import { InfrastructureProjectService } from '../../core/services/infrastructure-project.service';
@@ -576,6 +577,23 @@ function createClusterRenderer(color: string): Renderer {
   };
 }
 
+// The API's own pageSize cap.
+const MAP_PAGE_SIZE = 100;
+
+function enclosingBounds(shape: google.maps.Polygon): google.maps.LatLngBounds {
+  const enclosing = new google.maps.LatLngBounds();
+  shape.getPaths().forEach((path) => path.forEach((point) => enclosing.extend(point)));
+  return enclosing;
+}
+
+function toQueryBounds(box: google.maps.LatLngBounds): ListingFilters['bounds'] {
+  const sw = box.getSouthWest();
+  const ne = box.getNorthEast();
+  // The API rejects an empty or inverted box.
+  if (sw.lat() >= ne.lat() || sw.lng() >= ne.lng()) return undefined;
+  return { swLat: sw.lat(), swLng: sw.lng(), neLat: ne.lat(), neLng: ne.lng() };
+}
+
 @Component({
   selector: 'app-map-view',
   standalone: true,
@@ -593,6 +611,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   @ViewChild('locateBtn', { static: true }) private readonly locateBtnEl!: ElementRef<HTMLButtonElement>;
 
   hasError = false;
+  // Signal twin of hasError: without a map there are no bounds, so the list loads unscoped.
+  private readonly mapFailed = signal(false);
   addMode = false;
   // Admin-only counterpart to addMode — see toggleAddBrokerageMode. Mutually exclusive with
   // every other click-driven tool on this page, same reasoning as addMode/opportunityMode.
@@ -740,10 +760,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
   // Connectivity — set up in the constructor below. isOffline mirrors navigator.onLine, driving
   // only the "sin conexión" banner; the localStorage cache fallback itself now lives in
-  // ListingService.effectiveListings() (moved 2026-12-15 so /propiedades gets the same fallback
-  // instead of only this page having one) — listingService.listings() itself is never cleared on
-  // a later failed refresh, so a listing already loaded before going offline keeps showing
-  // regardless of that cache.
+  // ListingService.cachedListings() (shared with /propiedades); results already on screen are
+  // kept when a later request fails.
   readonly isOffline = signal(false);
   readonly showAgebLayer = signal(false);
   // "Potencial de plusvalía (2 años)" layer — same on-pan refetch behavior as showAgebLayer, but
@@ -840,9 +858,69 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     return count;
   });
 
-  // Delegates to ListingService.effectiveListings() for the localStorage cache fallback (see its
-  // own comment) — kept as its own alias here rather than inlined at every call site below.
-  private readonly effectiveListings = computed(() => this.listingService.effectiveListings());
+  // The server's answer for the area on screen and the current filters — see watchAreaListings.
+  private readonly areaListings = signal<Listing[]>([]);
+  private readonly areaTotal = signal(0);
+  private readonly areaError = signal(false);
+  // What the last successful request covered; a move that stays inside it needs no new request.
+  private lastFetch?: { key: string; bounds?: ListingFilters['bounds']; complete: boolean };
+  // True when the area holds more listings than one request returns.
+  readonly truncated = computed(() => this.areaTotal() > this.areaListings().length);
+  readonly shownCount = computed(() => this.areaListings().length);
+  readonly totalInArea = this.areaTotal.asReadonly();
+
+  private readonly effectiveListings = computed(() => {
+    const live = this.areaListings();
+    return live.length === 0 && this.areaError() ? this.listingService.cachedListings() : live;
+  });
+
+  // A drawn shape replaces the viewport, same as in visibleListings. A selected municipality only
+  // narrows it, so that zooming in still reaches listings beyond the request's cap. Exact outlines
+  // are applied client-side; the server only gets boxes.
+  private readonly queryBounds = computed<ListingFilters['bounds']>(() => {
+    const viewport = this.mapBounds();
+    const freehand = this.freehandShape();
+    if (freehand) return toQueryBounds(enclosingBounds(freehand));
+
+    const municipality = this.municipalityPolygon();
+    const visible = viewport ? toQueryBounds(viewport) : undefined;
+    if (!municipality) return visible;
+    const box = toQueryBounds(enclosingBounds(municipality));
+    if (!box || !visible) return box ?? visible;
+    const overlap = {
+      swLat: Math.max(box.swLat, visible.swLat),
+      swLng: Math.max(box.swLng, visible.swLng),
+      neLat: Math.min(box.neLat, visible.neLat),
+      neLng: Math.min(box.neLng, visible.neLng)
+    };
+    // Panned away from the municipality: ask for the municipality itself.
+    return overlap.swLat < overlap.neLat && overlap.swLng < overlap.neLng ? overlap : box;
+  });
+
+  private readonly areaQuery = computed(() => {
+    const type = this.typeFilter();
+    const propertyType = this.propertyTypeFilter();
+    const viability = this.viabilityFilter();
+    const cornerLot = this.cornerLotFilter();
+    const vialidad = this.vialidadFilter();
+    const funding = this.fundingFilter();
+    const minBeds = this.minBeds();
+    const minBaths = this.minBaths();
+    const filters: ListingFilters = {
+      listingType: type === 'all' ? undefined : type,
+      propertyType: propertyType === 'all' ? undefined : propertyType,
+      viableForBusinessType: viability === 'all' ? undefined : viability,
+      cornerLot: cornerLot === 'all' ? undefined : cornerLot === 'corner',
+      vialidadType: vialidad === 'all' ? undefined : vialidad,
+      funding: funding === 'all' ? undefined : funding,
+      minPrice: this.minPrice() ?? undefined,
+      maxPrice: this.maxPrice() ?? undefined,
+      minBedrooms: minBeds === 'any' ? undefined : minBeds,
+      minBathrooms: minBaths === 'any' ? undefined : minBaths,
+      company: this.companyFilter().trim() || undefined
+    };
+    return { filters, bounds: this.queryBounds(), ready: this.mapBounds() !== null || this.mapFailed() };
+  });
 
   // The free-text search box (map-search) never removes a listing from the viewport/list — it
   // only drives searchMatchIds below, which the list/markers use to highlight a match. Only the
@@ -1022,6 +1100,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // see the idle listener in buildMap), then cleared the same way pendingFocusListingId is.
   private pendingOportunidadGiro: string | null = null;
   private readonly listingMarkers = new Map<string, google.maps.Marker>();
+  private readonly markerSources = new WeakMap<google.maps.Marker, { listing: Listing; isMine: boolean }>();
   private readonly fraccionamientoMarkers = new Map<string, google.maps.Marker>();
   // Fetched once per map load regardless of showFraccionamientos (cheap, admin-curated list) so
   // toggling the layer on later just re-renders from this cache instead of re-fetching.
@@ -1072,6 +1151,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       hreflang: this.translation.hreflangPaths('map')
     });
 
+    this.watchAreaListings();
+
     // Re-render markers whenever the filtered listings, the logged-in user, or the search-match
     // set change (so "my listings" stay correctly highlighted, a typed search dims non-matches,
     // and the map mirrors the list), without a full reload.
@@ -1116,6 +1197,63 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.selectedOportunidadGiro.set(available[0].key);
       if (this.showOportunidadLayer()) this.loadOportunidadForCurrentBounds();
     });
+  }
+
+  private watchAreaListings(): void {
+    toObservable(this.areaQuery)
+      .pipe(
+        filter((query) => query.ready),
+        debounceTime(300),
+        filter((query) => !this.coveredByLastFetch(query)),
+        tap(() => (this.lastFetch = undefined)),
+        switchMap((query) =>
+          this.listingService.search({ ...query.filters, bounds: query.bounds }, 1, MAP_PAGE_SIZE).pipe(
+            map((result) => ({ query, result })),
+            catchError(() => of({ query, result: null }))
+          )
+        ),
+        takeUntilDestroyed()
+      )
+      .subscribe(({ query, result }) => {
+        this.areaError.set(result === null);
+        if (!result) return;
+        this.lastFetch = {
+          key: JSON.stringify(query.filters),
+          bounds: query.bounds,
+          complete: result.totalCount <= result.items.length
+        };
+        this.areaTotal.set(result.totalCount);
+        this.setAreaListings(result.items);
+      });
+  }
+
+  private coveredByLastFetch(query: { filters: ListingFilters; bounds?: ListingFilters['bounds'] }): boolean {
+    const last = this.lastFetch;
+    if (!last?.complete || last.key !== JSON.stringify(query.filters)) return false;
+    const outer = last.bounds;
+    const inner = query.bounds;
+    if (!outer) return !inner;
+    return (
+      !!inner &&
+      inner.swLat >= outer.swLat &&
+      inner.swLng >= outer.swLng &&
+      inner.neLat <= outer.neLat &&
+      inner.neLng <= outer.neLng
+    );
+  }
+
+  // Keeps the same object for an unchanged listing, so renderListingMarkers can leave its marker
+  // (and any info window anchored to it) alone when a pan brings back the same results.
+  private setAreaListings(items: Listing[]): void {
+    const current = this.areaListings();
+    const byId = new Map(current.map((l) => [l.id, l]));
+    const next = items.map((item) => {
+      const old = byId.get(item.id);
+      return old && JSON.stringify(old) === JSON.stringify(item) ? old : item;
+    });
+    if (next.length !== current.length || next.some((item, i) => item !== current[i])) {
+      this.areaListings.set(next);
+    }
   }
 
   ngAfterViewInit(): void {
@@ -1173,7 +1311,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         });
       })
       .catch(() => {
-        if (!this.destroyed) this.hasError = true;
+        if (!this.destroyed) {
+          this.hasError = true;
+          this.mapFailed.set(true);
+        }
       });
   }
 
@@ -1653,16 +1794,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   }
 
   private renderListingMarkers(): void {
-    // A filter/auth change re-renders every marker from scratch while a pin is mid-drag (see
-    // the effect that calls this) — without carrying its current dragged position and
-    // draggable state over to the freshly-created marker, the drag would silently reset to the
-    // listing's saved position with the "editar ubicación" banner still showing, and "Guardar"
-    // would then just re-save that unchanged position with no indication the edit was lost.
+    // Only markers whose listing changed are replaced. The one being relocated is never touched:
+    // a new marker would snap back to the saved position and "Guardar" would re-save that.
     const editingId = this.editingLocationListingId();
-    const editingPosition = editingId ? this.listingMarkers.get(editingId)?.getPosition() ?? null : null;
-
-    this.listingClusterer?.clearMarkers();
-    this.listingMarkers.clear();
 
     const listings = this.filteredListings().filter((listing) => listing.lat != null && listing.lng != null);
     const currentUserId = this.auth.currentUser()?.id;
@@ -1674,14 +1808,33 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     const matchIds = this.searchMatchIds();
     const searchActive = this.search().trim().length > 0;
 
+    const stale: google.maps.Marker[] = [];
+    const listedIds = new Set(listings.map((l) => l.id));
+    for (const [id, marker] of this.listingMarkers) {
+      if (!listedIds.has(id) && id !== editingId) {
+        stale.push(marker);
+        this.listingMarkers.delete(id);
+      }
+    }
+
     for (const listing of listings) {
       const isEditing = listing.id === editingId;
       const isMine = listing.ownerId === currentUserId;
+      const opacity = searchActive && !matchIds.has(listing.id) ? DIMMED_MARKER_OPACITY : 1;
+      const existing = this.listingMarkers.get(listing.id);
+      if (existing) {
+        const source = this.markerSources.get(existing);
+        if (isEditing || (source?.listing === listing && source.isMine === isMine)) {
+          existing.setOpacity(opacity);
+          continue;
+        }
+        stale.push(existing);
+      }
       const marker = new google.maps.Marker({
-        position: isEditing && editingPosition ? { lat: editingPosition.lat(), lng: editingPosition.lng() } : { lat: listing.lat!, lng: listing.lng! },
+        position: { lat: listing.lat!, lng: listing.lng! },
         title: listing.title,
         icon: createPriceMarkerIcon(this.formatMarkerPrice(listing), isMine ? MY_LISTING_PRICE_COLOR : OTHER_LISTING_PRICE_COLOR),
-        opacity: searchActive && !matchIds.has(listing.id) ? DIMMED_MARKER_OPACITY : 1,
+        opacity,
         draggable: isEditing
       });
 
@@ -1703,10 +1856,14 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       });
 
       this.listingMarkers.set(listing.id, marker);
+      this.markerSources.set(marker, { listing, isMine });
       markers.push(marker);
     }
 
-    this.listingClusterer?.addMarkers(markers);
+    stale.forEach((marker) => marker.setMap(null));
+    this.listingClusterer?.removeMarkers(stale, true);
+    this.listingClusterer?.addMarkers(markers, true);
+    this.listingClusterer?.render();
 
     if (this.pendingFocusListingId) {
       const focusMarker = this.listingMarkers.get(this.pendingFocusListingId);
@@ -1969,8 +2126,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
     this.savingLocation.set(true);
     this.listingService.updateLocation(id, position.lat(), position.lng()).subscribe({
-      next: () => {
+      next: (updated) => {
         this.zone.run(() => {
+          this.areaListings.update((list) => list.map((l) => (l.id === id ? updated : l)));
           this.savingLocation.set(false);
           marker.setDraggable(false);
           this.editingLocationListingId.set(null);
@@ -2766,7 +2924,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
   // Backs the freehand result badge's "Market analysis" button — reuses the same drawn shape
   // visibleListings already scopes the card results to, sent to the backend instead of filtered
-  // client-side: this.listingService.listings() only holds the ~100 most recently created
+  // client-side: the list on this page only holds one page of the area's results, so it is
   // listings site-wide (see its own refresh() comment), nowhere near reliable for "every active
   // listing in this specific area."
   openCma(): void {

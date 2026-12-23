@@ -36,12 +36,7 @@ describe('ViabilityReportPageComponent reliability', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  // ListingService is root-provided and loads the general feed on construction.
-  const create = () => {
-    const fixture = TestBed.createComponent(ViabilityReportPageComponent);
-    httpMock.expectOne((r) => r.url === '/api/listings').flush({ items: [], totalCount: 0 });
-    return fixture;
-  };
+  const create = () => TestBed.createComponent(ViabilityReportPageComponent);
   const listingRequest = (id: string): TestRequest => httpMock.expectOne(`/api/listings/${id}`);
 
   it('stops loading when the listing request fails with 500', () => {

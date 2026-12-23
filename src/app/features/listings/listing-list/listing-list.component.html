@@ -15,6 +15,7 @@
         </svg>
         <input
           type="search"
+      maxlength="100"
           [placeholder]="'listings.searchPlaceholder' | translate"
           [value]="search()"
           (input)="onSearchChange($any($event.target).value)"
@@ -153,6 +154,7 @@
         class="company-field"
         list="listing-company-options"
         [placeholder]="'listings.companyPlaceholder' | translate"
+        maxlength="100"
         [value]="companyFilter()"
         (input)="setCompanyFilter($any($event.target).value)"
       />
@@ -184,9 +186,38 @@
     <app-business-type-criteria-panel />
   }
 
+  <p class="sr-only" role="status">
+    @if (loading()) {
+      {{ 'listings.loading' | translate }}
+    }
+  </p>
+
   @if (listings().length) {
-    <p class="results-count">{{ 'listings.resultsCount' | translate:{ count: listings().length } }}</p>
+    @if (showingCache()) {
+      <p class="stale-notice" role="alert">
+        {{ 'listings.cachedNotice' | translate }}
+        <button type="button" (click)="retry()">{{ 'listings.retry' | translate }}</button>
+      </p>
+    } @else {
+      <p class="results-count">{{ 'listings.resultsCount' | translate:{ count: totalCount() } }}</p>
+    }
     <app-listing-grid [listings]="listings()" />
+
+    @if (loadError() && !showingCache()) {
+      <p role="alert">{{ 'listings.loadError' | translate }}</p>
+    }
+
+    @if (hasMore() && !showingCache()) {
+      <button type="button" class="load-more-btn" [disabled]="loading() || loadingMore()" (click)="loadMore()">
+        {{ (loadingMore() ? 'listings.loadingMore' : 'listings.loadMore') | translate }}
+      </button>
+    }
+  } @else if (loading()) {
+    <app-skeleton-loader variant="grid" [count]="6" />
+  } @else if (loadError()) {
+    <app-state-panel kind="error" [retryLabel]="'listings.retry' | translate" (retry)="retry()">
+      {{ 'listings.loadError' | translate }}
+    </app-state-panel>
   } @else {
     <p class="empty">{{ 'listings.empty' | translate }}</p>
   }

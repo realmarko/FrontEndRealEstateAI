@@ -1,6 +1,8 @@
-import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { ListingListComponent } from './listing-list.component';
 import { ListingService } from '../../../core/services/listing.service';
 import { BrokerageService } from '../../../core/services/brokerage.service';
@@ -9,6 +11,7 @@ import { SavedSearchDto } from '../../../core/services/saved-search-api.adapter'
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { BusinessTypeCriteriaService } from '../../../core/services/business-type-criteria.service';
+import { PagedResult } from '../../../core/models/paged-result.model';
 import { Listing } from '../../../core/models/listing.model';
 
 describe('ListingListComponent', () => {
@@ -49,8 +52,28 @@ describe('ListingListComponent', () => {
     ...overrides
   });
 
-  function createComponent(listings: Listing[] = []): ListingListComponent {
-    listingServiceSpy = jasmine.createSpyObj('ListingService', [], { listings: () => listings, effectiveListings: () => listings });
+  let fixture: ComponentFixture<ListingListComponent>;
+  let cached: Listing[];
+
+  const resultOf = (ids: string[], totalCount = ids.length): PagedResult<Listing> => ({
+    items: ids.map((id) => makeListing({ id })),
+    page: 1,
+    pageSize: 24,
+    totalCount
+  });
+
+  // Lets toObservable see the signals and the filter debounce elapse.
+  const settle = () => {
+    fixture.detectChanges();
+    tick(300);
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => (cached = []));
+
+  function createComponent(search: () => Observable<PagedResult<Listing>> = () => of(resultOf([]))): ListingListComponent {
+    listingServiceSpy = jasmine.createSpyObj('ListingService', ['search'], { cachedListings: () => cached });
+    listingServiceSpy.search.and.callFake(search);
     brokerageServiceSpy = jasmine.createSpyObj('BrokerageService', ['search']);
     brokerageServiceSpy.search.and.returnValue(of(['Acme Realty']));
     savedSearchServiceSpy = jasmine.createSpyObj('SavedSearchService', ['create']);
@@ -60,16 +83,19 @@ describe('ListingListComponent', () => {
       imports: [ListingListComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: ListingService, useValue: listingServiceSpy },
         { provide: BrokerageService, useValue: brokerageServiceSpy },
         { provide: SavedSearchService, useValue: savedSearchServiceSpy },
         { provide: NotificationService, useValue: notificationSpy },
-        { provide: AuthService, useValue: jasmine.createSpyObj('AuthService', [], { isAuthenticated: () => false }) },
+        { provide: AuthService, useValue: jasmine.createSpyObj('AuthService', [], { isAuthenticated: () => false, isAdmin: () => false, currentUser: () => null }) },
         { provide: BusinessTypeCriteriaService, useValue: jasmine.createSpyObj('BusinessTypeCriteriaService', [], { options: () => [] }) }
       ]
     });
 
-    return TestBed.createComponent(ListingListComponent).componentInstance;
+    fixture = TestBed.createComponent(ListingListComponent);
+    return fixture.componentInstance;
   }
 
   it('loads brokerage names on construction', () => {
@@ -77,24 +103,66 @@ describe('ListingListComponent', () => {
     expect(component.brokerages()).toEqual(['Acme Realty']);
   });
 
-  it('filters by type, search term (title or address), and company', () => {
-    const rentHouse = makeListing({ id: 'r1', type: 'rent', title: 'Depa en renta', ownerCompany: 'Acme' });
-    const saleHouse = makeListing({ id: 's1', type: 'sale', title: 'Casa colonial', address: 'Av. Reforma 5' });
-    const component = createComponent([rentHouse, saleHouse]);
-
-    expect(component.listings().map((l) => l.id)).toEqual(['r1', 's1']);
+  it('asks the server for page 1 with the active filters, once per pause in typing', fakeAsync(() => {
+    const component = createComponent();
+    settle();
+    listingServiceSpy.search.calls.reset();
 
     component.setTypeFilter('rent');
-    expect(component.listings().map((l) => l.id)).toEqual(['r1']);
-
-    component.setTypeFilter('all');
+    component.onSearchChange('ref');
     component.onSearchChange('reforma');
-    expect(component.listings().map((l) => l.id)).toEqual(['s1']);
-
-    component.onSearchChange('');
     component.setCompanyFilter('acme');
-    expect(component.listings().map((l) => l.id)).toEqual(['r1']);
-  });
+    settle();
+
+    expect(listingServiceSpy.search).toHaveBeenCalledOnceWith(
+      jasmine.objectContaining({ listingType: 'rent', search: 'reforma', company: 'acme' }),
+      1,
+      24
+    );
+  }));
+
+  it('appends the next page without repeating a listing', fakeAsync(() => {
+    const pages = [resultOf(['a', 'b'], 3), resultOf(['b', 'c'], 3)];
+    const component = createComponent(() => of(pages.shift()!));
+    settle();
+    expect(component.hasMore()).toBeTrue();
+
+    component.loadMore();
+
+    expect(listingServiceSpy.search).toHaveBeenCalledWith(jasmine.anything(), 2, 24);
+    expect(component.listings().map((l) => l.id)).toEqual(['a', 'b', 'c']);
+    expect(component.hasMore()).toBeFalse();
+  }));
+
+  it('drops a response that a newer filter change made obsolete', fakeAsync(() => {
+    const responses: Subject<PagedResult<Listing>>[] = [];
+    const component = createComponent(() => {
+      responses.push(new Subject());
+      return responses[responses.length - 1];
+    });
+    settle();
+    component.setTypeFilter('rent');
+    settle();
+
+    responses[1].next(resultOf(['new']));
+    responses[0].next(resultOf(['old']));
+
+    expect(component.listings().map((l) => l.id)).toEqual(['new']);
+  }));
+
+  it('shows the cached feed when the unfiltered load fails, but not under filters', fakeAsync(() => {
+    cached = [makeListing({ id: 'cached' })];
+    const component = createComponent(() => throwError(() => new Error('down')));
+    settle();
+    expect(component.showingCache()).toBeTrue();
+    expect(component.listings().map((l) => l.id)).toEqual(['cached']);
+
+    component.setTypeFilter('rent');
+    settle();
+
+    expect(component.listings()).toEqual([]);
+    expect(component.loadError()).toBeTrue();
+  }));
 
   it('saveCurrentSearch() does nothing when the name is blank', () => {
     const component = createComponent();

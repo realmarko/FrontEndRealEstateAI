@@ -1,4 +1,7 @@
 import { Component, Signal, computed, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Subject, merge, of, timer } from 'rxjs';
+import { catchError, debounce, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { RouterLink } from '@angular/router';
 import { ListingGridComponent } from '../../../shared/components/listing-grid/listing-grid.component';
 import { BusinessTypeCriteriaPanelComponent } from '../business-type-criteria-panel/business-type-criteria-panel.component';
@@ -8,16 +11,29 @@ import { BrokerageService } from '../../../core/services/brokerage.service';
 import { SavedSearchService } from '../../../core/services/saved-search.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../../core/models/listing.model';
+import { Listing, ListingFilters, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../../core/models/listing.model';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { SeoService } from '../../../core/services/seo.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { applyCurrencyMask } from '../../../shared/utils/currency-input';
+import { isBrowser } from '../../../core/utils/platform';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { StatePanelComponent } from '../../../shared/components/state-panel/state-panel.component';
+
+const PAGE_SIZE = 24;
+const FILTER_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-listing-list',
   standalone: true,
-  imports: [RouterLink, ListingGridComponent, BusinessTypeCriteriaPanelComponent, TranslatePipe],
+  imports: [
+    RouterLink,
+    ListingGridComponent,
+    BusinessTypeCriteriaPanelComponent,
+    TranslatePipe,
+    SkeletonLoaderComponent,
+    StatePanelComponent
+  ],
   templateUrl: './listing-list.component.html',
   styleUrl: './listing-list.component.css'
 })
@@ -34,9 +50,8 @@ export class ListingListComponent {
   readonly cornerLotFilter = signal<'all' | 'corner' | 'notCorner'>('all');
   readonly vialidadFilter = signal<VialidadType | 'all'>('all');
   readonly fundingFilter = signal<'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'>('all');
-  // Mirrors /mapa's own minPrice/maxPrice/minBeds/minBaths filters (map-view.component.ts) —
-  // client-side only, same as the rest of this component's filters, and none of these depend on
-  // the map (no polygon/bounds involved), unlike municipalityFilter which stays map-only.
+  // Mirrors /mapa's own minPrice/maxPrice/minBeds/minBaths filters (map-view.component.ts). None
+  // of these depend on the map (no polygon/bounds involved), unlike municipalityFilter.
   readonly minPrice = signal<number | null>(null);
   readonly maxPrice = signal<number | null>(null);
   readonly minBeds = signal<number | 'any'>('any');
@@ -57,59 +72,55 @@ export class ListingListComponent {
   readonly showSaveSearchForm = signal(false);
   readonly saveSearchName = signal('');
 
-  readonly listings = computed(() => {
+  private readonly filters = computed<ListingFilters>(() => {
     const type = this.typeFilter();
     const propertyType = this.propertyTypeFilter();
     const viability = this.viabilityFilter();
     const cornerLot = this.cornerLotFilter();
     const vialidad = this.vialidadFilter();
     const funding = this.fundingFilter();
-    const minP = this.minPrice();
-    const maxP = this.maxPrice();
-    const minBd = this.minBeds();
-    const minBa = this.minBaths();
-    const term = this.search().trim().toLowerCase();
-    const company = this.companyFilter().trim().toLowerCase();
-
-    return this.listingService.effectiveListings().filter((listing) => {
-      const matchesType = type === 'all' || listing.type === type;
-      const matchesPropertyType = propertyType === 'all' || listing.propertyType === propertyType;
-      const matchesViability = viability === 'all' || listing.viableForBusinessTypes.includes(viability);
-      const matchesCornerLot =
-        cornerLot === 'all' || (cornerLot === 'corner' ? listing.isCornerLot === true : listing.isCornerLot === false);
-      const matchesVialidad = vialidad === 'all' || listing.primaryVialidadType === vialidad;
-      const matchesFunding =
-        funding === 'all' ||
-        (funding === 'cash'
-          ? listing.acceptsCashPayment === true
-          : funding === 'bankFinancing'
-            ? listing.acceptsBankFinancing === true
-            : listing.acceptsInfonavitFovissste === true);
-      const matchesMinPrice = minP === null || listing.price >= minP;
-      const matchesMaxPrice = maxP === null || listing.price <= maxP;
-      const matchesBeds = minBd === 'any' || listing.bedrooms >= minBd;
-      const matchesBaths = minBa === 'any' || listing.bathrooms >= minBa;
-      const matchesTerm =
-        !term ||
-        listing.title.toLowerCase().includes(term) ||
-        listing.address.toLowerCase().includes(term);
-      const matchesCompany = !company || (listing.ownerCompany?.toLowerCase().includes(company) ?? false);
-      return (
-        matchesType &&
-        matchesPropertyType &&
-        matchesViability &&
-        matchesCornerLot &&
-        matchesVialidad &&
-        matchesFunding &&
-        matchesMinPrice &&
-        matchesMaxPrice &&
-        matchesBeds &&
-        matchesBaths &&
-        matchesTerm &&
-        matchesCompany
-      );
-    });
+    const minBeds = this.minBeds();
+    const minBaths = this.minBaths();
+    return {
+      listingType: type === 'all' ? undefined : type,
+      propertyType: propertyType === 'all' ? undefined : propertyType,
+      viableForBusinessType: viability === 'all' ? undefined : viability,
+      cornerLot: cornerLot === 'all' ? undefined : cornerLot === 'corner',
+      vialidadType: vialidad === 'all' ? undefined : vialidad,
+      funding: funding === 'all' ? undefined : funding,
+      minPrice: this.minPrice() ?? undefined,
+      maxPrice: this.maxPrice() ?? undefined,
+      minBedrooms: minBeds === 'any' ? undefined : minBeds,
+      minBathrooms: minBaths === 'any' ? undefined : minBaths,
+      search: this.search().trim() || undefined,
+      company: this.companyFilter().trim() || undefined
+    };
   });
+
+  private readonly results = signal<Listing[]>([]);
+  readonly totalCount = signal(0);
+  readonly loading = signal(true);
+  readonly loadingMore = signal(false);
+  readonly loadError = signal(false);
+  readonly hasMore = computed(() => this.results().length < this.totalCount());
+
+  // The filters and page behind what's on screen — "load more" extends these, never filters the
+  // visitor has changed but that haven't been requested yet.
+  private applied: ListingFilters = {};
+  private page = 1;
+  private readonly more$ = new Subject<void>();
+  private readonly retry$ = new Subject<{ filters: ListingFilters; page: number }>();
+
+  // A failed, unfiltered first load falls back to the last feed that did load (see
+  // ListingService). With filters on, a cached unfiltered list would contradict them.
+  readonly showingCache = computed(
+    () =>
+      this.loadError() &&
+      this.results().length === 0 &&
+      Object.values(this.filters()).every((value) => value === undefined) &&
+      this.listingService.cachedListings().length > 0
+  );
+  readonly listings = computed(() => (this.showingCache() ? this.listingService.cachedListings() : this.results()));
 
   protected readonly businessTypeOptions: Signal<BusinessTypeCriteriaOption[]>;
 
@@ -124,6 +135,8 @@ export class ListingListComponent {
     seo: SeoService
   ) {
     this.businessTypeOptions = businessTypeCriteriaService.options;
+    // Prerendering has no API to call: the static page keeps the skeleton, not a load error.
+    if (isBrowser()) this.watchSearch();
     this.brokerageService.search().subscribe((names) => this.brokerages.set(names));
     seo.set({
       title: 'Propiedades en venta y renta',
@@ -131,6 +144,65 @@ export class ListingListComponent {
       path: this.translation.path('listings'),
       hreflang: this.translation.hreflangPaths('listings')
     });
+  }
+
+  loadMore(): void {
+    this.more$.next();
+  }
+
+  retry(): void {
+    this.retry$.next({ filters: this.applied, page: 1 });
+  }
+
+  // One stream for filter changes, "load more" and retry, so switchMap drops any response that a
+  // newer request has made obsolete.
+  private watchSearch(): void {
+    let first = true;
+    const filterChanges$ = toObservable(this.filters).pipe(
+      distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      // Typing fires a change per keystroke; only the first load skips the wait.
+      debounce(() => {
+        const wait = first ? of(0) : timer(FILTER_DEBOUNCE_MS);
+        first = false;
+        return wait;
+      }),
+      map((filters) => ({ filters, page: 1 }))
+    );
+    const more$ = this.more$.pipe(map(() => ({ filters: this.applied, page: this.page + 1 })));
+
+    merge(filterChanges$, more$, this.retry$)
+      .pipe(
+        switchMap(({ filters, page }) => {
+          this.applied = filters;
+          this.loadError.set(false);
+          this.loading.set(page === 1);
+          this.loadingMore.set(page > 1);
+          return this.listingService.search(filters, page, PAGE_SIZE).pipe(
+            map((result) => ({ result, page })),
+            catchError(() => of({ result: null, page }))
+          );
+        }),
+        takeUntilDestroyed()
+      )
+      .subscribe(({ result, page }) => {
+        this.loading.set(false);
+        this.loadingMore.set(false);
+        if (!result) {
+          this.loadError.set(true);
+          // Page 1 failed: what's on screen belongs to the previous filters.
+          if (page === 1) {
+            this.results.set([]);
+            this.totalCount.set(0);
+          }
+          return;
+        }
+        this.page = page;
+        this.totalCount.set(result.totalCount);
+        // A listing published between two pages shifts the offsets; don't show a row twice.
+        const seen = new Set(page === 1 ? [] : this.results().map((l) => l.id));
+        const fresh = result.items.filter((l) => !seen.has(l.id));
+        this.results.set(page === 1 ? fresh : [...this.results(), ...fresh]);
+      });
   }
 
   setTypeFilter(type: ListingType | 'all'): void {

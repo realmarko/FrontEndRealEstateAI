@@ -2,9 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Observable } from 'rxjs';
-import { finalize, map, tap } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { CmaResult, Listing, ListingDraft, ListingInput, ListingOwnerContactInput, ListingPriceComparison, ListingQuota, PriceHistoryEntry, PricePerSqmStat, PropertyType, ResidentialAnalysis, ViabilityAnalysis } from '../models/listing.model';
+import { CmaResult, Listing, ListingDraft, ListingFilters, ListingInput, ListingOwnerContactInput, ListingPriceComparison, ListingQuota, PriceHistoryEntry, PricePerSqmStat, PropertyType, ResidentialAnalysis, ViabilityAnalysis } from '../models/listing.model';
 import { PagedResult } from '../models/paged-result.model';
 import {
   CmaResultDto,
@@ -20,6 +20,7 @@ import {
   PROPERTY_TYPE_TO_NUMBER,
   PricePerSqmStatDto,
   ResidentialAnalysisDto,
+  listingFiltersToParams,
   ViabilityAnalysisDto,
   cmaResultFromDto,
   fromDto,
@@ -39,79 +40,49 @@ export class ListingService {
   private readonly apiUrl = `${environment.apiUrl}/listings`;
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  private readonly listingsSignal = signal<Listing[]>([]);
-  readonly listings = this.listingsSignal.asReadonly();
-
-  // Exposed so /listings can render its own loading/error states — refresh() previously had no
-  // error handling at all, so a failed fetch looked identical to a genuinely empty result.
-  readonly loading = signal(false);
-  readonly loadError = signal(false);
-  // Bumped on every refresh() call and captured per-request — more than one refresh() can be in
-  // flight at once (the constructor's own call racing a caller-triggered one right after), and
-  // without this a stale response's handler could overwrite state set by a newer, already-
-  // resolved call.
-  private refreshSequence = 0;
-
   // Found 2026-12-15: during the prod outage, /mapa kept showing properties (it had its own
-  // localStorage fallback) while /propiedades went blank (listings() starts empty and refresh()
-  // had nothing to fall back to on a cold failed load). Moved that fallback here instead of
-  // duplicating it per-feature, so every consumer of listings()/effectiveListings() gets the same
-  // "show something real, if possibly a little stale, instead of an empty page" behavior — not
-  // just whichever page happened to implement it first.
+  // localStorage fallback) while /propiedades went blank. The last first page without filters (a
+  // map area doesn't count as one, or /mapa-only visitors would never have a fallback) is kept
+  // here so both pages can show something real, if possibly a little stale, when a search fails.
   private static readonly LISTINGS_CACHE_KEY = 'listings_cache_v1';
   private readonly cachedListingsSignal = signal<Listing[]>([]);
-
-  // Falls back to the cache only when there's genuinely nothing live to show (the shared feed is
-  // empty AND its last refresh failed) — a feed that's merely empty because there really are no
-  // listings yet (loadError() still false) must not show stale cached ones instead.
-  readonly effectiveListings = computed(() => {
-    const live = this.listingsSignal();
-    if (live.length > 0) return live;
-    if (this.loadError()) return this.cachedListingsSignal();
-    return live;
-  });
+  readonly cachedListings = this.cachedListingsSignal.asReadonly();
 
   constructor() {
     if (this.isBrowser) {
       try {
-        const raw = localStorage.getItem(ListingService.LISTINGS_CACHE_KEY);
-        if (raw) this.cachedListingsSignal.set(JSON.parse(raw) as Listing[]);
+        const cached: unknown = JSON.parse(localStorage.getItem(ListingService.LISTINGS_CACHE_KEY) ?? '[]');
+        if (Array.isArray(cached)) this.cachedListingsSignal.set(cached as Listing[]);
       } catch {
         // Corrupt/unreadable cache (private browsing, storage disabled) — just means no fallback
         // is available; never worth failing startup over.
       }
     }
-    this.refresh();
   }
 
-  refresh(): void {
-    const sequence = ++this.refreshSequence;
-    this.loading.set(true);
-    this.loadError.set(false);
-    this.http
-      .get<PagedResult<ListingDto>>(this.apiUrl, { params: { pageSize: 100 } })
-      .pipe(finalize(() => { if (sequence === this.refreshSequence) this.loading.set(false); }))
-      .subscribe({
-        next: (res) => {
-          if (sequence !== this.refreshSequence) return;
-          const listings = res.items.map(fromDto);
-          this.listingsSignal.set(listings);
-          if (this.isBrowser && listings.length > 0) {
-            try {
-              localStorage.setItem(ListingService.LISTINGS_CACHE_KEY, JSON.stringify(listings));
-            } catch {
-              // Storage full or disabled — caching is a nice-to-have, never fatal.
-            }
-          }
-        },
-        error: () => {
-          if (sequence === this.refreshSequence) this.loadError.set(true);
-        }
-      });
+  // Server-side filtering and pagination: the backend caps pageSize at 100, so anything that
+  // filtered a single downloaded page in the browser silently lost every older listing.
+  search(filters: ListingFilters, page = 1, pageSize = 24): Observable<PagedResult<Listing>> {
+    const params = listingFiltersToParams(filters);
+    const unfiltered = page === 1 && Object.keys(listingFiltersToParams({ ...filters, bounds: undefined })).length === 0;
+    return this.http
+      .get<PagedResult<ListingDto>>(this.apiUrl, { params: { ...params, page, pageSize } })
+      .pipe(
+        map((res) => ({ ...res, items: res.items.map(fromDto) })),
+        tap((res) => {
+          if (unfiltered && res.items.length > 0) this.cache(res.items);
+        })
+      );
   }
 
-  getById(id: string): Listing | undefined {
-    return this.listingsSignal().find((listing) => listing.id === id);
+  private cache(listings: Listing[]): void {
+    this.cachedListingsSignal.set(listings);
+    if (!this.isBrowser) return;
+    try {
+      localStorage.setItem(ListingService.LISTINGS_CACHE_KEY, JSON.stringify(listings));
+    } catch {
+      // Storage full or disabled — caching is a nice-to-have, never fatal.
+    }
   }
 
   // The single most-recently-created listing (no filters) — the backend's own default Search
@@ -158,8 +129,8 @@ export class ListingService {
   // Comparative-market-analysis for an agent-drawn area (map-view.component.ts's freehand-draw
   // shape) — price-per-sqft/days-on-market stats for active, priced listings inside it, split
   // sale vs. rent, plus a capped comparables list. points must have at least 3 entries (the
-  // backend rejects fewer); not deduplicated against the main `listings` signal above, since
-  // this needs every matching listing in the area, not just the ~100 most recent site-wide.
+  // backend rejects fewer); since this needs every matching
+  // listing in the area, not a single page of search results.
   getCma(points: { lat: number; lng: number }[], propertyType?: PropertyType): Observable<CmaResult> {
     return this.http
       .post<CmaResultDto>(`${this.apiUrl}/cma`, {
@@ -254,8 +225,7 @@ export class ListingService {
   }
 
   // Listings owned by any agent belonging to this agency — for the /inmobiliarias/:id page.
-  // Deliberately bypasses the shared `listings` signal (that one holds the site-wide feed) and
-  // queries the backend's own BrokerageId filter directly instead of filtering it client-side.
+  // Queries the backend's own BrokerageId filter directly instead of filtering it client-side.
   fetchByAgency(agencyId: number): Observable<Listing[]> {
     return this.http
       .get<PagedResult<ListingDto>>(this.apiUrl, { params: { brokerageId: agencyId, pageSize: 100 } })
@@ -269,50 +239,31 @@ export class ListingService {
   }
 
   create(input: ListingInput): Observable<Listing> {
-    return this.http.post<ListingDto>(this.apiUrl, toFormData(input)).pipe(
-      map(fromDto),
-      tap((listing) => this.listingsSignal.update((list) => [listing, ...list]))
-    );
+    return this.http.post<ListingDto>(this.apiUrl, toFormData(input)).pipe(map(fromDto));
   }
 
   update(id: string, input: ListingInput): Observable<Listing> {
-    return this.http.put<ListingDto>(`${this.apiUrl}/${id}`, toFormData(input, 0)).pipe(
-      map(fromDto),
-      tap((listing) =>
-        this.listingsSignal.update((list) => list.map((l) => (l.id === id ? listing : l)))
-      )
-    );
+    return this.http.put<ListingDto>(`${this.apiUrl}/${id}`, toFormData(input, 0)).pipe(map(fromDto));
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
-      tap(() => this.listingsSignal.update((list) => list.filter((l) => l.id !== id)))
-    );
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
   // Admin-only (backend enforces the role check) — reassigns the listing to a different agent.
   transfer(id: string, agentId: number): Observable<Listing> {
-    return this.http.patch<ListingDto>(`${this.apiUrl}/${id}/transfer`, { agentId }).pipe(
-      map(fromDto),
-      tap((listing) => this.listingsSignal.update((list) => list.map((l) => (l.id === id ? listing : l))))
-    );
+    return this.http.patch<ListingDto>(`${this.apiUrl}/${id}/transfer`, { agentId }).pipe(map(fromDto));
   }
 
   // Map's "editar ubicación" pin-drag flow (map-view.component.ts) — owner-only, backend-enforced.
   updateLocation(id: string, lat: number, lng: number): Observable<Listing> {
-    return this.http.patch<ListingDto>(`${this.apiUrl}/${id}/location`, { latitude: lat, longitude: lng }).pipe(
-      map(fromDto),
-      tap((listing) => this.listingsSignal.update((list) => list.map((l) => (l.id === id ? listing : l))))
-    );
+    return this.http.patch<ListingDto>(`${this.apiUrl}/${id}/location`, { latitude: lat, longitude: lng }).pipe(map(fromDto));
   }
 
   // "Marcar como vendida/rentada" / "Reactivar" on listing-detail — owner/admin, backend-enforced.
   // sold: true moves the listing to SoldOrRented (drops out of public search/map); false
   // reactivates it back to Active.
   updateStatus(id: string, sold: boolean): Observable<Listing> {
-    return this.http.patch<ListingDto>(`${this.apiUrl}/${id}/status`, { sold }).pipe(
-      map(fromDto),
-      tap((listing) => this.listingsSignal.update((list) => list.map((l) => (l.id === id ? listing : l))))
-    );
+    return this.http.patch<ListingDto>(`${this.apiUrl}/${id}/status`, { sold }).pipe(map(fromDto));
   }
 }

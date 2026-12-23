@@ -3,6 +3,7 @@
     <input
       id="map-search-mobile"
       type="search"
+      maxlength="100"
       class="search-input"
       [placeholder]="'listings.searchPlaceholder' | translate"
       [value]="search()"
@@ -42,6 +43,7 @@
     <input
       id="map-search"
       type="search"
+      maxlength="100"
       class="search-input"
       [placeholder]="'listings.searchPlaceholder' | translate"
       [value]="search()"
@@ -153,6 +155,7 @@
         class="filter-input"
         list="map-company-options"
         [placeholder]="'listings.companyPlaceholder' | translate"
+        maxlength="100"
         [value]="companyFilter()"
         (input)="setCompanyFilter($any($event.target).value)"
       />
@@ -881,6 +884,9 @@
 
     <div class="listings-pane" [class.mobile-active]="mobileView() === 'results'">
       <p class="results-count">{{ 'map.resultsCount' | translate:{ count: visibleListings().length } }}</p>
+      @if (truncated()) {
+        <p class="results-count" role="status">{{ 'map.truncatedNotice' | translate:{ shown: shownCount(), total: totalInArea() } }}</p>
+      }
 
       @if (visibleListings().length) {
         <div class="listings-list">
@@ -1015,6 +1021,7 @@
           class="filter-select full"
           list="mobile-company-options"
           [placeholder]="'listings.companyPlaceholder' | translate"
+          maxlength="100"
           [value]="companyFilter()"
           (input)="setCompanyFilter($any($event.target).value)"
         />
