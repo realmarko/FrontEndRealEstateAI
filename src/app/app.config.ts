@@ -7,7 +7,7 @@ import { provideToastr } from 'ngx-toastr';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { GlobalErrorHandler } from './core/services/global-error-handler';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import { provideClientHydration } from '@angular/platform-browser';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -20,6 +20,10 @@ export const appConfig: ApplicationConfig = {
     // (ngx-toastr's toasts included), just not paid for by every visitor on first paint.
     provideAnimationsAsync(),
     provideToastr({ positionClass: 'toast-top-right', timeOut: 4000, preventDuplicates: true }),
-    { provide: ErrorHandler, useClass: GlobalErrorHandler }, provideClientHydration(withEventReplay())
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
+    // No withEventReplay(): it keeps recording clicks until the app is stable (which waits for
+    // in-flight HTTP), so a click made after hydration but before the first responses arrive ran
+    // twice and toggles undid themselves. A click before hydration is now simply ignored.
+    provideClientHydration()
   ]
 };
