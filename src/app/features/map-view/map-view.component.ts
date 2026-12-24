@@ -891,8 +891,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // (convenience_store/pharmacy/gas_station) in Fase 1; the user explicitly asked for every giro
   // once they saw how few options that was (2026-12-06).
   readonly selectedOportunidadGiro = signal<string>('convenience_store');
+  // Admin only: deciding when a giro needs recomputing is theirs.
   readonly oportunidadComputedDate = computed(() =>
-    describeComputedDate(this.geomarketingService.oportunidadComputedDates()[this.selectedOportunidadGiro()])
+    this.auth.isAdmin()
+      ? describeComputedDate(this.geomarketingService.oportunidadComputedDates()[this.selectedOportunidadGiro()])
+      : null
   );
   // Only the giros GeomarketingService.availableOportunidadGiros() already has a region-wide
   // recompute for — see its own comment. Narrower than businessTypeOptions on purpose: a giro
