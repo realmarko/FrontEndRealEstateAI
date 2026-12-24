@@ -484,7 +484,7 @@ const ROAD_CLASSIFICATION_COLORS: Record<string, string> = {
 };
 const DEFAULT_ROAD_COLOR = '#6b7280';
 
-export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation' | 'tiendas3b';
+export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation' | 'tiendas3b' | 'autozone';
 
 interface OpportunityCategoryConfig {
   key: OpportunityCategoryKey;
@@ -573,6 +573,17 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     goodMaxCount: 0,
     moderateMaxCount: 1,
     denueSearchTerm: 'tienda 3b'
+  },
+  {
+    key: 'autozone',
+    labelKey: 'map.opportunityAutozone',
+    pluralLabelKey: 'map.opportunityAutozonePlural',
+    icon: createBrandIcon('#d52b1e', '#ff8200', 'AZ'),
+    criteriaKey: 'autozone',
+    // Como Tiendas 3B: solo cuenta otras AutoZone dentro de la distancia de canibalización.
+    goodMaxCount: 0,
+    moderateMaxCount: 1,
+    denueSearchTerm: 'autozone'
   }
 ];
 
@@ -585,7 +596,8 @@ const OPPORTUNITY_TO_POI_CATEGORY_KEY: Record<OpportunityCategoryKey, PoiCategor
   gym: 'gyms',
   oxxo: 'oxxo',
   gasStation: 'gasStations',
-  tiendas3b: 'tiendas3b'
+  tiendas3b: 'tiendas3b',
+  autozone: 'autozone'
 };
 
 // Nearby Search returns at most 20 results per page without paginating (each extra page is a
