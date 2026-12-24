@@ -769,7 +769,7 @@
                 }
               </div>
               @if (oportunidadComputedDate(); as computedDate) {
-                <p class="oportunidad-date" [class.stale]="computedDate.stale">
+                <p class="oportunidad-giro-empty">
                   {{ (computedDate.stale ? 'map.oportunidadStale' : 'map.oportunidadComputedAt') | translate:{ date: computedDate.label } }}
                 </p>
               }
