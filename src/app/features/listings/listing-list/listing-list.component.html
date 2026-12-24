@@ -201,7 +201,7 @@
     } @else {
       <p class="results-count">{{ 'listings.resultsCount' | translate:{ count: totalCount() } }}</p>
     }
-    <app-listing-grid [listings]="listings()" />
+    <app-listing-grid [listings]="listings()" [showMapButton]="true" />
 
     @if (loadError() && !showingCache()) {
       <p role="alert">{{ 'listings.loadError' | translate }}</p>

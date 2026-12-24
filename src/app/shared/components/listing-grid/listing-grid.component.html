@@ -2,6 +2,7 @@
   @for (listing of listings; track listing.id; let i = $index) {
     <app-listing-card
       [listing]="listing"
+      [showMapButton]="showMapButton"
       [eagerImage]="i < 3"
       [isFavorite]="isFavorite(listing.id)"
       (toggleFavorite)="toggleFavorite($event)"

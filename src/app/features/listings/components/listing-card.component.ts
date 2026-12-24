@@ -26,6 +26,7 @@ export class ListingCardComponent {
   @Output() toggleFavorite = new EventEmitter<string>();
   // Set for the first cards of a grid: lazy-loading an above-the-fold photo delays LCP.
   @Input() eagerImage = false;
+  @Input() showMapButton = false;
   @Input() isComparing = false;
   // Disables (rather than hides) the checkbox once MAX_COMPARE_LISTINGS is reached, for every
   // card except ones already selected — same reasoning as a disabled "add" button elsewhere:
@@ -113,6 +114,12 @@ export class ListingCardComponent {
   // sequence would otherwise dispatch afterward.
   goToListing(): void {
     this.router.navigate([this.translation.path('listings', this.listing.id)]);
+  }
+
+  // Same destination as the listing page's own "ver en el mapa" button.
+  viewOnMap(): void {
+    const { id, lat, lng } = this.listing;
+    this.router.navigate([this.translation.path('map')], { queryParams: { listingId: id, lat, lng } });
   }
 
   // Minimum horizontal travel (px) before a touch is treated as a swipe rather than a tap.

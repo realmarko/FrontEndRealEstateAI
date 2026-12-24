@@ -239,6 +239,28 @@
   color: #dc2626;
 }
 
+.map-overlay {
+  position: absolute;
+  top: 0.6rem;
+  right: calc(0.6rem + 44px + 8px);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.map-overlay svg {
+  width: 18px;
+  height: 18px;
+}
+
 .compare-overlay {
   position: absolute;
   bottom: 0.6rem;

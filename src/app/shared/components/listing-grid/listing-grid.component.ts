@@ -15,6 +15,7 @@ import { ListingCardComponent } from '../../../features/listings/components/list
 })
 export class ListingGridComponent {
   @Input({ required: true }) listings: Listing[] = [];
+  @Input() showMapButton = false;
 
   private readonly favorites = inject(FavoritesService);
   protected readonly comparison = inject(ComparisonService);
