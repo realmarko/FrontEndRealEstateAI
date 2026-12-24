@@ -1021,8 +1021,7 @@
   pointer-events: none;
 }
 
-/* Both POI checklist + oportunidad sheet open at once (bothPickerPanelsOpen): split 50/50
-   left/right, always — explicit request, 2026-12-08 — instead of overlapping. */
+/* Two sheets open at once (see poiSheetSplit and friends): each takes half the map's width. */
 .map-sheet.split-left {
   right: 50%;
   border-radius: 20px 0 0 0;
@@ -1183,6 +1182,21 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
+}
+
+/* Sharing the strip on a phone, two pills per row leave no room for the names. */
+@media (max-width: 600px) {
+  .map-sheet.split-left .map-sheet-grid,
+  .map-sheet.split-right .map-sheet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map-sheet.split-left .map-sheet-title,
+  .map-sheet.split-right .map-sheet-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 0.72rem;
+  }
 }
 
 .oportunidad-prospeccion-btn {

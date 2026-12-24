@@ -791,17 +791,16 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // (hits Overpass directly), not auto-refetched on pan.
   readonly showRoadsLayer = signal(false);
   readonly loadingRoads = signal(false);
-  // Unlike every other picker-panel pair on this toolbar, POI checklist and the oportunidad giro
-  // sheet don't paint over the same map area and don't share a toolbar corner conflict either
-  // (explicit user request, 2026-12-08: both stay open independently, each closed only by its own
-  // toggle button) — so when both happen to be open, split the shared bottom-sheet strip 50/50
-  // instead of stacking/overlapping (see .map-sheet.split-left/.split-right in the stylesheet).
-  readonly bothPickerPanelsOpen = computed(() => this.showPoiChecklist() && this.showOportunidadLayer());
+  // "Saturación de competencia" never closes because another panel menu opens, and POI checklist +
+  // oportunidad stay open together too (explicit user requests). At most two sheets share the
+  // bottom strip, 50/50 (see .map-sheet.split-left/.split-right): these say which side each takes.
+  readonly poiSheetSplit = computed(() => this.showPoiChecklist() && (this.showOportunidadLayer() || this.showOpportunityChecklist()));
+  readonly oportunidadSheetSplit = computed(() => this.showOportunidadLayer() && (this.showPoiChecklist() || this.showOpportunityChecklist()));
+  readonly opportunitySheetCollapsed = signal(false);
   // Its own collapse state, separate from sheetCollapsed below — now that it can be open at the
   // same time as the POI checklist, sharing one signal meant dragging/collapsing either sheet
-  // collapsed both of them (found in review 2026-12-08). The other two sheets (opportunity
-  // checklist, mobile listing) remain mutually exclusive with everything else, so they're
-  // unaffected and keep sharing sheetCollapsed.
+  // collapsed both of them (found in review 2026-12-08). Saturation has its own too (above); POI and the mobile listing
+  // sheet, never open together, keep sharing sheetCollapsed.
   readonly oportunidadSheetCollapsed = signal(false);
   // The full business-type-criteria catalog (same source/order as the "Viable para" filter's own
   // dropdown, listing-list.component.ts) — not a hand-picked subset. Was hardcoded to 3 giros
@@ -1897,7 +1896,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.infoWindowShowsOpportunity = false;
     // This sheet shares the same corner as poi/opportunity/oportunidad, so opening it always
     // closes all three outright — unlike poi/oportunidad's own pair, which can stay open together
-    // (see bothPickerPanelsOpen), a mobile listing sheet replaces them entirely either way.
+    // (see poiSheetSplit), a mobile listing sheet replaces them entirely either way.
     if (this.showPoiChecklist()) this.showPoiChecklist.set(false);
     if (this.showOpportunityChecklist()) this.closeOpportunityPicker();
     if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
@@ -2505,11 +2504,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   togglePoiChecklist(): void {
     this.showPoiChecklist.update((visible) => !visible);
     if (this.showPoiChecklist()) {
-      // Both picker panels are positioned near the same corner of the toolbar — having both open
-      // at once visually overlaps them, so opening one closes the other. The oportunidad giro
-      // sheet is the explicit exception (see bothPickerPanelsOpen) — it stays open and the two
-      // split the strip 50/50 instead.
-      this.closeOpportunityPicker();
+      // Saturation and the oportunidad sheet stay open beside this one, half the width each (see
+      // poiSheetSplit). With both already open, oportunidad gives way.
+      if (this.showOpportunityChecklist() && this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
       this.closeMobileListingSheet();
       this.resetSheetCollapse();
     } else {
@@ -2845,7 +2842,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.showPoiChecklist.set(false);
       this.resetPoiChecklist();
     }
-    // resetPoiChecklist no longer closes this on its own (see bothPickerPanelsOpen) — freehand
+    // resetPoiChecklist no longer closes this on its own (see poiSheetSplit) — freehand
     // drawing still needs every other click-driven tool off, oportunidad included.
     if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
     this.setFreehandMode(true);
@@ -3034,16 +3031,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.showOpportunityChecklist.set(true);
-    // Both picker panels are positioned near the same corner of the toolbar — having both
-    // open at once visually overlaps them, so opening one closes the other. Same reasoning
-    // extends to the oportunidad giro sheet now that it's a full .map-sheet too.
-    if (this.showPoiChecklist()) {
-      this.showPoiChecklist.set(false);
-      this.resetPoiChecklist();
-    }
-    if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
+    // Shares the strip with one other sheet; with two already open, oportunidad gives way.
+    if (this.showPoiChecklist() && this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
     this.closeMobileListingSheet();
-    this.resetSheetCollapse();
+    this.resetSheetCollapse(this.opportunitySheetCollapsed);
   }
 
   selectOpportunityCategory(key: OpportunityCategoryKey): void {
@@ -3388,7 +3379,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         return { fillColor: color, fillOpacity: 0.35, strokeColor: color, strokeWeight: 1 };
       });
       this.agebDataLayer.addListener('click', (event: google.maps.Data.MouseEvent) => {
-        this.zone.run(() => this.openAgebInfo(event));
+        this.zone.run(() => (this.opportunityMode && event.latLng ? this.analyzeOpportunity(event.latLng) : this.openAgebInfo(event)));
       });
     }
 
@@ -3472,7 +3463,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         return { fillColor: color, fillOpacity: 0.45, strokeColor: color, strokeWeight: 1 };
       });
       this.appreciationDataLayer.addListener('click', (event: google.maps.Data.MouseEvent) => {
-        this.zone.run(() => this.openAppreciationInfo(event));
+        this.zone.run(() => (this.opportunityMode && event.latLng ? this.analyzeOpportunity(event.latLng) : this.openAppreciationInfo(event)));
       });
     }
 
@@ -3600,11 +3591,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     if (checked) {
       if (this.showAgebLayer()) this.toggleAgebLayer(false);
       if (this.showAppreciationLayer()) this.toggleAppreciationLayer(false);
-      // Now a full .map-sheet (the giro picker, with every business-type-criteria giro instead of
-      // 3 fixed buttons) — same "both sheets occupy the same corner" overlap poi/opportunity
-      // already guard against each other for, EXCEPT the POI checklist itself: explicit user
-      // request (2026-12-08) to let both stay open side by side (see bothPickerPanelsOpen).
-      if (this.showOpportunityChecklist()) this.closeOpportunityPicker();
+      // Saturation stays open beside it; a third sheet (POI) gives way. Its own colored zones are
+      // turned off, like the other two area layers above, so two choropleths don't stack.
+      if (this.showOpportunityChecklist() && this.showPoiChecklist()) {
+        this.showPoiChecklist.set(false);
+        this.resetPoiChecklist();
+      }
+      if (this.competitorDensityActive()) this.clearCompetitorDensity();
       this.closeMobileListingSheet();
       // The hardcoded default above can be a giro with no recompute yet (falls back to the live,
       // viewport-scoped percentile) — steer to an available one instead whenever there is one, so
@@ -3691,7 +3684,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         return { fillColor: color, fillOpacity: 0.45, strokeColor: color, strokeWeight: 1 };
       });
       this.oportunidadDataLayer.addListener('click', (event: google.maps.Data.MouseEvent) => {
-        this.zone.run(() => this.openOportunidadInfo(event));
+        this.zone.run(() => (this.opportunityMode && event.latLng ? this.analyzeOpportunity(event.latLng) : this.openOportunidadInfo(event)));
       });
     }
 

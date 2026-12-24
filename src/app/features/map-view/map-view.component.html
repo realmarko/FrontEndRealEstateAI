@@ -420,7 +420,7 @@
            above, since it no longer inherits those ancestor conditions structurally — one shared
            method instead of restating the 4-condition expression in two more places. -->
       @if (pickerPanelsAllowed() && showPoiChecklist()) {
-        <div class="map-sheet poi-checklist" [class.sheet-collapsed]="sheetCollapsed()" [class.split-right]="bothPickerPanelsOpen()">
+        <div class="map-sheet poi-checklist" [class.sheet-collapsed]="sheetCollapsed()" [class.split-right]="poiSheetSplit()">
           <div
             class="map-sheet-header"
             (click)="onSheetHeaderClick($event)"
@@ -488,13 +488,13 @@
         </div>
       }
       @if (pickerPanelsAllowed() && showOpportunityChecklist()) {
-        <div class="map-sheet opportunity-checklist" [class.sheet-collapsed]="sheetCollapsed()" role="radiogroup" [attr.aria-label]="'map.analyzeOpportunity' | translate">
+        <div class="map-sheet opportunity-checklist" [class.sheet-collapsed]="opportunitySheetCollapsed()" [class.split-left]="showPoiChecklist()" [class.split-right]="showOportunidadLayer()" role="radiogroup" [attr.aria-label]="'map.analyzeOpportunity' | translate">
           <div
             class="map-sheet-header"
-            (click)="onSheetHeaderClick($event)"
-            (wheel)="onSheetHeaderWheel($event)"
+            (click)="onSheetHeaderClick($event, opportunitySheetCollapsed)"
+            (wheel)="onSheetHeaderWheel($event, opportunitySheetCollapsed)"
             (pointerdown)="onSheetPointerDown($event)"
-            (pointermove)="onSheetHeaderPointerMove($event)"
+            (pointermove)="onSheetHeaderPointerMove($event, opportunitySheetCollapsed)"
           >
             <span class="map-sheet-title">{{ 'map.analyzeOpportunity' | translate }}</span>
             <div class="map-sheet-header-actions">
@@ -504,10 +504,10 @@
               <button
                 type="button"
                 class="map-sheet-minimize"
-                [class.is-collapsed]="sheetCollapsed()"
-                [appTooltip]="sheetCollapsed() ? 'map.maximize' : 'map.minimize'"
-                (click)="toggleSheetCollapse()"
-                [attr.aria-label]="(sheetCollapsed() ? 'map.maximize' : 'map.minimize') | translate"
+                [class.is-collapsed]="opportunitySheetCollapsed()"
+                [appTooltip]="opportunitySheetCollapsed() ? 'map.maximize' : 'map.minimize'"
+                (click)="toggleSheetCollapse(opportunitySheetCollapsed)"
+                [attr.aria-label]="(opportunitySheetCollapsed() ? 'map.maximize' : 'map.minimize') | translate"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
@@ -519,7 +519,7 @@
           <div
             class="map-sheet-body"
             (pointerdown)="onSheetPointerDown($event)"
-            (pointermove)="onSheetBodyPointerMove($event)"
+            (pointermove)="onSheetBodyPointerMove($event, opportunitySheetCollapsed)"
           >
             <div class="map-sheet-grid">
               @for (category of opportunityCategories; track category.key) {
@@ -723,7 +723,7 @@
         </div>
       }
       @if (pickerPanelsAllowed() && showOportunidadLayer()) {
-        <div class="map-sheet oportunidad-giro-sheet" [class.sheet-collapsed]="oportunidadSheetCollapsed()" [class.split-left]="bothPickerPanelsOpen()" role="radiogroup" [attr.aria-label]="'map.oportunidadGiroLabel' | translate">
+        <div class="map-sheet oportunidad-giro-sheet" [class.sheet-collapsed]="oportunidadSheetCollapsed()" [class.split-left]="oportunidadSheetSplit()" role="radiogroup" [attr.aria-label]="'map.oportunidadGiroLabel' | translate">
           <div
             class="map-sheet-header"
             (click)="onSheetHeaderClick($event, oportunidadSheetCollapsed)"
