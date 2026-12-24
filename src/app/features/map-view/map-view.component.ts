@@ -484,7 +484,7 @@ const ROAD_CLASSIFICATION_COLORS: Record<string, string> = {
 };
 const DEFAULT_ROAD_COLOR = '#6b7280';
 
-export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation' | 'tiendas3b' | 'autozone';
+export type OpportunityCategoryKey = 'pharmacy' | 'gym' | 'oxxo' | 'gasStation' | 'tiendas3b' | 'autozone' | 'aurrera' | 'aurreraExpress';
 
 interface OpportunityCategoryConfig {
   key: OpportunityCategoryKey;
@@ -584,6 +584,28 @@ const OPPORTUNITY_CATEGORIES: OpportunityCategoryConfig[] = [
     goodMaxCount: 0,
     moderateMaxCount: 1,
     denueSearchTerm: 'autozone'
+  },
+  {
+    key: 'aurrera',
+    labelKey: 'map.opportunityAurrera',
+    pluralLabelKey: 'map.opportunityAurreraPlural',
+    icon: createBrandIcon('#d97706', '#ffffff', 'BA'),
+    criteriaKey: 'supermarket_bodega_aurrera',
+    // Como Tiendas 3B: solo cuenta tiendas del mismo formato dentro de la distancia de canibalización.
+    goodMaxCount: 0,
+    moderateMaxCount: 1,
+    denueSearchTerm: 'bodega aurrera'
+  },
+  {
+    key: 'aurreraExpress',
+    labelKey: 'map.opportunityAurreraExpress',
+    pluralLabelKey: 'map.opportunityAurreraExpressPlural',
+    icon: createBrandIcon('#92400e', '#ffffff', 'AE'),
+    criteriaKey: 'aurrera_express',
+    // Como Tiendas 3B: solo cuenta tiendas del mismo formato dentro de la distancia de canibalización.
+    goodMaxCount: 0,
+    moderateMaxCount: 1,
+    denueSearchTerm: 'bodega aurrera express'
   }
 ];
 
@@ -597,7 +619,9 @@ const OPPORTUNITY_TO_POI_CATEGORY_KEY: Record<OpportunityCategoryKey, PoiCategor
   oxxo: 'oxxo',
   gasStation: 'gasStations',
   tiendas3b: 'tiendas3b',
-  autozone: 'autozone'
+  autozone: 'autozone',
+  aurrera: 'aurrera',
+  aurreraExpress: 'aurreraExpress'
 };
 
 // Nearby Search returns at most 20 results per page without paginating (each extra page is a
