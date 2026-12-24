@@ -15,6 +15,16 @@ export function createPoiIcon(color: string, glyph: string): google.maps.Icon {
   };
 }
 
+// A chain's brand colors and initials on the same badge: enough to recognize it at a glance
+// without reproducing its trademarked logo.
+export function createBrandIcon(background: string, foreground: string, initials: string): google.maps.Icon {
+  const size = initials.length > 1 ? 13 : 18;
+  return createPoiIcon(
+    background,
+    `<text x="17" y="17" dy="0.35em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="${size}" fill="${foreground}">${initials}</text>`
+  );
+}
+
 // Estimated width of one character of the price pill's bold 12px label, in px — there's no DOM
 // (and so no canvas measureText) available where icons are built, since this runs outside any
 // component's render cycle; a flat per-character estimate is close enough to size the pill without

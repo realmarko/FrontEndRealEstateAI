@@ -54,6 +54,7 @@ import {
   SCHOOL_GLYPH,
   SHOPPING_CART_GLYPH,
   SPORTS_CENTER_GLYPH,
+  createBrandIcon,
   createPoiIcon,
   createPriceMarkerIcon
 } from '../../core/utils/map-icons';
@@ -172,7 +173,24 @@ export type PoiCategoryKey =
   | 'tiendas3b'
   | 'banks'
   | 'gasStations'
-  | 'transitStops';
+  | 'transitStops'
+  // Chain layers use their BusinessTypeCriteria key, which is what the backend looks up.
+  | 'pharmacy_guadalajara'
+  | 'pharmacy_ahorro'
+  | 'pharmacy_similares'
+  | 'pharmacy_sanpablo'
+  | 'autozone'
+  | 'coppel'
+  | 'elektra'
+  | 'tiendas_neto'
+  | 'bara'
+  | 'waldos'
+  | 'supermarket_soriana'
+  | 'supermarket_lacomer'
+  | 'supermarket_fresko'
+  | 'supermarket_citymarket'
+  | 'pizzeria_littlecaesars'
+  | 'pizzeria_dominos';
 
 // The POI checklist panel renders categories under these section headers instead of one flat
 // list — order here is the order the groups render in.
@@ -180,12 +198,13 @@ export type PoiCategoryKey =
 // GeomarketingController.PoiCategory's own cap exactly (see searchPoiCategory below).
 const MAX_POI_CATEGORY_RADIUS_METERS = 50000;
 
-export type PoiGroupKey = 'education' | 'health' | 'services' | 'transport';
+export type PoiGroupKey = 'education' | 'health' | 'services' | 'chains' | 'transport';
 
 export const POI_GROUPS: { key: PoiGroupKey; labelKey: string }[] = [
   { key: 'education', labelKey: 'map.poiGroupEducation' },
   { key: 'health', labelKey: 'map.poiGroupHealth' },
   { key: 'services', labelKey: 'map.poiGroupServices' },
+  { key: 'chains', labelKey: 'map.poiGroupChains' },
   { key: 'transport', labelKey: 'map.poiGroupTransport' }
 ];
 
@@ -201,6 +220,26 @@ interface PoiCategoryConfig {
   clusterColor: string;
 }
 
+
+// key, group, badge background, badge text color, initials.
+const CHAIN_LAYERS: [PoiCategoryKey, PoiGroupKey, string, string, string][] = [
+  ['pharmacy_guadalajara', 'health', '#c8102e', '#ffffff', 'FG'],
+  ['pharmacy_ahorro', 'health', '#00843d', '#ffffff', 'A'],
+  ['pharmacy_similares', 'health', '#ffffff', '#0054a6', 'Si'],
+  ['pharmacy_sanpablo', 'health', '#00337f', '#ffffff', 'SP'],
+  ['autozone', 'chains', '#d52b1e', '#ff8200', 'AZ'],
+  ['coppel', 'chains', '#0047bb', '#ffdd00', 'C'],
+  ['elektra', 'chains', '#e2001a', '#ffdd00', 'e'],
+  ['tiendas_neto', 'chains', '#ff6a00', '#ffffff', 'N'],
+  ['bara', 'chains', '#ffd100', '#c8102e', 'B'],
+  ['waldos', 'chains', '#0057a8', '#ffdd00', 'W'],
+  ['supermarket_soriana', 'chains', '#d2001f', '#ffffff', 'S'],
+  ['supermarket_lacomer', 'chains', '#f26522', '#ffffff', 'LC'],
+  ['supermarket_fresko', 'chains', '#5a9e1b', '#ffffff', 'F'],
+  ['supermarket_citymarket', 'chains', '#1a1a1a', '#ffffff', 'CM'],
+  ['pizzeria_littlecaesars', 'chains', '#f47b20', '#111111', 'LC'],
+  ['pizzeria_dominos', 'chains', '#006491', '#ffffff', 'D']
+];
 
 // One entry per checklist item on the map page. Each category gets its own marker color and
 // cluster color so overlapping categories (e.g. schools + parks) stay visually distinguishable.
@@ -354,7 +393,15 @@ const POI_CATEGORIES: PoiCategoryConfig[] = [
     labelKey: 'map.poiTransitStops',
     icon: createPoiIcon('#4338ca', BUS_GLYPH),
     clusterColor: '#4338ca'
-  }
+  },
+  ...CHAIN_LAYERS.map(([key, group, background, foreground, initials]) => ({
+    key,
+    group,
+    labelKey: `map.poiChain.${key}`,
+    icon: createBrandIcon(background, foreground, initials),
+    // A white badge would make the cluster's white count unreadable.
+    clusterColor: background === '#ffffff' ? foreground : background
+  }))
 ];
 
 interface OpportunityLevel {
