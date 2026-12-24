@@ -27,7 +27,7 @@ export const RANGE_FIELDS: NumberField[] = [
   { key: 'minLotSizeSqm', required: true, min: 0 },
   { key: 'maxLotSizeSqm', min: 0 },
   { key: 'minFrontageMeters', required: true, min: 0 },
-  { key: 'populationRadiusKm', min: 0 },
+  { key: 'populationRadiusKm', min: 0.1, max: 10 },
   { key: 'minPopulationInRadius', integer: true, min: 0 },
   { key: 'minCusRatio', min: 0 },
   { key: 'minBuildingHeightMeters', min: 0 },
