@@ -894,6 +894,12 @@
   box-shadow: 0 8px 24px rgba(17, 24, 39, 0.2);
 }
 
+/* The open menu must sit above the bottom sheets (.map-sheet, z-index 20), which otherwise cover
+   its last items. The dropdown's own z-index can't do it: the toolbar is its stacking context. */
+.map-toolbar-wrap:has(.tools-menu-dropdown) {
+  z-index: 21;
+}
+
 /* Each item shows the icon + label the former icon-only button carried only as a tooltip — the
    whole point of this redesign (explicit user request, 2026-12-13). */
 .tools-menu-item {
@@ -951,6 +957,7 @@
    template rather than nested inside a button's .picker-anchor: an element positioned against a
    small anchor can't also span that anchor's much larger container. */
 .map-sheet {
+  container: map-sheet / inline-size;
   position: absolute;
   z-index: 20;
   display: flex;
@@ -1184,18 +1191,31 @@
   gap: 0.6rem;
 }
 
-/* Sharing the strip on a phone, two pills per row leave no room for the names. */
-@media (max-width: 600px) {
+/* Two sheets sharing the map column leave each too narrow for two pills per row (on phones and on
+   the desktop split view alike), so this follows the sheet's own width, not the viewport's. */
+@container map-sheet (max-width: 400px) {
   .map-sheet.split-left .map-sheet-grid,
   .map-sheet.split-right .map-sheet-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .map-sheet.split-left .map-sheet-header,
+  .map-sheet.split-right .map-sheet-header {
+    gap: 0.4rem;
+    padding-inline: 0.5rem;
+  }
+
+  .map-sheet.split-left .map-sheet-header-actions,
+  .map-sheet.split-right .map-sheet-header-actions {
+    gap: 0.25rem;
+  }
+
   .map-sheet.split-left .map-sheet-title,
   .map-sheet.split-right .map-sheet-title {
     min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: 0.72rem;
+    overflow-wrap: break-word;
+    font-size: 0.68rem;
+    letter-spacing: 0;
   }
 }
 

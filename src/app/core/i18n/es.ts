@@ -979,6 +979,7 @@ export const es: Record<string, string> = {
   'map.aiSearchNotUnderstood': 'No pudimos entender esa búsqueda. Intenta redactarla distinto o usa los filtros de arriba.',
   'map.aiSearchError': 'No pudimos procesar esa búsqueda en este momento. Usa los filtros manualmente.',
   'map.resultsCount': '{{count}} propiedades',
+  'map.resultsCountOne': '{{count}} propiedad',
   'map.filtersButton': 'Filtros',
   'map.searchButtonLabel': 'Buscar',
   'map.filtersTitle': 'Filtros',

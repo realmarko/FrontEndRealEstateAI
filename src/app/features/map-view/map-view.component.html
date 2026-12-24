@@ -883,7 +883,7 @@
     </div>
 
     <div class="listings-pane" [class.mobile-active]="mobileView() === 'results'">
-      <p class="results-count">{{ 'map.resultsCount' | translate:{ count: visibleListings().length } }}</p>
+      <p class="results-count">{{ (visibleListings().length === 1 ? 'map.resultsCountOne' : 'map.resultsCount') | translate:{ count: visibleListings().length } }}</p>
       @if (truncated()) {
         <p class="results-count" role="status">{{ 'map.truncatedNotice' | translate:{ shown: shownCount(), total: totalInArea() } }}</p>
       }
