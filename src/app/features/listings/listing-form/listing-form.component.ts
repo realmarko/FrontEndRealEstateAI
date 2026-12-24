@@ -216,6 +216,7 @@ export class ListingFormComponent {
     hasTelecomService: this.fb.control<boolean | null>(null),
     hasVehicleAccess: this.fb.control<boolean | null>(null),
     hasPavedStreet: this.fb.control<boolean | null>(null),
+    isDeadEndStreet: this.fb.control<boolean | null>(null),
     // Null means "same as the main pin" (this.lat/this.lng) everywhere that reads it — see
     // Listing.AccessPointLatitude's own comment on the backend. Only ever set together, via the
     // draggable-marker map toggled by showAccessPointMap below; there's no separate validator
@@ -1204,6 +1205,7 @@ export class ListingFormComponent {
       hasTelecomService: raw.hasTelecomService ?? undefined,
       hasVehicleAccess: raw.hasVehicleAccess ?? undefined,
       hasPavedStreet: raw.hasPavedStreet ?? undefined,
+      isDeadEndStreet: raw.isDeadEndStreet ?? undefined,
       accessPointLatitude: raw.accessPointLatitude ?? undefined,
       accessPointLongitude: raw.accessPointLongitude ?? undefined,
       hasNearbyUTurn: raw.hasNearbyUTurn ?? undefined,

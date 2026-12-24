@@ -227,6 +227,7 @@ export interface ListingDto {
   hasTelecomService: boolean | null;
   hasVehicleAccess: boolean | null;
   hasPavedStreet: boolean | null;
+  isDeadEndStreet: boolean | null;
   hasNearbyUTurn: boolean | null;
   isCornerLot: boolean | null;
   streetFrontageCount: number | null;
@@ -879,6 +880,7 @@ export function fromDto(dto: ListingDto): Listing {
     hasTelecomService: dto.hasTelecomService ?? undefined,
     hasVehicleAccess: dto.hasVehicleAccess ?? undefined,
     hasPavedStreet: dto.hasPavedStreet ?? undefined,
+    isDeadEndStreet: dto.isDeadEndStreet ?? undefined,
     acceptsCashPayment: dto.acceptsCashPayment ?? undefined,
     acceptsBankFinancing: dto.acceptsBankFinancing ?? undefined,
     acceptsInfonavitFovissste: dto.acceptsInfonavitFovissste ?? undefined,
@@ -987,6 +989,7 @@ export function toFormData(input: ListingInput, status?: number): FormData {
   if (input.hasTelecomService != null) form.append('hasTelecomService', String(input.hasTelecomService));
   if (input.hasVehicleAccess != null) form.append('hasVehicleAccess', String(input.hasVehicleAccess));
   if (input.hasPavedStreet != null) form.append('hasPavedStreet', String(input.hasPavedStreet));
+  if (input.isDeadEndStreet != null) form.append('isDeadEndStreet', String(input.isDeadEndStreet));
   if (input.acceptsCashPayment != null) form.append('acceptsCashPayment', String(input.acceptsCashPayment));
   if (input.acceptsBankFinancing != null) form.append('acceptsBankFinancing', String(input.acceptsBankFinancing));
   if (input.acceptsInfonavitFovissste != null) form.append('acceptsInfonavitFovissste', String(input.acceptsInfonavitFovissste));

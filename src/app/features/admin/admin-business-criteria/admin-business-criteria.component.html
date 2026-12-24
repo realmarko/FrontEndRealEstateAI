@@ -38,6 +38,11 @@
                 <span>{{ 'adminBusinessCriteria.usesGoogle' | translate }}</span>
               </label>
 
+              <label class="google">
+                <input type="checkbox" [checked]="needsThroughTraffic(c)" (change)="setThroughTraffic(c.id, $any($event.target).checked)" />
+                <span>{{ 'adminBusinessCriteria.requiresThroughTraffic' | translate }}</span>
+              </label>
+
               <button type="button" class="btn-secondary" [attr.aria-expanded]="expandedId() === c.id" [attr.aria-controls]="'ranges-' + c.id" (click)="toggle(c.id)">
                 {{ 'adminBusinessCriteria.ranges' | translate }}
               </button>

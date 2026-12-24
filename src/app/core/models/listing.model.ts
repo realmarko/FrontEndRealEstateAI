@@ -260,6 +260,7 @@ export interface Listing {
   hasTelecomService?: boolean;
   hasVehicleAccess?: boolean;
   hasPavedStreet?: boolean;
+  isDeadEndStreet?: boolean;
   accessPointLatitude?: number;
   accessPointLongitude?: number;
   hasNearbyUTurn?: boolean;

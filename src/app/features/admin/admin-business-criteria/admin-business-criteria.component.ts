@@ -42,6 +42,7 @@ type NumberKey = NumberField['key'];
 export interface Draft {
   values: Partial<Record<NumberKey, string>>;
   usesGooglePlaces?: boolean;
+  requiresThroughTraffic?: boolean;
 }
 
 // Builds the full update body (the API replaces every field) from the stored giro plus the draft.
@@ -50,7 +51,11 @@ export function applyDraft(
   criterion: BusinessTypeCriteriaDetail,
   draft: Draft
 ): { value: BusinessTypeCriteriaDetail } | { invalid: NumberKey } {
-  const value = { ...criterion, usesGooglePlaces: draft.usesGooglePlaces ?? criterion.usesGooglePlaces };
+  const value = {
+    ...criterion,
+    usesGooglePlaces: draft.usesGooglePlaces ?? criterion.usesGooglePlaces,
+    requiresThroughTraffic: draft.requiresThroughTraffic ?? criterion.requiresThroughTraffic
+  };
   for (const field of [RADIUS_FIELD, ...RANGE_FIELDS]) {
     const raw = draft.values[field.key];
     if (raw === undefined) continue;
@@ -122,6 +127,14 @@ export class AdminBusinessCriteriaComponent {
 
   usesGoogle(criterion: BusinessTypeCriteriaDetail): boolean {
     return this.drafts()[criterion.id]?.usesGooglePlaces ?? criterion.usesGooglePlaces;
+  }
+
+  needsThroughTraffic(criterion: BusinessTypeCriteriaDetail): boolean {
+    return this.drafts()[criterion.id]?.requiresThroughTraffic ?? criterion.requiresThroughTraffic;
+  }
+
+  setThroughTraffic(id: number, requiresThroughTraffic: boolean): void {
+    this.patchDraft(id, (draft) => ({ ...draft, requiresThroughTraffic }));
   }
 
   dirty(id: number): boolean {

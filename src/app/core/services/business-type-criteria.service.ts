@@ -23,6 +23,7 @@ export interface BusinessTypeCriteriaDetail extends BusinessTypeCriteriaOption {
   prefersCornerLot: boolean | null;
   prefersPrimaryRoadAccess: boolean;
   requiresPavedStreetAccess: boolean;
+  requiresThroughTraffic: boolean;
   prefersHighTraffic: boolean | null;
   populationRadiusKm: number | null;
   minPopulationInRadius: number | null;

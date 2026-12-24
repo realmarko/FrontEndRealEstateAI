@@ -5,6 +5,7 @@ const giro = {
   id: 1,
   competitorExclusionRadiusMeters: 500,
   usesGooglePlaces: true,
+  requiresThroughTraffic: false,
   saturationGoodMax: 1,
   saturationModerateMax: 3,
   minLotSizeSqm: 200,

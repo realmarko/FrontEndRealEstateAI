@@ -385,6 +385,7 @@ export class ListingDetailComponent {
       l.cusCoefficient != null ||
       l.hasTelecomService != null ||
       l.hasPavedStreet != null ||
+      l.isDeadEndStreet != null ||
       l.hasPropertyTaxDebt != null ||
       l.hasWaterDebt != null
     );

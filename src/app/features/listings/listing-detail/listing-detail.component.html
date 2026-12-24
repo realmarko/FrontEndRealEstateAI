@@ -410,6 +410,9 @@
             @if (listing.hasPavedStreet != null) {
               <div class="spec-row"><dt>{{ 'listingForm.hasPavedStreet' | translate }}</dt><dd>@if (listing.hasPavedStreet) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
             }
+            @if (listing.isDeadEndStreet != null) {
+              <div class="spec-row"><dt>{{ 'listingForm.isDeadEndStreet' | translate }}</dt><dd>@if (listing.isDeadEndStreet) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
+            }
             @if (listing.isFreeOfLiens != null) {
               <div class="spec-row"><dt>{{ 'listingForm.isFreeOfLiens' | translate }}</dt><dd>@if (listing.isFreeOfLiens) {<span class="yes-check" [attr.aria-label]="'listingDetail.yes' | translate"></span>} @else {{{ 'listingDetail.no' | translate }}}</dd></div>
             }

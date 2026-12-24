@@ -91,6 +91,7 @@ describe('ListingService', () => {
     hasTelecomService: null,
     hasVehicleAccess: null,
     hasPavedStreet: null,
+    isDeadEndStreet: null,
     hasNearbyUTurn: null,
     isCornerLot: null,
     streetFrontageCount: null,
