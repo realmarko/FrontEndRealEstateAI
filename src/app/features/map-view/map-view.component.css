@@ -1229,6 +1229,20 @@
   width: 100%;
 }
 
+.oportunidad-date {
+  margin: 0.6rem 0 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+.oportunidad-date.stale {
+  border-left: 4px solid var(--gold);
+  font-weight: 600;
+}
+
 /* Every other icon-bearing button in this file sizes its own svg explicitly (see .locate-btn svg,
    .oportunidad-toggle-btn svg, etc.) — without it, an inline svg with no width/height attribute
    falls back to the SVG spec's own default intrinsic size (300x150), which a width:100% button

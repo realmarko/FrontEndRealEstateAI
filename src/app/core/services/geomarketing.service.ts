@@ -226,12 +226,19 @@ export class GeomarketingService {
   private readonly availableOportunidadGirosSignal = signal<string[]>([]);
   readonly availableOportunidadGiros = this.availableOportunidadGirosSignal.asReadonly();
 
+  private readonly oportunidadComputedDatesSignal = signal<Record<string, string>>({});
+  readonly oportunidadComputedDates = this.oportunidadComputedDatesSignal.asReadonly();
+
   constructor() {
     this.listStates().subscribe((list) => this.statesSignal.set(list));
     this.listMunicipalities().subscribe((list) => this.municipalitiesSignal.set(list));
     this.http
       .get<string[]>(`${this.apiUrl}/oportunidad/available-giros`)
       .subscribe((keys) => this.availableOportunidadGirosSignal.set(keys));
+    // Only a caption on the map: if it fails, the date just isn't shown.
+    this.http
+      .get<Record<string, string>>(`${this.apiUrl}/oportunidad/computed-dates`)
+      .subscribe({ next: (dates) => this.oportunidadComputedDatesSignal.set(dates), error: () => {} });
   }
 
   // Counts INEGI DENUE-registered businesses matching searchTerm within radiusMeters of

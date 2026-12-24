@@ -768,6 +768,11 @@
                   </label>
                 }
               </div>
+              @if (oportunidadComputedDate(); as computedDate) {
+                <p class="oportunidad-date" [class.stale]="computedDate.stale">
+                  {{ (computedDate.stale ? 'map.oportunidadStale' : 'map.oportunidadComputedAt') | translate:{ date: computedDate.label } }}
+                </p>
+              }
               <button type="button" class="btn-secondary oportunidad-prospeccion-btn" (click)="openOportunidadProspeccion()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12" /></svg>
                 {{ 'map.oportunidadProspeccion' | translate }}

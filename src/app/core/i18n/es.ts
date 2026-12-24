@@ -963,6 +963,8 @@ export const es: Record<string, string> = {
   'map.oportunidadVialidadScale': '0 = sin vialidad principal ni transporte público cerca · 50 = solo una de las dos · 100 = ambas',
   'map.oportunidadUnavailable': 'Sin datos suficientes para estimar la demanda de esta zona.',
   'map.oportunidadAnalyzing': 'Analizando demanda estimada…',
+  'map.oportunidadComputedAt': 'Calculado el {{date}}',
+  'map.oportunidadStale': '⚠ Calculado el {{date}}. Puede no reflejar la competencia actual.',
   'map.oportunidadGiroLabel': 'Giro a analizar',
   'map.oportunidadGiroEmpty': 'Aún no hay giros con datos completos para analizar.',
   'map.oportunidadProspeccion': 'Ver lista completa',
