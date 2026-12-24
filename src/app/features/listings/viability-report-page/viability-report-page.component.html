@@ -331,7 +331,12 @@
                 (click)="toggleBusiness(business)"
                 [attr.aria-expanded]="expanded"
               >
-                <span class="business-name">{{ business.displayName }}</span>
+                <span class="business-title">
+                  <span class="business-name">{{ business.displayName }}</span>
+                  @if (business.isChain) {
+                    <span class="chain-tag">{{ 'viabilityPage.chainTag' | translate }}</span>
+                  }
+                </span>
                 <span class="score" [class.good]="business.score > 80" [class.medium]="business.score >= 40 && business.score <= 80" [class.low]="business.score < 40">{{ business.score }}%</span>
                 <svg class="chevron" [class.open]="expanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>

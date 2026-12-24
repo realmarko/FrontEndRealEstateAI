@@ -150,6 +150,23 @@ const PROPERTY_TYPE_TO_BUSINESS_TYPE_KEY: Partial<Record<PropertyType, string>> 
   retailSpace: 'local_comercial'
 };
 
+// From this score up a lot counts as fit for a giro.
+const FIT_SCORE = 80;
+
+// The order giros are shown in, shared by the full report and the listing page's teaser (and kept
+// in step with the backend's ViabilityRanking, which orders the PDF): chains the lot is fit for go
+// first, since they are who buys it, then everything by score. The giro matching the listing's own
+// PropertyType only wins a tie, so it never shows a lower score as the best one of its group.
+export function rankBusinesses(businesses: BusinessViability[], propertyType: PropertyType | null | undefined): BusinessViability[] {
+  const isFitChain = (b: BusinessViability) => b.isChain && b.score >= FIT_SCORE;
+  const ranked = [...businesses].sort((a, b) => Number(isFitChain(b)) - Number(isFitChain(a)) || b.score - a.score);
+  const matchKey = matchingBusinessTypeKey(propertyType);
+  const matchIndex = matchKey ? ranked.findIndex((b) => b.key === matchKey) : -1;
+  if (matchIndex <= 0 || isFitChain(ranked[matchIndex]) !== isFitChain(ranked[0]) || ranked[matchIndex].score !== ranked[0].score) return ranked;
+  const [match] = ranked.splice(matchIndex, 1);
+  return [match, ...ranked];
+}
+
 export function matchingBusinessTypeKey(propertyType: PropertyType | null | undefined): string | null {
   return (propertyType != null && PROPERTY_TYPE_TO_BUSINESS_TYPE_KEY[propertyType]) || null;
 }
@@ -498,6 +515,8 @@ export interface NearbyRoad {
 export interface BusinessViability {
   key: string;
   displayName: string;
+  // A commercial chain's giro, shown first when the lot is fit for it (see rankBusinesses).
+  isChain: boolean;
   score: number;
   // Set when a hard-blocker (flood risk, unresolved liens/debts) caps the score below what the
   // passed/applicable ratio alone would give.

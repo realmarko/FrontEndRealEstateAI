@@ -388,6 +388,7 @@ export const es: Record<string, string> = {
   'viabilityPage.legendSecondaryAvenue': 'Avenida secundaria',
   'viabilityPage.kpiLotSize': 'Superficie total',
   'viabilityPage.kpiBestFit': 'Mejor viabilidad',
+  'viabilityPage.chainTag': 'Cadena comercial',
   'viabilityPage.factSheetTitle': 'Ficha técnica del predio',
   'viabilityPage.factTypology': 'Tipología',
   'viabilityPage.factStatus': 'Estatus',

@@ -434,6 +434,7 @@ export interface NearbyRoadDto {
 export interface BusinessViabilityDto {
   key: string;
   displayName: string;
+  isChain: boolean;
   score: number;
   scoreCapReason: string | null;
   checks: ViabilityCheckDto[];
@@ -480,6 +481,7 @@ export function viabilityAnalysisFromDto(dto: ViabilityAnalysisDto): ViabilityAn
     businesses: dto.businesses.map((b) => ({
       key: b.key,
       displayName: b.displayName,
+      isChain: b.isChain,
       score: b.score,
       scoreCapReason: b.scoreCapReason,
       checks: b.checks.map((c) => ({ label: c.label, passed: c.passed, detail: c.detail })),

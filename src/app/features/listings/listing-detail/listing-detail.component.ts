@@ -28,7 +28,7 @@ import {
   isHouseOrApartmentPropertyType,
   isLandOrCommercialPropertyType,
   isPureLandPropertyType,
-  matchingBusinessTypeKey
+  rankBusinesses
 } from '../../../core/models/listing.model';
 import { loadGoogleMaps } from '../../../core/utils/load-google-maps';
 import { ContactFormValue, ContactModalComponent } from '../../../shared/components/contact-modal/contact-modal.component';
@@ -260,18 +260,11 @@ export class ListingDetailComponent {
       { labelKey: 'listingDetail.priceComparisonState', zone: comparison.state }
     ];
   });
-  // Same "the property's own declared type wins ties, never a genuinely higher score" rule as the
-  // full report page (viability-report-page's rankedBusinesses) — this teaser must never show a
-  // different winner than the full report a click away, and never show a lower-scoring giro where
-  // the template reads it as the top pick.
-  readonly viabilityTopBusiness = computed(() => {
-    const businesses = this.viabilityAnalysis()?.businesses ?? [];
-    const best = businesses.reduce<(typeof businesses)[number] | null>((best, b) => (!best || b.score > best.score ? b : best), null);
-    if (!best) return null;
-    const matchKey = matchingBusinessTypeKey(this.listing()?.propertyType);
-    const matched = matchKey ? businesses.find((b) => b.key === matchKey) : undefined;
-    return matched && matched.score === best.score ? matched : best;
-  });
+  // Same order as the full report page, so this teaser never shows a different winner than the
+  // report a click away.
+  readonly viabilityTopBusiness = computed(() =>
+    rankBusinesses(this.viabilityAnalysis()?.businesses ?? [], this.listing()?.propertyType)[0] ?? null
+  );
   // Nearby-summary chips for the commercial/land teaser — each POI category (schools/malls/
   // hospitals/gas stations/...) the same viabilityAnalysis() already carries, pre-grouped by the
   // backend, so this card costs no extra request.

@@ -507,6 +507,25 @@ h1 {
   cursor: pointer;
 }
 
+/* The tag drops under the name when a narrow screen has no room for both on one line. */
+.business-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.chain-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--ink);
+}
+
 .business-name {
   margin: 0;
   font-size: 1.1rem;
