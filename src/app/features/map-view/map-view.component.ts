@@ -1197,6 +1197,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // Fetched once per map load regardless of showFraccionamientos (cheap, admin-curated list) so
   // toggling the layer on later just re-renders from this cache instead of re-fetching.
   private fraccionamientoItems: FraccionamientoPublicListItem[] = [];
+  private fraccionamientosLoaded = false;
   private readonly brokerageMarkers = new Map<number, google.maps.Marker>();
   private readonly infrastructureProjectMarkers = new Map<string, google.maps.Marker>();
   // One clusterer per marker type (listings + fraccionamientos + brokerages + infrastructure
@@ -1350,7 +1351,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.waitForGoogleMaps();
+    // Not while prerendering: the script can't load there, and the "couldn't load Google Maps"
+    // message ended up in the served HTML, covering the map until the app became stable.
+    if (this.isBrowser) this.waitForGoogleMaps();
   }
 
   // Network Information API (Chrome/Android; unsupported in Safari/Firefox, where `connection`
@@ -1666,6 +1669,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       next: (result) =>
         this.zone.run(() => {
           this.fraccionamientoItems = result.items;
+          this.fraccionamientosLoaded = true;
           if (this.showFraccionamientos()) this.renderFraccionamientoMarkers(result.items);
         }),
       // Silent failure: the map's core purpose (browsing listings) still works without this
@@ -1680,6 +1684,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.showFraccionamientos.update((visible) => !visible);
     if (this.showFraccionamientos()) {
       this.renderFraccionamientoMarkers(this.fraccionamientoItems);
+      const bounds = this.map?.getBounds();
+      // Not before the list arrives (or if it failed): "none here" would be a guess.
+      if (this.fraccionamientosLoaded && bounds && !this.fraccionamientoItems.some((f) => bounds.contains({ lat: f.latitude, lng: f.longitude }))) {
+        this.notification.info('map.noFraccionamientosHere');
+      }
     } else {
       this.fraccionamientoClusterer?.clearMarkers();
       this.fraccionamientoMarkers.clear();
@@ -2814,6 +2823,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         return next;
       });
       this.clearPoiCategoryMarkers(key);
+      if (!places.length) {
+        this.notification.info('map.noPoiData', { category: this.translation.t(config.labelKey) });
+      }
 
       const markers: google.maps.Marker[] = [];
       for (const place of places) {
@@ -2838,6 +2850,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
             return next;
           });
           this.clearPoiCategoryMarkers(key);
+          this.notification.error('map.poiLoadError', { category: this.translation.t(config.labelKey) });
         }
       }
     });
@@ -3424,7 +3437,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       // just have one overdraw the other, so turning one on clears the others.
       if (this.showAppreciationLayer()) this.toggleAppreciationLayer(false);
       if (this.showOportunidadLayer()) this.toggleOportunidadLayer(false);
-      this.loadAgebsForCurrentBounds();
+      this.loadAgebsForCurrentBounds(true);
       return;
     }
 
@@ -3435,7 +3448,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.agebDataLayer?.forEach((feature) => this.agebDataLayer!.remove(feature));
   }
 
-  private loadAgebsForCurrentBounds(): void {
+  // announceEmpty only for the click that turns the layer on: it also reloads on every pan.
+  private loadAgebsForCurrentBounds(announceEmpty = false): void {
     const bounds = this.map?.getBounds();
     if (!bounds) return;
 
@@ -3450,6 +3464,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         // the visitor has since scrolled away from.
         if (requestId !== this.agebRequestId) return;
         this.renderAgebLayer(agebs);
+        if (announceEmpty) this.notifyIfNoCoverage(agebs);
       }),
       error: () => {
         if (requestId !== this.agebRequestId) return;
@@ -3518,6 +3533,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         if (requestId !== this.appreciationRequestId) return;
         this.loadingAppreciation.set(false);
         this.renderAppreciationLayer(agebs);
+        this.notifyIfNoCoverage(agebs);
       }),
       error: (err: { status?: number }) => this.zone.run(() => {
         if (requestId !== this.appreciationRequestId) return;
@@ -3600,6 +3616,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         if (requestId !== this.roadsRequestId) return;
         this.loadingRoads.set(false);
         this.renderRoadsLayer(roads);
+        this.notifyIfNoCoverage(roads);
       }),
       error: (err: { status?: number }) => this.zone.run(() => {
         if (requestId !== this.roadsRequestId) return;
@@ -3627,6 +3644,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         this.notification.error(err?.status === 400 ? 'map.roadsTooManyZones' : 'map.roadsLoadError');
       })
     });
+  }
+
+  // An empty layer draws nothing, which reads as a broken button unless it says so.
+  private notifyIfNoCoverage(items: unknown[]): void {
+    if (!items.length) this.notification.info('map.noCoverageData');
   }
 
   private renderRoadsLayer(roads: RoadSegment[]): void {
@@ -3744,6 +3766,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         if (requestId !== this.oportunidadRequestId) return;
         this.loadingOportunidad.set(false);
         this.renderOportunidadLayer(agebs);
+        this.notifyIfNoCoverage(agebs);
       }),
       error: (err: { status?: number }) => this.zone.run(() => {
         if (requestId !== this.oportunidadRequestId) return;
@@ -3983,6 +4006,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
             this.loadingCompetitorDensity.set(false);
             this.competitorDensityActive.set(true);
             this.renderCompetitorDensityLayer(agebs, rules.goodMaxCount, rules.moderateMaxCount);
+            this.notifyIfNoCoverage(agebs);
           }),
         error: (err: { status?: number }) =>
           this.zone.run(() => {
