@@ -673,6 +673,8 @@ export interface ListingDraft {
 
 export type FundingFilter = 'cash' | 'bankFinancing' | 'infonavitFovissste';
 
+export type PavedStreetFilter = 'paved' | 'unpaved' | 'unspecified';
+
 // What GET /api/listings can filter by. An absent field doesn't filter.
 export interface ListingFilters {
   listingType?: ListingType;
@@ -680,6 +682,7 @@ export interface ListingFilters {
   viableForBusinessType?: string;
   cornerLot?: boolean;
   vialidadType?: VialidadType;
+  pavedStreet?: PavedStreetFilter;
   funding?: FundingFilter;
   minPrice?: number;
   maxPrice?: number;

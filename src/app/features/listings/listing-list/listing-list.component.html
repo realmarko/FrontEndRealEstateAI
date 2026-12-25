@@ -95,6 +95,18 @@
 
       <select
         class="property-type-field"
+        [value]="pavedStreetFilter()"
+        (change)="setPavedStreetFilter($any($event.target).value)"
+        [attr.aria-label]="'listings.pavedStreetFilter' | translate"
+      >
+        <option value="all">{{ 'listings.pavedStreetFilter' | translate }}</option>
+        <option value="paved">{{ 'listings.pavedStreetPaved' | translate }}</option>
+        <option value="unpaved">{{ 'listings.pavedStreetUnpaved' | translate }}</option>
+        <option value="unspecified">{{ 'listings.pavedStreetUnspecified' | translate }}</option>
+      </select>
+
+      <select
+        class="property-type-field"
         [value]="fundingFilter()"
         (change)="setFundingFilter($any($event.target).value)"
       >

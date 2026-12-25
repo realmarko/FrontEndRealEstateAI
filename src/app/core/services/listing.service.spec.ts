@@ -149,7 +149,7 @@ describe('ListingService', () => {
     let total = 0;
     service
       .search(
-        { listingType: 'rent', cornerLot: false, funding: 'cash', search: '  centro ', minPrice: 5 },
+        { listingType: 'rent', cornerLot: false, pavedStreet: 'unpaved', funding: 'cash', search: '  centro ', minPrice: 5 },
         2,
         24
       )
@@ -163,6 +163,7 @@ describe('ListingService', () => {
     expect(sent).toEqual({
       listingType: '1',
       cornerLot: 'false',
+      pavedStreet: 'unpaved',
       acceptsCashPayment: 'true',
       search: 'centro',
       minPrice: '5',

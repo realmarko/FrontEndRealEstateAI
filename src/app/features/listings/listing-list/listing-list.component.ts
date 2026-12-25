@@ -11,7 +11,7 @@ import { BrokerageService } from '../../../core/services/brokerage.service';
 import { SavedSearchService } from '../../../core/services/saved-search.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { Listing, ListingFilters, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PropertyType, VialidadType } from '../../../core/models/listing.model';
+import { Listing, ListingFilters, ListingType, PROPERTY_TYPE_FILTER_OPTIONS, PavedStreetFilter, PropertyType, VialidadType } from '../../../core/models/listing.model';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { SeoService } from '../../../core/services/seo.service';
 import { TranslationService } from '../../../core/services/translation.service';
@@ -49,6 +49,7 @@ export class ListingListComponent {
   // no new data or backend work was needed, just exposing what's already captured.
   readonly cornerLotFilter = signal<'all' | 'corner' | 'notCorner'>('all');
   readonly vialidadFilter = signal<VialidadType | 'all'>('all');
+  readonly pavedStreetFilter = signal<PavedStreetFilter | 'all'>('all');
   readonly fundingFilter = signal<'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'>('all');
   // Mirrors /mapa's own minPrice/maxPrice/minBeds/minBaths filters (map-view.component.ts). None
   // of these depend on the map (no polygon/bounds involved), unlike municipalityFilter.
@@ -78,6 +79,7 @@ export class ListingListComponent {
     const viability = this.viabilityFilter();
     const cornerLot = this.cornerLotFilter();
     const vialidad = this.vialidadFilter();
+    const pavedStreet = this.pavedStreetFilter();
     const funding = this.fundingFilter();
     const minBeds = this.minBeds();
     const minBaths = this.minBaths();
@@ -87,6 +89,7 @@ export class ListingListComponent {
       viableForBusinessType: viability === 'all' ? undefined : viability,
       cornerLot: cornerLot === 'all' ? undefined : cornerLot === 'corner',
       vialidadType: vialidad === 'all' ? undefined : vialidad,
+      pavedStreet: pavedStreet === 'all' ? undefined : pavedStreet,
       funding: funding === 'all' ? undefined : funding,
       minPrice: this.minPrice() ?? undefined,
       maxPrice: this.maxPrice() ?? undefined,
@@ -223,6 +226,10 @@ export class ListingListComponent {
 
   setVialidadFilter(value: VialidadType | 'all'): void {
     this.vialidadFilter.set(value);
+  }
+
+  setPavedStreetFilter(value: PavedStreetFilter | 'all'): void {
+    this.pavedStreetFilter.set(value);
   }
 
   setFundingFilter(value: 'all' | 'cash' | 'bankFinancing' | 'infonavitFovissste'): void {
