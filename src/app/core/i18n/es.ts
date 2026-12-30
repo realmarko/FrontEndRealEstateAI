@@ -928,6 +928,8 @@ export const es: Record<string, string> = {
   'adminBusinessCriteria.note': 'Los análisis consultan Google solo cuando DENUE no encuentra competidores; en /mapa, con la casilla activa, Google también dibuja los pines. Sin radio, ese giro no evalúa competencia. Los giros viables ya guardados y el puntaje de oportunidad cambian hasta que corras su recálculo.',
   'map.opportunityError': 'No se pudo analizar esta ubicación. Intenta de nuevo.',
   'map.opportunitySourceDenue': 'Fuente: INEGI DENUE (registro oficial)',
+  'map.opportunityUnverifiedTitle': 'Competencia sin verificar',
+  'map.opportunityUnverified': 'DENUE no registra ninguna y no se pudo consultar Google.',
   'map.opportunitySourcePlaces': 'Fuente: Google Places',
   'map.opportunityPopulationDensity': 'Densidad poblacional: {{density}} hab/km² (Censo INEGI {{year}})',
   'map.opportunitySocioeconomicLevel': 'Nivel socioeconómico estimado (INEGI): {{level}}',

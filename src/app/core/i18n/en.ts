@@ -741,6 +741,8 @@ export const en: Record<string, string> = {
   'map.opportunityCompetitorCount': '{{count}} {{category}} within {{radiusKm}} km',
   'map.opportunityError': "Couldn't analyze this location. Please try again.",
   'map.opportunitySourceDenue': 'Source: INEGI DENUE (official registry)',
+  'map.opportunityUnverifiedTitle': 'Competition not verified',
+  'map.opportunityUnverified': 'DENUE lists none and Google could not be checked.',
   'map.opportunitySourcePlaces': 'Source: Google Places',
   'map.opportunityPopulationDensity': 'Population density: {{density}} people/km² (INEGI Census {{year}})',
   'map.opportunitySocioeconomicLevel': 'Estimated socioeconomic level (INEGI): {{level}}',

@@ -419,9 +419,9 @@ interface OpportunityLevel {
 }
 
 interface OpportunityAnalysisResult {
-  count: number;
+  count: number | null; // null: could not be verified
   level: OpportunityLevel;
-  source: 'denue' | 'places';
+  source: 'denue' | 'places' | null;
   population: PopulationDensity | null;
 }
 
@@ -637,6 +637,8 @@ const OPPORTUNITY_TO_POI_CATEGORY_KEY: Record<OpportunityCategoryKey, PoiCategor
 // separate billed call with a mandatory ~2s delay before Google will serve it) — for a traffic
 // light this coarse, treating "20 found" the same as "37 found" (both land in the top band) is
 // an acceptable approximation, so pagination isn't pursued here.
+const UNVERIFIED_LEVEL: OpportunityLevel = { color: '#6b7280', labelKey: 'map.opportunityUnverifiedTitle' };
+
 function opportunityLevel(competitorCount: number, config: { goodMaxCount: number; moderateMaxCount: number }): OpportunityLevel {
   if (competitorCount <= config.goodMaxCount) return { color: '#16a34a', labelKey: 'map.opportunityGood' };
   if (competitorCount <= config.moderateMaxCount) return { color: '#ca8a04', labelKey: 'map.opportunityModerate' };
@@ -2427,6 +2429,15 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       // DENUE's registry lags real openings (Tiendas 3B above all), so a DENUE 0 doesn't mean there is
       // nothing: the Places count, asked for above only in that case, wins over it.
       const denueFound = denueCount !== null && denueCount > 0;
+      // And when Google couldn't answer, nothing is known: the circle is drawn in grey with no count
+      // and no rating, rather than a 0 that would read as a good opportunity.
+      if (usesGoogle && !denueFound && placesCount === null) {
+        const unverified: OpportunityAnalysisResult = { count: null, level: UNVERIFIED_LEVEL, source: null, population };
+        this.opportunityResult.set(unverified);
+        this.drawOpportunityCircle(position, unverified, radiusMeters, config.icon, this.translation.t(config.pluralLabelKey));
+        this.clearOpportunityCompetitorMarkers();
+        return;
+      }
       const usePlaces = !denueFound && placesCount !== null;
       const source: 'denue' | 'places' = usePlaces ? 'places' : 'denue';
       const count = usePlaces ? placesCount! : (denueCount ?? 0);
@@ -2554,12 +2565,17 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
 
     const label = this.translation.t(level.labelKey);
-    const countLabel = this.translation.t('map.opportunityCompetitorCount', {
-      count,
-      category: categoryPluralLabel,
-      radiusKm: radiusMeters / 1000
-    });
-    const sourceLabel = this.translation.t(source === 'denue' ? 'map.opportunitySourceDenue' : 'map.opportunitySourcePlaces');
+    const countLabel =
+      count === null
+        ? this.translation.t('map.opportunityUnverified')
+        : this.translation.t('map.opportunityCompetitorCount', {
+            count,
+            category: categoryPluralLabel,
+            radiusKm: radiusMeters / 1000
+          });
+    const sourceLine = source
+      ? `<br><span class="opportunity-source">${this.translation.t(source === 'denue' ? 'map.opportunitySourceDenue' : 'map.opportunitySourcePlaces')}</span>`
+      : '';
     // Population is INEGI Census 2020 data, imported once for Puebla state only (see
     // AgebPopulation) — null anywhere else, which is expected coverage, not a failure, so it's
     // simply omitted rather than shown as an error line.
@@ -2579,7 +2595,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       ? `<br>${this.translation.t('map.opportunitySocioeconomicLevel', { level: this.translation.t(socioeconomicLevelKey) })}`
       : '';
     this.infoWindow?.setContent(
-      `<div class="opportunity-info"><strong>${label}</strong><br>${countLabel}<br><span class="opportunity-source">${sourceLabel}</span>${populationLine}${socioeconomicLine}</div>`
+      `<div class="opportunity-info"><strong>${label}</strong><br>${countLabel}${sourceLine}${populationLine}${socioeconomicLine}</div>`
     );
     this.infoWindow?.setPosition(position);
     this.infoWindow?.open(this.map);

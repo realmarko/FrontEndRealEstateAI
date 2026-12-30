@@ -5,7 +5,7 @@ import { MapViewComponent } from './map-view.component';
 // stub instead of a full component with a real Google map.
 describe('MapViewComponent opportunity count source', () => {
   async function analyze(denue: number | null, places: number | null, usesGoogle = true) {
-    let result: { count: number; source: string } | undefined;
+    let result: { count: number | null; source: string | null } | undefined;
     let placesCalls = 0;
     let pinCalls = 0;
     let denuePins = 0;
@@ -21,7 +21,7 @@ describe('MapViewComponent opportunity count source', () => {
       searchPlacesCount: () => (placesCalls++, Promise.resolve(places)),
       searchDenue: () => Promise.resolve({ count: denue, places: Array.from({ length: denue ?? 0 }, () => ({ name: 'x', lat: 19, lng: -98 })) }),
       searchPopulationDensity: () => Promise.resolve(null),
-      opportunityResult: { set: (value: { count: number; source: string }) => (result = value) },
+      opportunityResult: { set: (value: { count: number | null; source: string | null }) => (result = value) },
       drawOpportunityCircle: () => {},
       loadOpportunityCompetitorMarkers: () => pinCalls++,
       drawOpportunityCompetitorMarkers: (places: unknown[]) => (denuePins += places.length),
@@ -37,6 +37,10 @@ describe('MapViewComponent opportunity count source', () => {
 
   it('falls back to Google when DENUE found nothing', async () => {
     expect(await analyze(0, 3)).toEqual({ count: 3, source: 'places', placesCalls: 1, pinCalls: 1, denuePins: 0 });
+  });
+
+  it('reports the area as unverified, rather than 0, when Google could not be asked', async () => {
+    expect(await analyze(0, null)).toEqual({ count: null, source: null, placesCalls: 1, pinCalls: 0, denuePins: 0 });
   });
 
   it('never asks Google for a giro that does not use it', async () => {
