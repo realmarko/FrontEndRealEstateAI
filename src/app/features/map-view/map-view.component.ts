@@ -21,6 +21,7 @@ import {
   GeomarketingService,
   MunicipalityListItem,
   Oportunidad,
+  PoiPlace,
   PopulationDensity,
   RoadSegment,
   SocioeconomicLevel
@@ -2393,10 +2394,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
     this.opportunityLoadingToast = this.notification.loading('map.analyzing');
 
-    const [{ denueCount, placesCount }, population] = await Promise.all([
+    const [{ denueCount, denuePlaces, placesCount }, population] = await Promise.all([
       // DENUE first (free); Google (billed) only when it found nothing and the giro allows it.
-      this.searchDenueCount(position, radiusMeters, config.denueSearchTerm).then(async (denueCount) => ({
+      this.searchDenue(position, radiusMeters, config.denueSearchTerm).then(async ({ count: denueCount, places: denuePlaces }) => ({
         denueCount,
+        denuePlaces,
         placesCount:
           usesGoogle && !denueCount ? await this.searchPlacesCount(position, radiusMeters, config.denueSearchTerm) : null
       })),
@@ -2425,19 +2427,19 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       const result: OpportunityAnalysisResult = { count, level, source, population };
       this.opportunityResult.set(result);
       this.drawOpportunityCircle(position, result, radiusMeters, config.icon, this.translation.t(config.pluralLabelKey));
-      // The pins come from Google, so a giro that doesn't use it shows only the count.
-      if (usesGoogle) this.loadOpportunityCompetitorMarkers(requestId, position, radiusMeters, config);
-      else this.clearOpportunityCompetitorMarkers();
+      // Same rule as the count: DENUE's own businesses when it found any, Google (billed) only when it
+      // didn't. A giro that doesn't use Google shows only the count.
+      if (!usesGoogle) this.clearOpportunityCompetitorMarkers();
+      else if (denueFound && denuePlaces.length) this.drawOpportunityCompetitorMarkers(denuePlaces, config);
+      else this.loadOpportunityCompetitorMarkers(requestId, position, radiusMeters, config);
     });
   }
 
-  // Draws the actual competitors analyzeOpportunity's count refers to, so "2 OXXOs en 500 m"
-  // isn't just a number — reuses the POI checklist's own Places-backed lookup
-  // (GeomarketingService.poiCategory, same cached backend call) via
-  // OPPORTUNITY_TO_POI_CATEGORY_KEY rather than adding a second places-fetching endpoint. The
-  // count badge stays driven by DENUE/Places (searchDenueCount/searchPlacesCount above) — Places
-  // alone can return a slightly different count than that combined result, which is an accepted
-  // cosmetic mismatch, not a bug: these pins are "roughly where", not a second authoritative count.
+  // Google's pins for when DENUE found nothing (or couldn't be reached) — reuses the POI
+  // checklist's own lookup (GeomarketingService.poiCategory, same cached backend call) via
+  // OPPORTUNITY_TO_POI_CATEGORY_KEY rather than adding a second places-fetching endpoint. Its
+  // query differs slightly from the count's, so pins and count may not match exactly: these pins
+  // are "roughly where", not a second authoritative count.
   private loadOpportunityCompetitorMarkers(requestId: number, position: google.maps.LatLngLiteral, radiusMeters: number, config: OpportunityCategoryConfig): void {
     if (!this.map) return;
     const poiKey = OPPORTUNITY_TO_POI_CATEGORY_KEY[config.key];
@@ -2447,16 +2449,22 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         // A newer analyzeOpportunity call (new click, or category switched) already took over —
         // drop this response instead of drawing pins for a radius that's no longer shown.
         if (requestId !== this.infoWindowGeneration) return;
-        this.clearOpportunityCompetitorMarkers();
-        this.opportunityCompetitorMarkers = places.map((place) => {
-          const marker = new google.maps.Marker({ position: { lat: place.lat, lng: place.lng }, map: this.map, title: place.name, icon: config.icon });
-          marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(place.name, marker)));
-          return marker;
-        });
+        this.drawOpportunityCompetitorMarkers(places, config);
       },
       // Silently leaves no pins (the count badge from analyzeOpportunity still shows) — same
-      // "one source down isn't exceptional" treatment as searchPlacesCount/searchDenueCount above.
+      // "one source down isn't exceptional" treatment as searchPlacesCount/searchDenue.
       error: () => {}
+    });
+  }
+
+  // Draws the actual competitors analyzeOpportunity's count refers to, so "2 OXXOs en 500 m"
+  // isn't just a number.
+  private drawOpportunityCompetitorMarkers(places: PoiPlace[], config: OpportunityCategoryConfig): void {
+    this.clearOpportunityCompetitorMarkers();
+    this.opportunityCompetitorMarkers = places.map((place) => {
+      const marker = new google.maps.Marker({ position: { lat: place.lat, lng: place.lng }, map: this.map, title: place.name, icon: config.icon });
+      marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(place.name, marker)));
+      return marker;
     });
   }
 
@@ -2480,10 +2488,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       .catch(() => null);
   }
 
-  private searchDenueCount(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<number | null> {
+  private searchDenue(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<{ count: number | null; places: PoiPlace[] }> {
     return firstValueFrom(this.geomarketingService.businessDensity(searchTerm, position.lat, position.lng, radiusMeters))
-      .then((result) => result.count)
-      .catch(() => null);
+      .then((result) => ({ count: result.count, places: result.places ?? [] }))
+      .catch(() => ({ count: null, places: [] }));
   }
 
   // Resolves to null both on error and on the (expected, not exceptional) 404 for a point

@@ -8,6 +8,7 @@ describe('MapViewComponent opportunity count source', () => {
     let result: { count: number; source: string } | undefined;
     let placesCalls = 0;
     let pinCalls = 0;
+    let denuePins = 0;
     const stub = {
       map: {},
       infoWindowGeneration: 0,
@@ -18,26 +19,27 @@ describe('MapViewComponent opportunity count source', () => {
       translation: { t: (key: string) => key },
       zone: { run: (fn: () => void) => fn() },
       searchPlacesCount: () => (placesCalls++, Promise.resolve(places)),
-      searchDenueCount: () => Promise.resolve(denue),
+      searchDenue: () => Promise.resolve({ count: denue, places: Array.from({ length: denue ?? 0 }, () => ({ name: 'x', lat: 19, lng: -98 })) }),
       searchPopulationDensity: () => Promise.resolve(null),
       opportunityResult: { set: (value: { count: number; source: string }) => (result = value) },
       drawOpportunityCircle: () => {},
       loadOpportunityCompetitorMarkers: () => pinCalls++,
+      drawOpportunityCompetitorMarkers: (places: unknown[]) => (denuePins += places.length),
       clearOpportunityCompetitorMarkers: () => {}
     };
     await (MapViewComponent.prototype as any).analyzeOpportunity.call(stub, { lat: () => 19, lng: () => -98 });
-    return { count: result!.count, source: result!.source, placesCalls, pinCalls };
+    return { count: result!.count, source: result!.source, placesCalls, pinCalls, denuePins };
   }
 
-  it('does not ask Google when DENUE found competitors', async () => {
-    expect(await analyze(1, 3)).toEqual({ count: 1, source: 'denue', placesCalls: 0, pinCalls: 1 });
+  it('does not ask Google, for the count or the pins, when DENUE found competitors', async () => {
+    expect(await analyze(2, 3)).toEqual({ count: 2, source: 'denue', placesCalls: 0, pinCalls: 0, denuePins: 2 });
   });
 
   it('falls back to Google when DENUE found nothing', async () => {
-    expect(await analyze(0, 3)).toEqual({ count: 3, source: 'places', placesCalls: 1, pinCalls: 1 });
+    expect(await analyze(0, 3)).toEqual({ count: 3, source: 'places', placesCalls: 1, pinCalls: 1, denuePins: 0 });
   });
 
   it('never asks Google for a giro that does not use it', async () => {
-    expect(await analyze(0, 3, false)).toEqual({ count: 0, source: 'denue', placesCalls: 0, pinCalls: 0 });
+    expect(await analyze(0, 3, false)).toEqual({ count: 0, source: 'denue', placesCalls: 0, pinCalls: 0, denuePins: 0 });
   });
 });
