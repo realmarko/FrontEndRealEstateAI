@@ -27,7 +27,7 @@ describe('ViabilityReportPageComponent reliability', () => {
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { paramMap: params } },
         { provide: SeoService, useValue: seo },
-        { provide: AuthService, useValue: { isAdmin: () => false, isOwnerOf: () => false } },
+        { provide: AuthService, useValue: { isAdmin: () => false, isOwnerOf: () => false, isAuthenticated: () => true } },
         { provide: NotificationService, useValue: jasmine.createSpyObj<NotificationService>('NotificationService', ['error', 'loading', 'dismiss']) },
         { provide: TranslationService, useValue: { t: (key: string) => key, path: () => '/x' } }
       ]

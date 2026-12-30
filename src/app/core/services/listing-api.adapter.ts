@@ -435,6 +435,7 @@ export interface BusinessViabilityDto {
   key: string;
   displayName: string;
   isChain: boolean;
+  competitionUnverified: boolean;
   score: number;
   scoreCapReason: string | null;
   checks: ViabilityCheckDto[];
@@ -456,6 +457,7 @@ export interface ViabilityAnalysisDto {
   socioeconomicScore: number | null;
   populationDataAvailable: boolean;
   businesses: BusinessViabilityDto[];
+  hiddenBusinesses?: number;
   poiProximity: PoiCategoryResultDto[];
   nearbyTransit: TrafficGeneratorDto[];
   transitDataUnavailable: boolean;
@@ -478,10 +480,12 @@ export function viabilityAnalysisFromDto(dto: ViabilityAnalysisDto): ViabilityAn
     catchmentBarrierFraction: dto.catchmentBarrierFraction,
     socioeconomicScore: dto.socioeconomicScore,
     populationDataAvailable: dto.populationDataAvailable,
+    hiddenBusinesses: dto.hiddenBusinesses,
     businesses: dto.businesses.map((b) => ({
       key: b.key,
       displayName: b.displayName,
       isChain: b.isChain,
+      competitionUnverified: b.competitionUnverified,
       score: b.score,
       scoreCapReason: b.scoreCapReason,
       checks: b.checks.map((c) => ({ label: c.label, passed: c.passed, detail: c.detail })),

@@ -688,3 +688,25 @@ h1 {
 .primary-link:hover {
   background: var(--gold-hover);
 }
+
+.verify-competition {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: 8px;
+  background: var(--gold);
+  color: var(--on-gold);
+  font: inherit;
+  cursor: pointer;
+}
+
+.verify-competition:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.verify-competition[aria-disabled='true'],
+.download-pdf-cta[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

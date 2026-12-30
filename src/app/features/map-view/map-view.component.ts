@@ -223,6 +223,13 @@ interface PoiCategoryConfig {
 }
 
 
+// The layers answered by Google Places (the rest come from DENUE), for registered users only.
+// Mirrors GeomarketingController's PoiCategoryTypes and PoiCategoryQueries.
+const GOOGLE_POI_KEYS = new Set<string>([
+  'schools', 'pharmacies', 'gyms', 'hospitals', 'malls', 'parks', 'banks', 'gasStations', 'transitStops',
+  'daycare', 'sportsCenters', 'oxxo', 'walmart', 'chedraui', 'chedrauiSelecto', 'superChe', 'tiendas3b'
+]);
+
 // key, group, badge background, badge text color, initials.
 const CHAIN_LAYERS: [PoiCategoryKey, PoiGroupKey, string, string, string][] = [
   ['pharmacy_guadalajara', 'health', '#c8102e', '#ffffff', 'FG'],
@@ -2768,7 +2775,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // Searches once per check, not on every pan/zoom — each search is a billed Places API call,
   // so refreshing continuously as the map moves would be needlessly expensive. Uncheck/check
   // again (or a future dedicated "refresh" affordance) re-searches the current view.
+  protected isPoiLocked(key: PoiCategoryKey): boolean {
+    return GOOGLE_POI_KEYS.has(key) && !this.auth.isAuthenticated();
+  }
+
   togglePoiCategory(key: PoiCategoryKey, checked: boolean): void {
+    if (checked && this.isPoiLocked(key)) return;
+
     this.checkedPoiCategories.update((set) => {
       const next = new Set(set);
       if (checked) {
@@ -3137,6 +3150,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // is active also stops click-to-analyze mode — closing the tool reads as "I'm done with this,"
   // so leaving the map silently still in analyze mode after would be surprising.
   toggleOpportunityChecklist(): void {
+    // Saturation can end up asking Google, so it is for registered users.
+    if (!this.showOpportunityChecklist() && !this.auth.isAuthenticated()) return;
+
     if (this.showOpportunityChecklist()) {
       this.closeOpportunityPicker();
       return;

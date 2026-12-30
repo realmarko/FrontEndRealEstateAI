@@ -514,6 +514,8 @@ export interface NearbyRoad {
 
 export interface BusinessViability {
   key: string;
+  // DENUE found no competitor and Google has not been asked about this giro yet.
+  competitionUnverified?: boolean;
   displayName: string;
   // A commercial chain's giro, shown first when the lot is fit for it (see rankBusinesses).
   isChain: boolean;
@@ -551,6 +553,7 @@ export interface ViabilityAnalysis {
   socioeconomicScore: number | null;
   populationDataAvailable: boolean;
   businesses: BusinessViability[];
+  hiddenBusinesses?: number;
   // "Qué hay cerca" — replaced trafficGenerators (2026-12-01): same DENUE categories, now a
   // 500 m/1000 m count table instead of a capped named list.
   poiProximity: PoiCategoryResult[];

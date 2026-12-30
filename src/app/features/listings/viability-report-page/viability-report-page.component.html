@@ -44,6 +44,9 @@
             <app-score-donut [score]="top.score" />
             <span class="kpi-best-fit-name">{{ top.displayName }}</span>
           </div>
+          @if (top.competitionUnverified) {
+            <span class="kpi-sub">{{ 'viabilityPage.unverified' | translate }}</span>
+          }
         } @else {
           <span class="kpi-value kpi-unavailable">…</span>
         }
@@ -78,7 +81,13 @@
       </div>
     </div>
 
-    <button type="button" class="primary-link download-pdf-cta" (click)="downloadViabilityReportPdf()">
+    <button
+      type="button"
+      class="primary-link download-pdf-cta"
+      [attr.aria-disabled]="!auth.isAuthenticated()"
+      [appTooltip]="auth.isAuthenticated() ? '' : 'common.registeredOnly'"
+      (click)="downloadViabilityReportPdf()"
+    >
       {{ 'viabilityPage.downloadPdfCta' | translate }}
     </button>
 
@@ -320,6 +329,13 @@
         </div>
       }
 
+      @if (analysisValue.hiddenBusinesses) {
+        <p class="status">
+          {{ 'viabilityPage.moreGiros' | translate: { count: analysisValue.hiddenBusinesses } }}
+          <a [routerLink]="translation.path('register')">{{ 'viabilityPage.register' | translate }}</a>
+        </p>
+      }
+
       @if (rankedBusinesses().length) {
         <div class="business-accordion">
           @for (business of rankedBusinesses(); track business.key; let i = $index) {
@@ -336,6 +352,9 @@
                   @if (business.isChain) {
                     <span class="chain-tag">{{ 'viabilityPage.chainTag' | translate }}</span>
                   }
+                  @if (business.competitionUnverified) {
+                    <span class="chain-tag">{{ 'viabilityPage.unverified' | translate }}</span>
+                  }
                 </span>
                 <span class="score" [class.good]="business.score > 80" [class.medium]="business.score >= 40 && business.score <= 80" [class.low]="business.score < 40">{{ business.score }}%</span>
                 <svg class="chevron" [class.open]="expanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -343,6 +362,19 @@
 
               @if (expanded) {
                 <div class="business-item-body">
+                  @if (business.competitionUnverified) {
+                    <button
+                      type="button"
+                      class="verify-competition"
+                      [disabled]="verifyingKey() !== null"
+                      [attr.aria-disabled]="!auth.isAuthenticated()"
+                      [appTooltip]="auth.isAuthenticated() ? '' : 'common.registeredOnly'"
+                      (click)="verifyCompetition(business.key)"
+                    >
+                      {{ (verifyingKey() === business.key ? 'viabilityPage.verifying' : 'viabilityPage.verifyCompetition') | translate }}
+                    </button>
+                  }
+
                   @if (business.scoreCapReason) {
                     <p class="score-cap-reason">{{ business.scoreCapReason }}</p>
                   }

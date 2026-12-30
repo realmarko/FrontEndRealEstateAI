@@ -398,7 +398,9 @@
                   role="menuitem"
                   [class.active]="showOpportunityChecklist()"
                   [attr.aria-pressed]="showOpportunityChecklist()"
-                  (click)="toggleOpportunityChecklist(); closeToolsMenu()"
+                  [attr.aria-disabled]="!auth.isAuthenticated()"
+                  [appTooltip]="auth.isAuthenticated() ? '' : 'common.registeredOnly'"
+                  (click)="toggleOpportunityChecklist(); auth.isAuthenticated() && closeToolsMenu()"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><path d="M12 12l6-3" />
@@ -458,7 +460,11 @@
                 <span class="map-sheet-group-title">{{ group.labelKey | translate }}</span>
                 <div class="map-sheet-grid">
                   @for (category of poiCategoriesInGroup(group.key); track category.key) {
-                    <label class="map-sheet-pill poi-checklist-item">
+                    <label
+                      class="map-sheet-pill poi-checklist-item"
+                      [class.locked]="isPoiLocked(category.key)"
+                      [appTooltip]="isPoiLocked(category.key) ? 'common.registeredOnly' : ''"
+                    >
                       <img class="map-sheet-pill-icon" [src]="category.icon.url" alt="" />
                       <span class="map-sheet-pill-label">
                         {{ category.labelKey | translate }}
@@ -470,6 +476,7 @@
                         [attr.id]="'map-poi-category-' + category.key"
                         type="checkbox"
                         [checked]="checkedPoiCategories().has(category.key)"
+                        [disabled]="isPoiLocked(category.key)"
                         (change)="togglePoiCategory(category.key, $any($event.target).checked)"
                       />
                     </label>

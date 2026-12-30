@@ -1,10 +1,10 @@
+import { TooltipDirective } from '../../../shared/directives/tooltip.directive';
 import { Component, DestroyRef, ElementRef, Injector, ViewChild, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveToast } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import { ListingService } from '../../../core/services/listing.service';
 import { SeoService } from '../../../core/services/seo.service';
@@ -24,14 +24,14 @@ import { ScoreDonutComponent } from '../../../shared/components/score-donut/scor
 @Component({
   selector: 'app-viability-report-page',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, TranslatePipe, ScoreDonutComponent],
+  imports: [DecimalPipe, RouterLink, TranslatePipe, ScoreDonutComponent, TooltipDirective],
   templateUrl: './viability-report-page.component.html',
   styleUrl: './viability-report-page.component.css'
 })
 export class ViabilityReportPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly listingService = inject(ListingService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly seo = inject(SeoService);
   private readonly notification = inject(NotificationService);
   private readonly injector = inject(Injector);
@@ -155,6 +155,30 @@ export class ViabilityReportPageComponent {
       next.add(business.key);
     }
     this.expandedBusinessKeys.set(next);
+  }
+
+  // The giro being checked against Google, to disable its button meanwhile.
+  readonly verifyingKey = signal<string | null>(null);
+
+  // Asks Google about this one giro and swaps in just its result, so giros already verified keep
+  // theirs.
+  protected verifyCompetition(key: string): void {
+    if (this.verifyingKey() || !this.auth.isAuthenticated()) return;
+    this.verifyingKey.set(key);
+
+    this.requests.add(this.listingService.getViabilityPreview(this.id, key).subscribe({
+      next: (fresh) => {
+        this.verifyingKey.set(null);
+        const verified = fresh.businesses.find((b) => b.key === key);
+        if (!verified) return;
+        this.analysis.update((a) => a && { ...a, businesses: a.businesses.map((b) => (b.key === key ? verified : b)) });
+        if (verified.competitionUnverified) this.notification.error('viabilityPage.verifyError');
+      },
+      error: () => {
+        this.verifyingKey.set(null);
+        this.notification.error('viabilityPage.verifyError');
+      }
+    }));
   }
 
   protected infrastructureProjectTypeLabel(type: string): string {
@@ -291,6 +315,7 @@ export class ViabilityReportPageComponent {
     this.analysis.set(null);
     this.loadingAnalysis.set(false);
     this.analysisError.set(false);
+    this.verifyingKey.set(null);
     this.expandedBusinessKeys.set(new Set());
 
     for (const polyline of this.polylines) polyline.setMap(null);
@@ -445,11 +470,21 @@ export class ViabilityReportPageComponent {
     this.viabilityLoadingToast = null;
   }
 
-  // Direct, ungated download — a plain GET the browser can navigate to on its own, same pattern
-  // as listing-detail's qrCodeUrl for the fact-sheet PDF. No Observable/blob juggling needed
-  // here since there's no request body to send (unlike the old lead-capture POST flow this
-  // button replaces).
+  // Fetched with the session token (a plain navigation carries none), then saved as a file.
   downloadViabilityReportPdf(): void {
-    window.open(`${environment.apiUrl}/listings/${this.id}/viability-report-pdf`, '_blank');
+    if (!this.auth.isAuthenticated()) return;
+
+    const id = this.id;
+    this.requests.add(this.listingService.viabilityReportPdf(id).subscribe({
+      next: (pdf) => {
+        const url = URL.createObjectURL(pdf);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `viabilidad-comercial-${id}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.notification.error('listingDetail.viabilityError')
+    }));
   }
 }

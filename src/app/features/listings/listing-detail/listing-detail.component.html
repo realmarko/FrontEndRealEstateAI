@@ -455,6 +455,8 @@
                 </li>
               }
             </ul>
+          } @else if (schoolsLoaded() && !auth.isAuthenticated()) {
+            <p class="no-schools">{{ 'common.registeredOnly' | translate }}</p>
           } @else if (schoolsLoaded()) {
             <p class="no-schools">{{ 'listingDetail.noSchoolsFound' | translate }}</p>
           }
@@ -573,6 +575,9 @@
                     <app-score-donut [score]="topBusiness.score" />
                   </div>
                   <p class="viability-reason">{{ 'listingDetail.viabilityBestFit' | translate }}</p>
+                  @if (topBusiness.competitionUnverified) {
+                    <p class="nearby-note">{{ 'viabilityPage.unverified' | translate }}</p>
+                  }
                   @if (topBusiness.nearbyCompetitors.length) {
                     <p class="nearby-note">{{ 'listingDetail.nearbySameTypeBusinesses' | translate: { count: topBusiness.nearbyCompetitors.length } }}</p>
                   }

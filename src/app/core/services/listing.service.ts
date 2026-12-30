@@ -145,11 +145,16 @@ export class ListingService {
     return this.http.post<void>(`${this.apiUrl}/${id}/viability-recompute`, {});
   }
 
-  // The free, ungated half of the "Reporte de Viabilidad Comercial" lead magnet — every business
-  // type's fit score + why, shown directly on the page. Only listings.component checks whether
-  // the listing's own property type is eligible before calling this (404s otherwise).
-  getViabilityPreview(id: string): Observable<ViabilityAnalysis> {
-    return this.http.get<ViabilityAnalysisDto>(`${this.apiUrl}/${id}/viability-preview`).pipe(map(viabilityAnalysisFromDto));
+  // Registered users only.
+  viabilityReportPdf(id: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/viability-report-pdf`, { responseType: 'blob' });
+  }
+
+  // Every business type's fit score + why (anonymous visitors get 3 of them). With a giro, that one is
+  // also checked against Google Places. 404s for a property type that isn't eligible.
+  getViabilityPreview(id: string, giro?: string): Observable<ViabilityAnalysis> {
+    const params: Record<string, string> = giro ? { giro } : {};
+    return this.http.get<ViabilityAnalysisDto>(`${this.apiUrl}/${id}/viability-preview`, { params }).pipe(map(viabilityAnalysisFromDto));
   }
 
   // Admin-only price/m² roll-up by State/City/Colonia — see PricePerSqmStat's own doc comment
