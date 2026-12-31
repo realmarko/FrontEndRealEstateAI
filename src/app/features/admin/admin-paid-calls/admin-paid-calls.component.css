@@ -1,5 +1,8 @@
 .usage { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
 .error { padding: 10px 14px; border: 1px solid #a8342a; border-radius: 8px; color: #a8342a; }
+.totals { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.totals li { display: flex; flex-direction: column; min-width: 160px; padding: 12px 16px; border: 1px solid #1f3a5f; border-radius: 8px; }
+.totals strong { font-size: 2rem; color: #1f3a5f; }
 .quotas { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
 .quotas li { display: flex; flex-direction: column; padding: 10px 14px; border: 1px solid #dcd8ce; border-radius: 8px; }
 .groups { display: flex; gap: 8px; margin: 16px 0; }

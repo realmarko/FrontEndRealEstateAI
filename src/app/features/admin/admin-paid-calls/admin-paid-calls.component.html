@@ -7,6 +7,16 @@
   }
 
   @if (data(); as usage) {
+    <ul class="totals">
+      @for (total of usage.totals; track total.range) {
+        <li>
+          <span>{{ 'paidCalls.total.' + total.range | translate }}</span>
+          <strong>{{ total.accepted }}</strong>
+          <small>{{ 'paidCalls.totalOther' | translate: { rejected: total.rejected, failed: total.failed } }}</small>
+        </li>
+      }
+    </ul>
+
     <ul class="quotas">
       @for (quota of usage.quotas; track quota.method) {
         <li>

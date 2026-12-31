@@ -1,5 +1,9 @@
 export const en: Record<string, string> = {
   'nav.adminPaidCalls': 'Billed requests',
+  'paidCalls.total.today': 'Today',
+  'paidCalls.total.week': 'This week',
+  'paidCalls.total.month': 'This month',
+  'paidCalls.totalOther': 'Rejected: {{rejected}}. Errored: {{failed}}',
   'paidCalls.title': 'Billed request statistics',
   'paidCalls.intro': 'Requests the server sent to billed services. Map loads and address lookups made by the browser are not included. Counting starts the day this was installed.',
   'paidCalls.errorLoad': 'The requests could not be loaded.',

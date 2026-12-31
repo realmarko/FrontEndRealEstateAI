@@ -6,6 +6,7 @@ export type PaidCallsGroup = 'day' | 'week' | 'month';
 
 export interface PaidCalls {
   dailyLimit: number;
+  totals?: { range: 'today' | 'week' | 'month'; accepted: number; rejected: number; failed: number }[];
   quotas: { method: 'text' | 'nearby'; accepted: number; rejected: number }[];
   periods: { period: string; user: string | null; accepted: number; rejected: number; failed: number }[];
   pages: { page: string; service: string; count: number }[];
