@@ -755,3 +755,10 @@ body {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Map tools locked for visitors. Here because map-view.component.css is at its size budget. */
+app-map-view .tools-menu-item[aria-disabled='true'],
+app-map-view .map-sheet-pill.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

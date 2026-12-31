@@ -1,0 +1,68 @@
+<main class="stores">
+  <h1>{{ 'verifiedStores.title' | translate }}</h1>
+  <p class="intro">{{ 'verifiedStores.intro' | translate }}</p>
+
+  <div #map class="map" role="application" [attr.aria-label]="'verifiedStores.mapLabel' | translate"></div>
+  <button type="button" (click)="useMyLocation()">{{ 'verifiedStores.useMyLocation' | translate }}</button>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="field">
+      <label for="store-chain">{{ 'verifiedStores.chain' | translate }}</label>
+      <select id="store-chain" formControlName="chainTerm">
+        <option value="" disabled>{{ 'verifiedStores.chooseChain' | translate }}</option>
+        @for (chain of chains(); track chain.term) {
+          <option [value]="chain.term">{{ chain.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="store-name">{{ 'verifiedStores.name' | translate }}</label>
+      <input id="store-name" type="text" maxlength="150" formControlName="name" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="store-lat">{{ 'verifiedStores.lat' | translate }}</label>
+      <input id="store-lat" type="number" step="any" formControlName="lat" />
+    </div>
+    <div class="field">
+      <label for="store-lng">{{ 'verifiedStores.lng' | translate }}</label>
+      <input id="store-lng" type="number" step="any" formControlName="lng" />
+    </div>
+    <div class="field">
+      <label for="store-source">{{ 'verifiedStores.source' | translate }}</label>
+      <input id="store-source" type="text" maxlength="200" formControlName="source" [placeholder]="'verifiedStores.sourcePlaceholder' | translate" />
+    </div>
+    <div class="field">
+      <label for="store-date">{{ 'verifiedStores.verifiedOn' | translate }}</label>
+      <input id="store-date" type="date" formControlName="verifiedOn" />
+    </div>
+    <button type="submit" class="save" [disabled]="saving()">{{ 'verifiedStores.save' | translate }}</button>
+  </form>
+
+  <div aria-live="polite">
+    @if (errorKey(); as key) {
+      <p class="error">{{ key | translate }}</p>
+    }
+    @if (saved()) {
+      <p class="ok">{{ 'verifiedStores.saved' | translate }}</p>
+    }
+  </div>
+
+  @if (stores().length > 0) {
+    <ul>
+      @for (store of stores(); track store.id) {
+        <li>
+          <div class="who">
+            <strong>{{ chainLabel(store.chainTerm) }}{{ store.name ? ' · ' + store.name : '' }}</strong>
+            <span>{{ store.lat }}, {{ store.lng }}</span>
+            <span>{{ store.source }} · {{ store.verifiedOn | date: 'dd/MM/yyyy' }}</span>
+          </div>
+          <button type="button" class="remove" (click)="remove(store)" [attr.aria-label]="('verifiedStores.remove' | translate) + ': ' + chainLabel(store.chainTerm)">{{ 'verifiedStores.remove' | translate }}</button>
+        </li>
+      }
+    </ul>
+  } @else if (loading()) {
+    <p class="intro" role="status">{{ 'verifiedStores.loading' | translate }}</p>
+  } @else {
+    <p class="intro">{{ 'verifiedStores.empty' | translate }}</p>
+  }
+</main>

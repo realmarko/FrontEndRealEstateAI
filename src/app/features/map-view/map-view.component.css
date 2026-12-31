@@ -1491,8 +1491,3 @@
   text-align: center;
 }
 
-.tools-menu-item[aria-disabled='true'],
-.map-sheet-pill.locked {
-  opacity: 0.5;
-  cursor: not-allowed;
-}

@@ -236,6 +236,14 @@ export const routes: Routes = [
       import('./features/messages/messages.component').then((m) => m.MessagesComponent)
   },
   {
+    path: 'admin/tiendas-verificadas',
+    canActivate: [authGuard, roleGuard('Admin')],
+    loadComponent: () =>
+      import('./features/admin/admin-verified-stores/admin-verified-stores.component').then(
+        (m) => m.AdminVerifiedStoresComponent
+      )
+  },
+  {
     path: 'saved-searches',
     canActivate: [authGuard],
     loadComponent: () =>

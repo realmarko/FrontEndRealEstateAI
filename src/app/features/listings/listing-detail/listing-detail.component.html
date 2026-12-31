@@ -455,10 +455,17 @@
                 </li>
               }
             </ul>
-          } @else if (schoolsLoaded() && !auth.isAuthenticated()) {
-            <p class="no-schools">{{ 'common.registeredOnly' | translate }}</p>
           } @else if (schoolsLoaded()) {
             <p class="no-schools">{{ 'listingDetail.noSchoolsFound' | translate }}</p>
+          } @else {
+            <button type="button" class="schools-button" (click)="showSchools()"
+              [disabled]="schoolsLoading() || !auth.isAuthenticated()"
+              [attr.title]="auth.isAuthenticated() ? null : ('common.registeredOnly' | translate)">
+              {{ 'listingDetail.showSchools' | translate }}
+            </button>
+            @if (schoolsFailed()) {
+              <p class="no-schools" role="alert">{{ 'listingDetail.schoolsUnavailable' | translate }}</p>
+            }
           }
         }
 

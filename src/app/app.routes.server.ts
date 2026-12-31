@@ -61,6 +61,7 @@ const clientOnlyPaths = [
   'favorites',
   'messages',
   'saved-searches',
+  'admin/tiendas-verificadas',
   'pipeline',
   'admin/errors',
   'admin/captacion-terrenos',

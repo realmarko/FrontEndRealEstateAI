@@ -2480,8 +2480,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   private drawOpportunityCompetitorMarkers(places: PoiPlace[], config: OpportunityCategoryConfig): void {
     this.clearOpportunityCompetitorMarkers();
     this.opportunityCompetitorMarkers = places.map((place) => {
-      const marker = new google.maps.Marker({ position: { lat: place.lat, lng: place.lng }, map: this.map, title: place.name, icon: config.icon });
-      marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(place.name, marker)));
+      // Pins served from stored IDs and coordinates have no name of their own.
+      const name = place.name || this.translation.t(config.labelKey);
+      const marker = new google.maps.Marker({ position: { lat: place.lat, lng: place.lng }, map: this.map, title: name, icon: config.icon });
+      marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(name, marker)));
       return marker;
     });
   }
@@ -2868,10 +2870,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       for (const place of places) {
         const marker = new google.maps.Marker({
           position: { lat: place.lat, lng: place.lng },
-          title: place.name,
+          // Pins served from stored IDs and coordinates have no name of their own.
+          title: place.name || this.translation.t(config.labelKey),
           icon: config.icon
         });
-        marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(place.name, marker)));
+        marker.addListener('click', () => this.zone.run(() => this.openPoiInfo(place.name || this.translation.t(config.labelKey), marker)));
         markers.push(marker);
       }
       this.getPoiClusterer(key).addMarkers(markers);

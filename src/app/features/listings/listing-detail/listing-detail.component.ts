@@ -190,6 +190,9 @@ export class ListingDetailComponent {
   readonly similarListings = signal<Listing[]>([]);
   readonly nearbySchools = signal<NearbySchool[]>([]);
   readonly schoolsLoaded = signal(false);
+  readonly schoolsLoading = signal(false);
+  readonly schoolsFailed = signal(false);
+  private schoolsPoint: google.maps.LatLngLiteral | null = null;
   readonly streetViewAvailable = signal(false);
   readonly streetViewChecked = signal(false);
   protected readonly defaultImage = DEFAULT_LISTING_IMAGE;
@@ -457,6 +460,9 @@ export class ListingDetailComponent {
     this.similarListings.set([]);
     this.nearbySchools.set([]);
     this.schoolsLoaded.set(false);
+    this.schoolsLoading.set(false);
+    this.schoolsFailed.set(false);
+    this.schoolsPoint = null;
     this.streetViewAvailable.set(false);
     this.streetViewChecked.set(false);
     this.viabilityAnalysis.set(null);
@@ -570,7 +576,7 @@ export class ListingDetailComponent {
 
     new google.maps.Marker({ position, map });
 
-    this.searchNearbySchools(lat, lng);
+    this.schoolsPoint = position;
     this.initStreetView(position);
   }
 
@@ -603,23 +609,27 @@ export class ListingDetailComponent {
     });
   }
 
-  // Proxied through our own backend (GeomarketingService.nearbySchools) instead of calling
-  // google.maps.places.PlacesService directly from here — found 2026-12-09: that client-side call
-  // ran uncached, in every visitor's own browser, on every single listing-detail page view, which
-  // is a billed Google Places API request. The backend caches this in Postgres (24h), so the same
-  // listing location only pays for it once a day no matter how many visitors view it. The "rating"
-  // shown is Google's own place rating (like any other business), not an academic-quality score
-  // (e.g. GreatSchools) — we have no access to that kind of data, so the template must not imply
-  // otherwise.
-  private searchNearbySchools(lat: number, lng: number): void {
-    this.geomarketing.nearbySchools(lat, lng).subscribe({
+  // Only on request: each lookup is a billed Google Places call, and Google's terms don't let the
+  // names and ratings be stored for the next visitor. The "rating" is Google's own place rating, not
+  // an academic-quality score, so the template must not imply otherwise.
+  showSchools(): void {
+    const point = this.schoolsPoint;
+    if (!point || this.schoolsLoading() || !this.auth.isAuthenticated()) return;
+
+    this.schoolsLoading.set(true);
+    this.schoolsFailed.set(false);
+    this.geomarketing.nearbySchools(point.lat, point.lng).subscribe({
       next: (schools) => {
+        // The visitor may have moved on to another listing meanwhile.
+        if (point !== this.schoolsPoint) return;
+        this.schoolsLoading.set(false);
         this.schoolsLoaded.set(true);
         this.nearbySchools.set(schools);
       },
       error: () => {
-        this.schoolsLoaded.set(true);
-        this.nearbySchools.set([]);
+        if (point !== this.schoolsPoint) return;
+        this.schoolsLoading.set(false);
+        this.schoolsFailed.set(true);
       }
     });
   }
