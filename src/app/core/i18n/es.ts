@@ -336,7 +336,7 @@ export const es: Record<string, string> = {
   'listingDetail.viabilityLoading': 'Analizando la zona…',
   'listingDetail.recomputeViability': 'Recalcular esta propiedad',
   'listingDetail.recomputingViability': 'Recalculando…',
-  'listingDetail.recomputeViabilityHint': 'Solo esta propiedad. Puede consultar Google (de pago).',
+  'listingDetail.recomputeViabilityHint': 'Solo esta propiedad. No consulta Google Places.',
   'listingDetail.recomputeViabilitySuccess': 'Viabilidad recalculada.',
   'listingDetail.recomputeViabilityError': 'No se pudo recalcular. Intenta de nuevo.',
   'listingDetail.viabilityError': 'No se pudo calcular la viabilidad comercial en este momento.',
