@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { MapViewComponent } from './map-view.component';
 
 // The saturation tool's counting rule: DENUE first, Google Places only when DENUE found nothing
@@ -49,6 +50,12 @@ describe('MapViewComponent opportunity count source', () => {
 
   it('keeps the verified stores when Google could not be asked', async () => {
     expect(await analyze(1, null, true, 1)).toEqual({ count: 1, source: 'denue', placesCalls: 1, pinCalls: 0, denuePins: 1 });
+  });
+
+  it('treats a "not asked" answer from the server as unknown, not as zero', async () => {
+    const service = { placesCount: () => of({ count: 0, notAsked: true }) };
+    const answer = await (MapViewComponent.prototype as any).searchPlacesCount.call({ geomarketingService: service }, { lat: 19, lng: -98 }, 1000, 'autozone');
+    expect(answer).toBeNull();
   });
 
   it('never asks Google for a giro that does not use it', async () => {

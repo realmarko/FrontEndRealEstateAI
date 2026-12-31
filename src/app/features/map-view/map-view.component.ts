@@ -2506,7 +2506,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // (GooglePlacesService), so the same spot only pays for it once no matter how many visitors
   // re-check it.
   private searchPlacesCount(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<BusinessDensity | null> {
-    return firstValueFrom(this.geomarketingService.placesCount(searchTerm, position.lat, position.lng, radiusMeters)).catch(() => null);
+    return firstValueFrom(this.geomarketingService.placesCount(searchTerm, position.lat, position.lng, radiusMeters))
+      .then((result) => (result.notAsked ? null : result))
+      .catch(() => null);
   }
 
   private searchDenue(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<{ count: number | null; verified: number; places: PoiPlace[] }> {

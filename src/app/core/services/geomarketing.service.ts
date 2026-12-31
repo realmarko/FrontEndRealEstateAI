@@ -8,6 +8,8 @@ export interface BusinessDensity {
   count: number;
   // How many of count were verified by hand (business-density only).
   verifiedCount?: number;
+  // places-count only: Google was not asked, so count says nothing.
+  notAsked?: boolean;
   // The businesses behind count.
   places?: PoiPlace[];
 }
