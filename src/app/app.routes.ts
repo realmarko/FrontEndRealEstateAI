@@ -236,6 +236,12 @@ export const routes: Routes = [
       import('./features/messages/messages.component').then((m) => m.MessagesComponent)
   },
   {
+    path: 'admin/consultas-de-pago',
+    canActivate: [authGuard, roleGuard('Admin')],
+    loadComponent: () =>
+      import('./features/admin/admin-paid-calls/admin-paid-calls.component').then((m) => m.AdminPaidCallsComponent)
+  },
+  {
     path: 'admin/tiendas-verificadas',
     canActivate: [authGuard, roleGuard('Admin')],
     loadComponent: () =>

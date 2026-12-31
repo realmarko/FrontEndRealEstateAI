@@ -1,0 +1,96 @@
+<main class="usage">
+  <h1>{{ 'paidCalls.title' | translate }}</h1>
+  <p>{{ 'paidCalls.intro' | translate }}</p>
+
+  @if (failed()) {
+    <p class="error" role="alert">{{ 'paidCalls.errorLoad' | translate }}</p>
+  }
+
+  @if (data(); as usage) {
+    <ul class="quotas">
+      @for (quota of usage.quotas; track quota.method) {
+        <li>
+          <strong>{{ 'paidCalls.method.' + quota.method | translate }}</strong>
+          <span>{{ 'paidCalls.today' | translate: { used: quota.accepted, limit: usage.dailyLimit, rejected: quota.rejected } }}</span>
+        </li>
+      }
+    </ul>
+
+    <div class="groups">
+      @for (option of groups; track option) {
+        <button type="button" [class.active]="group() === option" [attr.aria-pressed]="group() === option" (click)="load(option)">
+          {{ 'paidCalls.group.' + option | translate }}
+        </button>
+      }
+    </div>
+
+    @if (usage.history.length === 0) {
+      <p>{{ 'paidCalls.empty' | translate }}</p>
+    } @else {
+      <h2>{{ 'paidCalls.site' | translate }}</h2>
+      <div class="scroll">
+        <table>
+          <tr>
+            <th>{{ 'paidCalls.period' | translate }}</th>
+            <th>{{ 'paidCalls.accepted' | translate }}</th>
+            <th>{{ 'paidCalls.rejected' | translate }}</th>
+            <th>{{ 'paidCalls.failed' | translate }}</th>
+          </tr>
+          @for (row of totals(); track row.period) {
+            <tr><td>{{ row.period }}</td>
+              <td><span class="bar" aria-hidden="true" [style.width.px]="(row.accepted / peak()) * 160"></span>{{ row.accepted }}</td>
+              <td>{{ row.rejected }}</td><td>{{ row.failed }}</td></tr>
+          }
+        </table>
+      </div>
+
+      <h2>{{ 'paidCalls.byUser' | translate }}</h2>
+      <div class="scroll">
+        <table>
+          <tr>
+            <th>{{ 'paidCalls.period' | translate }}</th>
+            <th>{{ 'paidCalls.user' | translate }}</th>
+            <th>{{ 'paidCalls.accepted' | translate }}</th>
+            <th>{{ 'paidCalls.rejected' | translate }}</th>
+            <th>{{ 'paidCalls.failed' | translate }}</th>
+          </tr>
+          @for (row of usage.periods; track row.period + (row.user ?? '')) {
+            <tr><td>{{ row.period }}</td><td>{{ row.user ?? ('paidCalls.noUser' | translate) }}</td><td>{{ row.accepted }}</td><td>{{ row.rejected }}</td><td>{{ row.failed }}</td></tr>
+          }
+        </table>
+      </div>
+
+      <h2>{{ 'paidCalls.byPage' | translate }}</h2>
+      <div class="scroll">
+        <table>
+          <tr><th>{{ 'paidCalls.page' | translate }}</th><th>{{ 'paidCalls.service' | translate }}</th><th>{{ 'paidCalls.count' | translate }}</th></tr>
+          @for (row of usage.pages; track row.page + row.service) {
+            <tr><td>{{ row.page }}</td><td>{{ 'paidCalls.service.' + row.service | translate }}</td><td>{{ row.count }}</td></tr>
+          }
+        </table>
+      </div>
+
+      <h2>{{ 'paidCalls.history' | translate }}</h2>
+      <div class="scroll">
+        <table>
+          <tr>
+            <th>{{ 'paidCalls.when' | translate }}</th>
+            <th>{{ 'paidCalls.user' | translate }}</th>
+            <th>{{ 'paidCalls.page' | translate }}</th>
+            <th>{{ 'paidCalls.service' | translate }}</th>
+            <th>{{ 'paidCalls.status' | translate }}</th>
+          </tr>
+          @for (call of usage.history; track $index) {
+            <tr>
+              <td>{{ call.at | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ call.user ?? ('paidCalls.noUser' | translate) }}</td>
+              <td>{{ call.page }}</td>
+              <td>{{ 'paidCalls.service.' + call.service | translate }}</td>
+              <td>{{ call.status || ('paidCalls.noAnswer' | translate) }}</td>
+            </tr>
+          }
+        </table>
+      </div>
+    }
+  }
+</main>

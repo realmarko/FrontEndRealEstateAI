@@ -1,5 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import { Router } from '@angular/router';
 import { TimeoutError, catchError, switchMap, throwError } from 'rxjs';
 import { AuthService, SessionChangedError } from '../services/auth.service';
@@ -18,9 +19,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = auth.token;
   const userId = auth.currentUser()?.id;
 
-  const authedReq = token
-    ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-    : req;
+  // The API records which page caused each billed lookup. Path only: a query can carry coordinates.
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  if (router.url && req.url.startsWith(environment.apiUrl)) headers['X-Page'] = router.url.split(/[?#]/)[0];
+  const authedReq = req.clone({ setHeaders: headers });
 
   return next(authedReq).pipe(
     catchError((err: unknown) => {
@@ -32,7 +35,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       // handling it, auth.token's later checks (here and in the failure branch below) reflect
       // that single shared attempt instead of each request racing its own.
       if (err instanceof HttpErrorResponse && err.status === 401 && !req.url.includes('/auth/') && auth.token) {
-        const retry = () => next(req.clone({ setHeaders: { Authorization: `Bearer ${auth.token}` } }));
+        const retry = () => next(req.clone({ setHeaders: { ...headers, Authorization: `Bearer ${auth.token}` } }));
         // Sent with an older token that another request has already rotated: replay it as is,
         // instead of rotating again. Only for the same user, never under a different account.
         if (token !== auth.token) {

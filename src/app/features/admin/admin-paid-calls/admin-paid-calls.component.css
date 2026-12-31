@@ -1,0 +1,11 @@
+.usage { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+.error { padding: 10px 14px; border: 1px solid #a8342a; border-radius: 8px; color: #a8342a; }
+.quotas { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.quotas li { display: flex; flex-direction: column; padding: 10px 14px; border: 1px solid #dcd8ce; border-radius: 8px; }
+.groups { display: flex; gap: 8px; margin: 16px 0; }
+.groups button { padding: 8px 16px; border: 1px solid #1f3a5f; border-radius: 999px; background: #fff; color: #1f3a5f; cursor: pointer; }
+.groups button.active { background: #1f3a5f; color: #fff; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #dcd8ce; padding: 6px 10px; text-align: left; }
+.bar { display: inline-block; height: 10px; margin-right: 8px; border-radius: 3px; background: #a9822f; }
