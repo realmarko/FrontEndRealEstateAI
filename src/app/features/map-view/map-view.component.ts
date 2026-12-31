@@ -24,8 +24,7 @@ import {
   PoiPlace,
   PopulationDensity,
   RoadSegment,
-  SocioeconomicLevel
-} from '../../core/services/geomarketing.service';
+  SocioeconomicLevel, BusinessDensity } from '../../core/services/geomarketing.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -2403,14 +2402,18 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
     this.opportunityLoadingToast = this.notification.loading('map.analyzing');
 
-    const [{ denueCount, denuePlaces, placesCount }, population] = await Promise.all([
-      // DENUE first (free); Google (billed) only when it found nothing and the giro allows it.
-      this.searchDenue(position, radiusMeters, config.denueSearchTerm).then(async ({ count: denueCount, places: denuePlaces }) => ({
-        denueCount,
-        denuePlaces,
-        placesCount:
-          usesGoogle && !denueCount ? await this.searchPlacesCount(position, radiusMeters, config.denueSearchTerm) : null
-      })),
+    const [{ denueCount, denuePlaces, registered, google }, population] = await Promise.all([
+      // DENUE first (free); Google (billed) only when DENUE itself registers nothing and the giro
+      // allows it. Stores verified by hand add to the count but never stand in for asking Google.
+      this.searchDenue(position, radiusMeters, config.denueSearchTerm).then(async ({ count: denueCount, verified, places: denuePlaces }) => {
+        const registered = (denueCount ?? 0) - verified;
+        return {
+          denueCount,
+          denuePlaces,
+          registered,
+          google: usesGoogle && registered <= 0 ? await this.searchPlacesCount(position, radiusMeters, config.denueSearchTerm) : null
+        };
+      }),
       this.searchPopulationDensity(position)
     ]);
 
@@ -2421,34 +2424,34 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
         this.opportunityLoadingToast = null;
       }
 
-      if (placesCount === null && denueCount === null) {
+      if (google === null && denueCount === null) {
         this.notification.error('map.opportunityError');
         return;
       }
 
       // DENUE's registry lags real openings (Tiendas 3B above all), so a DENUE 0 doesn't mean there is
-      // nothing: the Places count, asked for above only in that case, wins over it.
-      const denueFound = denueCount !== null && denueCount > 0;
-      // And when Google couldn't answer, nothing is known: the circle is drawn in grey with no count
-      // and no rating, rather than a 0 that would read as a good opportunity.
-      if (usesGoogle && !denueFound && placesCount === null) {
+      // nothing: the Places count, asked for above only in that case, wins over it. It already
+      // includes the verified stores.
+      // And when Google couldn't answer and no store is known, the circle is drawn in grey with no
+      // count and no rating, rather than a 0 that would read as a good opportunity.
+      if (usesGoogle && !denueCount && google === null) {
         const unverified: OpportunityAnalysisResult = { count: null, level: UNVERIFIED_LEVEL, source: null, population };
         this.opportunityResult.set(unverified);
         this.drawOpportunityCircle(position, unverified, radiusMeters, config.icon, this.translation.t(config.pluralLabelKey));
         this.clearOpportunityCompetitorMarkers();
         return;
       }
-      const usePlaces = !denueFound && placesCount !== null;
+      const usePlaces = registered <= 0 && google !== null;
       const source: 'denue' | 'places' = usePlaces ? 'places' : 'denue';
-      const count = usePlaces ? placesCount! : (denueCount ?? 0);
+      const count = usePlaces ? google!.count : (denueCount ?? 0);
       const level = opportunityLevel(count, rules);
       const result: OpportunityAnalysisResult = { count, level, source, population };
       this.opportunityResult.set(result);
       this.drawOpportunityCircle(position, result, radiusMeters, config.icon, this.translation.t(config.pluralLabelKey));
-      // Same rule as the count: DENUE's own businesses when it found any, Google (billed) only when it
-      // didn't. A giro that doesn't use Google shows only the count.
+      // The pins are the businesses behind the count. A giro that doesn't use Google shows only the count.
       if (!usesGoogle) this.clearOpportunityCompetitorMarkers();
-      else if (denueFound && denuePlaces.length) this.drawOpportunityCompetitorMarkers(denuePlaces, config);
+      else if (usePlaces && google!.places?.length) this.drawOpportunityCompetitorMarkers(google!.places, config);
+      else if (!usePlaces && denuePlaces.length) this.drawOpportunityCompetitorMarkers(denuePlaces, config);
       else this.loadOpportunityCompetitorMarkers(requestId, position, radiusMeters, config);
     });
   }
@@ -2502,16 +2505,14 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   // already fixed once for nearby-schools (2026-12-09). The backend caches this 30 days
   // (GooglePlacesService), so the same spot only pays for it once no matter how many visitors
   // re-check it.
-  private searchPlacesCount(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<number | null> {
-    return firstValueFrom(this.geomarketingService.placesCount(searchTerm, position.lat, position.lng, radiusMeters))
-      .then((result) => result.count)
-      .catch(() => null);
+  private searchPlacesCount(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<BusinessDensity | null> {
+    return firstValueFrom(this.geomarketingService.placesCount(searchTerm, position.lat, position.lng, radiusMeters)).catch(() => null);
   }
 
-  private searchDenue(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<{ count: number | null; places: PoiPlace[] }> {
+  private searchDenue(position: google.maps.LatLngLiteral, radiusMeters: number, searchTerm: string): Promise<{ count: number | null; verified: number; places: PoiPlace[] }> {
     return firstValueFrom(this.geomarketingService.businessDensity(searchTerm, position.lat, position.lng, radiusMeters))
-      .then((result) => ({ count: result.count, places: result.places ?? [] }))
-      .catch(() => ({ count: null, places: [] }));
+      .then((result) => ({ count: result.count, verified: result.verifiedCount ?? 0, places: result.places ?? [] }))
+      .catch(() => ({ count: null, verified: 0, places: [] }));
   }
 
   // Resolves to null both on error and on the (expected, not exceptional) 404 for a point

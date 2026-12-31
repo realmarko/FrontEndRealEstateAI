@@ -6,7 +6,9 @@ import { PagedResult } from '../models/paged-result.model';
 
 export interface BusinessDensity {
   count: number;
-  // The businesses behind count. Only business-density (DENUE) sends them.
+  // How many of count were verified by hand (business-density only).
+  verifiedCount?: number;
+  // The businesses behind count.
   places?: PoiPlace[];
 }
 

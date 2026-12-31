@@ -4,7 +4,7 @@ import { MapViewComponent } from './map-view.component';
 // and the giro allows it. analyzeOpportunity only needs a handful of members, so it runs against a
 // stub instead of a full component with a real Google map.
 describe('MapViewComponent opportunity count source', () => {
-  async function analyze(denue: number | null, places: number | null, usesGoogle = true) {
+  async function analyze(denue: number | null, places: number | null, usesGoogle = true, verified = 0) {
     let result: { count: number | null; source: string | null } | undefined;
     let placesCalls = 0;
     let pinCalls = 0;
@@ -18,8 +18,8 @@ describe('MapViewComponent opportunity count source', () => {
       notification: { loading: () => null, dismiss: () => {}, error: () => {} },
       translation: { t: (key: string) => key },
       zone: { run: (fn: () => void) => fn() },
-      searchPlacesCount: () => (placesCalls++, Promise.resolve(places)),
-      searchDenue: () => Promise.resolve({ count: denue, places: Array.from({ length: denue ?? 0 }, () => ({ name: 'x', lat: 19, lng: -98 })) }),
+      searchPlacesCount: () => (placesCalls++, Promise.resolve(places === null ? null : { count: places })),
+      searchDenue: () => Promise.resolve({ count: denue, verified, places: Array.from({ length: denue ?? 0 }, () => ({ name: 'x', lat: 19, lng: -98 })) }),
       searchPopulationDensity: () => Promise.resolve(null),
       opportunityResult: { set: (value: { count: number | null; source: string | null }) => (result = value) },
       drawOpportunityCircle: () => {},
@@ -41,6 +41,14 @@ describe('MapViewComponent opportunity count source', () => {
 
   it('reports the area as unverified, rather than 0, when Google could not be asked', async () => {
     expect(await analyze(0, null)).toEqual({ count: null, source: null, placesCalls: 1, pinCalls: 0, denuePins: 0 });
+  });
+
+  it('still asks Google when the only stores known were verified by hand', async () => {
+    expect(await analyze(1, 2, true, 1)).toEqual({ count: 2, source: 'places', placesCalls: 1, pinCalls: 1, denuePins: 0 });
+  });
+
+  it('keeps the verified stores when Google could not be asked', async () => {
+    expect(await analyze(1, null, true, 1)).toEqual({ count: 1, source: 'denue', placesCalls: 1, pinCalls: 0, denuePins: 1 });
   });
 
   it('never asks Google for a giro that does not use it', async () => {
