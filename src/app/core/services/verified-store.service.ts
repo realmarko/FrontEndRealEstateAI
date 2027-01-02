@@ -10,6 +10,7 @@ export interface VerifiedStore {
   lng: number;
   source: string;
   verifiedOn: string;
+  sentToProdAt?: string | null;
 }
 
 export interface VerifiableChain {
@@ -30,8 +31,12 @@ export class VerifiedStoreService {
     return this.http.get<VerifiableChain[]>(`${this.apiUrl}/chains`);
   }
 
-  create(store: Omit<VerifiedStore, 'id'>) {
+  create(store: Omit<VerifiedStore, 'id' | 'sentToProdAt'>) {
     return this.http.post<VerifiedStore>(this.apiUrl, store);
+  }
+
+  sendToProd(id: string) {
+    return this.http.post<{ alreadyExists: boolean }>(`${this.apiUrl}/${id}/send-to-prod`, {});
   }
 
   delete(id: string) {

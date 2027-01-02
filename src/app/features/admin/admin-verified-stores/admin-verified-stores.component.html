@@ -45,6 +45,9 @@
     @if (saved()) {
       <p class="ok">{{ 'verifiedStores.saved' | translate }}</p>
     }
+    @if (sentKey(); as key) {
+      <p class="ok">{{ key | translate }}</p>
+    }
   </div>
 
   @if (stores().length > 0) {
@@ -56,6 +59,13 @@
             <span>{{ store.lat }}, {{ store.lng }}</span>
             <span>{{ store.source }} · {{ store.verifiedOn | date: 'dd/MM/yyyy' }}</span>
           </div>
+          @if (canSend) {
+            @if (store.sentToProdAt) {
+              <span class="sent">{{ 'verifiedStores.sentOn' | translate }} {{ store.sentToProdAt | date: 'dd/MM/yyyy' }}</span>
+            } @else {
+              <button type="button" [disabled]="sending() !== null" (click)="send(store)" [attr.aria-label]="('verifiedStores.send' | translate) + ': ' + chainLabel(store.chainTerm)">{{ 'verifiedStores.send' | translate }}</button>
+            }
+          }
           <button type="button" class="remove" (click)="remove(store)" [attr.aria-label]="('verifiedStores.remove' | translate) + ': ' + chainLabel(store.chainTerm)">{{ 'verifiedStores.remove' | translate }}</button>
         </li>
       }

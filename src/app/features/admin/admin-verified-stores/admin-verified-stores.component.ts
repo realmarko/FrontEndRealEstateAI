@@ -4,6 +4,8 @@ import { afterNextRender, Component, DestroyRef, ElementRef, inject, NgZone, sig
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { SeoService } from '../../../core/services/seo.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { VerifiableChain, VerifiedStore, VerifiedStoreService } from '../../../core/services/verified-store.service';
 import { loadGoogleMaps } from '../../../core/utils/load-google-maps';
@@ -49,8 +51,13 @@ export class AdminVerifiedStoresComponent {
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly errorKey = signal<string | null>(null);
+  // Only the dev site can send: production is the destination.
+  protected readonly canSend = environment.isDevEnvironment;
+  protected readonly sending = signal<string | null>(null);
+  protected readonly sentKey = signal<string | null>(null);
 
   constructor() {
+    inject(SeoService).set({ title: 'Tiendas verificadas', description: 'Tiendas confirmadas por el equipo que DENUE no registra.', path: '/admin/tiendas-verificadas' });
     this.service
       .chains()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -103,6 +110,26 @@ export class AdminVerifiedStoresComponent {
         },
         error: (error: HttpErrorResponse) =>
           this.errorKey.set(error.status === 409 ? 'verifiedStores.errorDuplicate' : 'verifiedStores.errorSave')
+      });
+  }
+
+  protected send(store: VerifiedStore): void {
+    if (this.sending()) return;
+    this.sentKey.set(null);
+    this.errorKey.set(null);
+    this.sending.set(store.id);
+    this.service
+      .sendToProd(store.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.sending.set(null))
+      )
+      .subscribe({
+        next: ({ alreadyExists }) => {
+          this.sentKey.set(alreadyExists ? 'verifiedStores.alreadyInProd' : 'verifiedStores.sentOk');
+          this.load();
+        },
+        error: () => this.errorKey.set('verifiedStores.errorSend')
       });
   }
 
